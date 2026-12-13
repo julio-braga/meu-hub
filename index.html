@@ -33,7 +33,10 @@ header{border-bottom:2px solid var(--acc)}
 [hidden]{display:none!important}
 .hr{display:flex;gap:10px;align-items:center}
 .brand{white-space:nowrap}
-@media(max-width:520px){#sync{display:none}}
+#sync{display:none}
+.av img,.av .ini{border-width:3px;transition:border-color .3s}
+.av[data-sync=ok] img,.av[data-sync=ok] .ini{border-color:#1aa260}
+.av[data-sync=err] img,.av[data-sync=err] .ini{border-color:var(--red)}
 .ib{width:40px;height:40px;background:none;border:1px solid var(--line);display:grid;place-items:center;color:var(--head);padding:0}
 .ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}
 .ib .sun,.dark .ib .moon{display:none}.dark .ib .sun{display:block}
@@ -441,7 +444,7 @@ let sb=null,user=null,flushing=false,pulling=false,lastErr='';
 let queue=[];
 try{const c=JSON.parse(localStorage.getItem('hub.v1')||'null');if(c)for(const k of COLS)S[k]=c[k]||{};queue=JSON.parse(localStorage.getItem('hub.q')||'[]')}catch(e){}
 const saveCache=()=>{try{localStorage.setItem('hub.v1',JSON.stringify(S));localStorage.setItem('hub.q',JSON.stringify(queue))}catch(e){}};
-const setSync=t=>{$('#sync').textContent=t;const a=document.getElementById('acSync');if(a)a.textContent=t};
+const setSync=t=>{$('#sync').textContent=t;const av=document.getElementById('bkBtn');if(av){av.dataset.sync=t==='Sincronizado'?'ok':/Erro/.test(t)?'err':'';av.title=t;av.setAttribute('aria-label','Conta · '+t)}const a=document.getElementById('acSync');if(a)a.textContent=t};
 /* ---------- sincronização (Supabase) ---------- */
 const SB_URL='https://wjxwgxftfgggbycatkwv.supabase.co';
 const SB_KEY='sb_publishable_5cdpx-cvr1WgfCkqfEUF2g_oNxUSFFZ';

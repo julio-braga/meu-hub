@@ -254,7 +254,7 @@ ul.tasks{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .kb{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(260px,84vw);gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 16px;margin-top:16px;align-items:start}
 @media(min-width:760px){.kb{grid-auto-columns:minmax(250px,1fr);scroll-snap-type:none}}
 .kcol{background:var(--plane);border-radius:14px;padding:10px;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;min-height:160px}
-.kcol.over{box-shadow:inset 0 0 0 2px var(--acc)}
+.kcol{transition:box-shadow .2s,background .2s}.kcol.over{box-shadow:inset 0 0 0 2px var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--plane))}
 .kcol h3{font-size:15px;display:flex;align-items:center;gap:8px;padding:4px 4px 2px}
 .kcol h3 i{width:10px;height:10px;border-radius:50%;flex:none}
 .kcol h3 span{margin-left:auto;color:var(--mute);font-weight:400;font-size:13px}
@@ -266,10 +266,11 @@ ul.tasks{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .kc.done b{text-decoration:line-through;color:var(--mute)}
 .kc .mt{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:13px;color:var(--mute);margin-top:6px}
 .kc .mt .ok{color:#1aa260;font-weight:700}
-.kc.ph{opacity:.35}
+.kc.ph{background:transparent!important;border:2px dashed var(--acc)!important;box-shadow:none!important}
+.kc.ph>*{visibility:hidden}
 .tgs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
 .tag{font-size:12px;padding:1px 8px;border-radius:999px;font-weight:700}
-.kghost{position:fixed;left:0;top:0;pointer-events:none;z-index:60;transform:rotate(2deg);box-shadow:0 12px 30px rgb(0 43 78 / .25);margin:0}
+.kghost{position:fixed!important;left:0;top:0;pointer-events:none;z-index:60;box-shadow:0 18px 40px rgb(0 43 78 / .28);margin:0;will-change:transform;cursor:grabbing}
 body.dragging{cursor:grabbing;user-select:none}
 .kadd{background:none;border:0;color:var(--mute);text-align:left;min-height:40px;padding:0 8px;border-radius:10px;font-weight:500}
 .kadd:hover{background:var(--bg);color:var(--head)}
@@ -1199,46 +1200,75 @@ $('#aBoard').addEventListener('focusout',e=>{
   setTimeout(()=>{if(addOpen&&!document.activeElement?.closest?.('.kform')&&!e.target.value){addOpen=null;render()}},200);
 });
 $('#aBoard').addEventListener('contextmenu',e=>{if(e.target.closest('.kc'))e.preventDefault()});
+const RM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function flipCards(mutate){
+  const cards=[...document.querySelectorAll('#aBoard .kc')].filter(c=>c!==drag.el);
+  const before=new Map(cards.map(c=>[c,c.getBoundingClientRect()]));
+  mutate();
+  if(RM())return;
+  for(const c of cards){
+    const a=before.get(c);c.getAnimations().forEach(x=>x.cancel());
+    const b=c.getBoundingClientRect(),dx=a.left-b.left,dy=a.top-b.top;
+    if(Math.abs(dx)>.5||Math.abs(dy)>.5)c.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.9,.3,1)'});
+  }
+}
 function startDrag(x,y){
   const el=drag.el,r=el.getBoundingClientRect();
-  drag.on=true;drag.ox=x-r.left;drag.oy=y-r.top;
-  const g=el.cloneNode(true);g.classList.remove('enter','pop');g.classList.add('kghost');g.style.width=r.width+'px';document.body.appendChild(g);drag.g=g;
+  drag.on=true;drag.ox=x-r.left;drag.oy=y-r.top;drag.px=x;drag.py=y;drag.lx=x;drag.tilt=0;drag.sc=1;
+  el.style.height=r.height+'px';
+  const g=el.cloneNode(true);g.classList.remove('enter','pop','ph');g.classList.add('kghost');g.style.width=r.width+'px';g.style.height=r.height+'px';
+  document.body.appendChild(g);drag.g=g;
   el.classList.add('ph');document.body.classList.add('dragging');
   try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
-  moveDrag(x,y);
+  const loop=()=>{if(!drag||!drag.on||drag.dropping)return;frame();drag.raf=requestAnimationFrame(loop)};
+  frame();drag.raf=requestAnimationFrame(loop);
 }
-function moveDrag(x,y){
-  drag.g.style.transform=`translate(${x-drag.ox}px,${y-drag.oy}px) rotate(2deg)`;
+function moveDrag(x,y){drag.px=x;drag.py=y}
+function frame(){
+  const d=drag,x=d.px,y=d.py;
+  const vx=x-d.lx;d.lx=x;
+  const tgt=Math.max(-10,Math.min(10,vx*.8));
+  d.tilt+=(tgt-d.tilt)*.18;d.sc+=(1.05-d.sc)*.2;
+  d.g.style.transform=`translate(${x-d.ox}px,${y-d.oy}px) rotate(${(2+d.tilt).toFixed(2)}deg) scale(${d.sc.toFixed(3)})`;
   const under=document.elementFromPoint(x,y),col=under&&under.closest('.kcol');
   document.querySelectorAll('.kcol.over').forEach(c=>c!==col&&c.classList.remove('over'));
   if(col){
     col.classList.add('over');
     const wrap=col.querySelector('.kcards');
-    const before=[...wrap.children].find(c=>c!==drag.el&&(()=>{const r=c.getBoundingClientRect();return y<r.top+r.height/2})());
-    if(before)wrap.insertBefore(drag.el,before);else wrap.appendChild(drag.el);
+    const before=[...wrap.children].find(c=>c!==d.el&&(()=>{const r=c.getBoundingClientRect();return y<r.top+r.height/2})())||null;
+    if(d.el.parentNode!==wrap||d.el.nextElementSibling!==before)flipCards(()=>wrap.insertBefore(d.el,before));
   }
   const b=$('#aBoard'),br=b.getBoundingClientRect();
-  if(x<br.left+40)b.scrollLeft-=14;else if(x>br.right-40)b.scrollLeft+=14;
-  if(y<70)scrollBy(0,-12);else if(y>innerHeight-90)scrollBy(0,12);
+  const ed=60;
+  if(x<br.left+ed)b.scrollLeft-=Math.ceil((br.left+ed-x)/4);else if(x>br.right-ed)b.scrollLeft+=Math.ceil((x-br.right+ed)/4);
+  if(y<80)scrollBy(0,-Math.ceil((80-y)/5));else if(y>innerHeight-100)scrollBy(0,Math.ceil((y-innerHeight+100)/5));
 }
 function endDrag(cancel){
   if(!drag)return;
   clearTimeout(drag.t);
-  const d=drag;drag=null;
-  if(!d.on){return}
-  const gRect=d.g.getBoundingClientRect();d.g.remove();d.el.classList.remove('ph');document.body.classList.remove('dragging');
+  const d=drag;
+  if(!d.on){drag=null;return}
+  d.dropping=true;cancelAnimationFrame(d.raf);
   document.querySelectorAll('.kcol.over').forEach(c=>c.classList.remove('over'));
-  const t=S.tasks[d.id];
-  if(cancel||!t){render();return}
-  const col=d.el.closest('.kcol');if(!col){render();return}
-  const p=d.el.previousElementSibling,n=d.el.nextElementSibling;
-  const a=p&&S.tasks[p.dataset.id]?ordOf(S.tasks[p.dataset.id]):null,z=n&&S.tasks[n.dataset.id]?ordOf(S.tasks[n.dataset.id]):null;
-  const o=a!=null&&z!=null?(a+z)/2:a!=null?a+1000:z!=null?z-1000:Date.now();
-  const nt=setKey(t,aGrp,col.dataset.col);nt.ord=o;
-  const gr=gRect;
-  boardDirty=false;put('tasks',nt);
-  const ne=document.querySelector('#aBoard .kc[data-id="'+CSS.escape(d.id)+'"]');
-  if(ne&&ne.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const r=ne.getBoundingClientRect();ne.animate([{transform:`translate(${gr.left-r.left}px,${gr.top-r.top}px) rotate(2deg)`,boxShadow:'0 12px 30px rgb(0 43 78 / .25)'},{transform:'none',boxShadow:'0 0 0 rgb(0 43 78 / 0)'}],{duration:260,easing:'cubic-bezier(.2,.9,.3,1.15)'})}
+  const t=S.tasks[d.id],col=d.el.closest('.kcol');
+  let nt=null;
+  if(!cancel&&t&&col){
+    const p=d.el.previousElementSibling,n=d.el.nextElementSibling;
+    const a=p&&S.tasks[p.dataset.id]?ordOf(S.tasks[p.dataset.id]):null,z=n&&S.tasks[n.dataset.id]?ordOf(S.tasks[n.dataset.id]):null;
+    const o=a!=null&&z!=null?(a+z)/2:a!=null?a+1000:z!=null?z-1000:Date.now();
+    nt=setKey(t,aGrp,col.dataset.col);nt.ord=o;
+  }
+  const finish=()=>{
+    d.g.remove();d.el.classList.remove('ph');d.el.style.height='';document.body.classList.remove('dragging');
+    drag=null;boardDirty=false;
+    if(nt)put('tasks',nt);else render();
+    const ne=document.querySelector('#aBoard .kc[data-id="'+CSS.escape(d.id)+'"]');
+    if(ne&&!RM())ne.animate([{transform:'scale(1.03)'},{transform:'scale(.99)'},{transform:'none'}],{duration:260,easing:'ease-out'});
+  };
+  if(RM()||!d.el.isConnected){finish();return}
+  const r=d.el.getBoundingClientRect(),g=d.g.getBoundingClientRect();
+  const cur=d.g.style.transform;
+  d.g.animate([{transform:cur},{transform:`translate(${r.left}px,${r.top}px) rotate(0deg) scale(1)`,boxShadow:'0 2px 6px rgb(0 43 78 / .08)'}],{duration:200,easing:'cubic-bezier(.2,.9,.3,1)',fill:'forwards'}).onfinish=finish;
 }
 document.addEventListener('pointerdown',e=>{
   const c=e.target.closest('#aBoard .kc');if(!c||e.button>0||drag||e.target.closest('[data-act]'))return;

@@ -444,7 +444,7 @@ let sb=null,user=null,flushing=false,pulling=false,lastErr='';
 let queue=[];
 try{const c=JSON.parse(localStorage.getItem('hub.v1')||'null');if(c)for(const k of COLS)S[k]=c[k]||{};queue=JSON.parse(localStorage.getItem('hub.q')||'[]')}catch(e){}
 const saveCache=()=>{try{localStorage.setItem('hub.v1',JSON.stringify(S));localStorage.setItem('hub.q',JSON.stringify(queue))}catch(e){}};
-const setSync=t=>{$('#sync').textContent=t;const av=document.getElementById('bkBtn');if(av){av.dataset.sync=t==='Sincronizado'?'ok':/Erro/.test(t)?'err':'';av.title=t;av.setAttribute('aria-label','Conta · '+t)}const a=document.getElementById('acSync');if(a)a.textContent=t};
+const setSync=t=>{$('#sync').textContent=t;const av=document.getElementById('bkBtn');if(av){if(t!=='Salvando…')av.dataset.sync=t==='Sincronizado'?'ok':'err';av.title=t;av.setAttribute('aria-label','Conta · '+t)}const a=document.getElementById('acSync');if(a)a.textContent=t};
 /* ---------- sincronização (Supabase) ---------- */
 const SB_URL='https://wjxwgxftfgggbycatkwv.supabase.co';
 const SB_KEY='sb_publishable_5cdpx-cvr1WgfCkqfEUF2g_oNxUSFFZ';

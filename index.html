@@ -339,8 +339,8 @@ try{const c=JSON.parse(localStorage.getItem('hub.v1')||'null');if(c)for(const k 
 const saveCache=()=>{try{localStorage.setItem('hub.v1',JSON.stringify(S));localStorage.setItem('hub.q',JSON.stringify(queue))}catch(e){}};
 const setSync=t=>{$('#sync').textContent=t};
 /* ---------- sincronização (Supabase) ---------- */
-const SB_URL='';
-const SB_KEY='';
+const SB_URL='https://wjxwgxftfgggbycatkwv.supabase.co';
+const SB_KEY='sb_publishable_5cdpx-cvr1WgfCkqfEUF2g_oNxUSFFZ';
 function write(op){queue=queue.filter(q=>!(q.col===op.col&&q.id===op.id));queue.push(op);saveCache();setTimeout(flush,0)}
 async function flush(){
   if(!sb||!user||flushing||!queue.length)return;

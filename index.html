@@ -170,6 +170,38 @@ ul.tasks{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .q1{background:#00569d;color:#fff}.q2{background:#47c7f6;color:#002b4e}.q3{background:#bdd7ee;color:#002b4e}.q4{background:light-dark(#e4ebf1,#1d3a55);color:var(--mute)}
 @media(min-width:1024px){.qa2{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.qa2 .full{grid-column:1/-1}}
 </style>
+<style>
+.kb{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(260px,84vw);gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 16px;margin-top:16px;align-items:start}
+@media(min-width:760px){.kb{grid-auto-columns:minmax(250px,1fr);scroll-snap-type:none}}
+.kcol{background:var(--plane);border-radius:14px;padding:10px;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;min-height:160px}
+.kcol.over{box-shadow:inset 0 0 0 2px var(--acc)}
+.kcol h3{font-size:15px;display:flex;align-items:center;gap:8px;padding:4px 4px 2px}
+.kcol h3 i{width:10px;height:10px;border-radius:50%;flex:none}
+.kcol h3 span{margin-left:auto;color:var(--mute);font-weight:400;font-size:13px}
+.kcards{display:flex;flex-direction:column;gap:8px;min-height:20px}
+.kc{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.kc:hover{border-color:var(--pri)}
+.kc b{display:flex;gap:8px;align-items:baseline;font-weight:500;line-height:1.35}
+.kc b i{width:8px;height:8px;border-radius:50%;flex:none;transform:translateY(-1px)}
+.kc.done b{text-decoration:line-through;color:var(--mute)}
+.kc .mt{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:13px;color:var(--mute);margin-top:6px}
+.kc .mt .ok{color:#1aa260;font-weight:700}
+.kc.ph{opacity:.35}
+.tgs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.tag{font-size:12px;padding:1px 8px;border-radius:999px;font-weight:700}
+.kghost{position:fixed;left:0;top:0;pointer-events:none;z-index:60;transform:rotate(2deg);box-shadow:0 12px 30px rgb(0 43 78 / .25);margin:0}
+body.dragging{cursor:grabbing;user-select:none}
+.kadd{background:none;border:0;color:var(--mute);text-align:left;min-height:40px;padding:0 8px;border-radius:10px;font-weight:500}
+.kadd:hover{background:var(--bg);color:var(--head)}
+.kform input{min-height:42px}
+.cl{list-style:none;margin:0;padding:0}
+.cl li{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;border-bottom:1px solid var(--line)}
+.cl li input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0 auto}
+.cl li.d span{text-decoration:line-through;color:var(--mute)}
+.cl li button{background:none;border:0;color:var(--mute);min-height:40px;font-size:18px}
+.cladd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
+.clbar{height:6px;border-radius:999px;background:var(--plane);margin-top:6px;overflow:hidden}.clbar div{height:100%;background:#1aa260}
+</style>
 <section class="view" id="atividades">
   <div class="hhead"><h1 class="big">Atividades</h1></div>
   <p class="sub">Cadastre tudo aqui: trabalhos, entregas, estudos, compromissos. A tela Hoje organiza sozinha pela prioridade.</p>
@@ -179,11 +211,14 @@ ul.tasks{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
     <div class="qp" id="qaQ" aria-label="Prioridade"></div>
   </form>
   <div class="flt">
+    <div class="seg" id="aView"><button type="button" data-v="list">Lista</button><button type="button" data-v="board">Quadro</button></div>
+    <select id="aGrp" aria-label="Agrupar quadro por"><option value="st">Colunas: status</option><option value="q">Colunas: prioridade</option><option value="area">Colunas: área</option></select>
     <div class="seg" id="aSt"><button type="button" data-s="open" class="on">Abertas</button><button type="button" data-s="done">Concluídas</button><button type="button" data-s="all">Todas</button></div>
     <select id="aAr" aria-label="Filtrar por área"></select>
     <input id="aQ" placeholder="Buscar" aria-label="Buscar atividades">
   </div>
   <div id="aList"></div>
+  <div id="aBoard" class="kb" hidden></div>
 </section>
 
 
@@ -363,7 +398,10 @@ nav .nb{display:none}
     <h2 id="tsH">Tarefa</h2>
     <label class="f" for="fT">Título</label><input id="fT" required>
     <div class="two"><div><label class="f" for="fA">Área</label><select id="fA"></select></div><div><label class="f" for="fD">Prazo</label><input id="fD" type="date"></div></div>
+    <div class="two"><div><label class="f" for="fSt">Status</label><select id="fSt"></select></div><div><label class="f" for="fTg">Etiquetas</label><input id="fTg" placeholder="prova, grupo"></div></div>
     <label class="f">Prioridade (matriz de Eisenhower)</label><div class="qp" id="fQ"></div>
+    <label class="f">Checklist <span id="fClN"></span></label><div class="clbar" id="fClBar" hidden><div></div></div><ul class="cl" id="fCl"></ul>
+    <div class="cladd"><input id="fClI" placeholder="Adicionar item" aria-label="Novo item da checklist"><button type="button" class="btn" id="fClB">Adicionar</button></div>
     <label class="f" for="fN">Detalhes</label><textarea id="fN" rows="3"></textarea>
     <div class="acts"><button class="btn y" type="submit">Salvar</button><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn danger" type="button" id="fDel">Excluir</button></div>
   </form>
@@ -598,6 +636,9 @@ function qPicker(sel,cur){
 }
 function taskRow(t,o={}){
   const meta=[esc(AN[t.area]||'Pessoal'),dueLabel(t)];
+  const cl=t.cl||[];if(cl.length)meta.push(cl.filter(x=>x.d).length+'/'+cl.length+' itens');
+  if(t.st==='doing'&&!t.done)meta.push('em andamento');if(t.st==='wait'&&!t.done)meta.push('aguardando');
+  if((t.tags||[]).length)meta.push(t.tags.map(x=>'#'+esc(x)).join(' '));
   const q=effQ(t),auto=q!==baseQ(t);
   const tag=o.noTag?'':`<span class="qt q${q}" title="${auto?'Ficou urgente pelo prazo':''}">${QS[q].n}</span>`;
   return `<li class="task${t.done?' done':''}" data-id="${esc(t.id)}"><button class="ck" data-act="toggle" aria-label="Concluir"><span></span></button><button class="tt" data-act="edit"><span>${esc(t.title)}</span><small>${meta.join(' · ')}${auto&&o.noTag?' · <b>urgente pelo prazo</b>':''}</small></button><span class="rt">${tag}</span></li>`;
@@ -639,6 +680,7 @@ function render(){
   const G=[['Atrasadas',t=>t.date&&daysTo(t.date)<0],['Hoje',t=>t.date&&daysTo(t.date)===0],['Amanhã',t=>t.date&&daysTo(t.date)===1],['Próximos 7 dias',t=>t.date&&daysTo(t.date)<=7],['Mais adiante',t=>!!t.date],['Sem prazo',()=>true]];
   const used=new Set();let ah='';
   for(const [n,f] of G){const g=fl.filter(t=>!used.has(t.id)&&f(t));g.forEach(t=>used.add(t.id));if(g.length)ah+=`<div class="grp"><h3>${n} · ${g.length}</h3>${list(g)}</div>`}
+  renderBoard(all,fa,fq);
   $('#aList').innerHTML=ah||`<div class="empty" style="margin-top:18px">${fs==='done'?'Nenhuma atividade concluída.':'Nenhuma atividade. Cadastre a primeira acima.'}</div>`;
 
   // semana
@@ -690,13 +732,17 @@ function openTask(t){
   editing=t.id?t:null;
   $('#tsH').textContent=t.id?'Editar atividade':'Nova atividade';
   $('#fT').value=t.title||'';$('#fA').value=t.area||'fac';$('#fD').value=t.date||'';qPicker('#fQ',baseQ(t));$('#fN').value=t.note||'';
+  $('#fSt').value=stOf(t);$('#fTg').value=(t.tags||[]).join(', ');edCl=(t.cl||[]).map(x=>({...x}));drawCl();$('#fClI').value='';
   $('#fDel').style.display=t.id?'':'none';
   $('#tSheet').classList.add('on');setTimeout(()=>$('#fT').focus(),50);
 }
 $('#tForm').addEventListener('submit',e=>{
   e.preventDefault();
   const base=editing?{...S.tasks[editing.id]||editing}:{id:uid(),done:false,created:Date.now()};
-  Object.assign(base,{title:$('#fT').value.trim(),area:$('#fA').value,date:$('#fD').value,q:+$('#fQ').dataset.v||2,star:false,note:$('#fN').value});
+  const st=$('#fSt').value,wasDone=!!base.done;
+  Object.assign(base,{title:$('#fT').value.trim(),area:$('#fA').value,date:$('#fD').value,q:+$('#fQ').dataset.v||2,star:false,note:$('#fN').value,st,done:st==='done',tags:[...new Set($('#fTg').value.split(',').map(s=>s.trim()).filter(Boolean))],cl:edCl});
+  base.doneAt=base.done?(wasDone&&base.doneAt?base.doneAt:today()):'';
+  if(base.ord==null)base.ord=Date.now();
   if(!base.title)return;
   put('tasks',base);closeSheets();
 });
@@ -732,7 +778,7 @@ $('#addSub').addEventListener('click',()=>openSub(null));
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const act=b.dataset.act,li=b.closest('[data-id]'),id=li&&li.dataset.id;
-  if(act==='toggle'&&S.tasks[id]){const t=S.tasks[id];put('tasks',{...t,done:!t.done,doneAt:!t.done?today():''})}
+  if(act==='toggle'&&S.tasks[id]){const t=S.tasks[id],d=!t.done;put('tasks',{...t,done:d,doneAt:d?today():'',st:d?'done':(t.st==='done'||!t.st?'todo':t.st)})}
   else if(act==='new'){openTask({q:2})}
   else if(act==='edit'&&S.tasks[id]){openTask(S.tasks[id])}
   else if(act==='addday'){openTask({date:b.dataset.date})}
@@ -802,6 +848,151 @@ $('#tSub').addEventListener('change',e=>{T.sub=e.target.value;saveT();tick()});
 $('#tWhat').addEventListener('input',e=>{T.what=e.target.value;saveT()});
 $('#capF').addEventListener('submit',e=>{e.preventDefault();const t=$('#capT').value.trim();if(!t)return;put('tasks',{id:uid(),title:t,area:'pes',date:'',q:4,done:false,note:'',created:Date.now()});$('#capT').value='';$('#capT').placeholder='Anotado. Volte ao foco.'});
 setInterval(tick,500);
+
+/* ---------- quadro (kanban) ---------- */
+const STS=[['todo','A fazer','#bdd7ee'],['doing','Em andamento','#47c7f6'],['wait','Aguardando','#f5b544'],['done','Concluído','#1aa260']];
+const stOf=t=>t.done?'done':(t.st&&t.st!=='done'?t.st:'todo');
+const TAGC=[['#dbeafe','#0b4a8b'],['#d1fae5','#065f46'],['#fde2e1','#9b1c1c'],['#fef3c7','#92400e'],['#ede9fe','#5b21b6'],['#cffafe','#155e75'],['#fce7f3','#9d174d'],['#e5e7eb','#374151']];
+const tagC=s=>{let x=0;for(const c of s)x=(x*31+c.charCodeAt(0))>>>0;return TAGC[x%TAGC.length]};
+const tagHtml=ts=>(ts||[]).length?`<div class="tgs">${ts.map(x=>{const[c,f]=tagC(x);return `<span class="tag" style="background:${c};color:${f}">${esc(x)}</span>`}).join('')}</div>`:'';
+let aView='list',aGrp='st',addOpen=null,drag=null,boardDirty=false;
+try{aView=localStorage.getItem('hub.aview')||'list';aGrp=localStorage.getItem('hub.agrp')||'st'}catch(e){}
+$('#aGrp').value=aGrp;
+const ordOf=t=>t.ord??t.created??0;
+function colsFor(g){
+  if(g==='q')return [1,2,3,4].map(q=>({k:String(q),n:QS[q].n,c:QC[q]}));
+  if(g==='area')return AREAS.map(([k,n],i)=>({k,n,c:COLORS[i%COLORS.length]}));
+  return STS.map(([k,n,c])=>({k,n,c}));
+}
+const keyOf=(t,g)=>g==='q'?String(baseQ(t)):g==='area'?(t.area||'pes'):stOf(t);
+function setKey(t,g,k){
+  const o={...t};
+  if(g==='q')o.q=+k;else if(g==='area')o.area=k;
+  else{o.st=k;const d=k==='done';o.doneAt=d?(t.done&&t.doneAt?t.doneAt:today()):'';o.done=d}
+  return o;
+}
+function kcard(t){
+  const cl=t.cl||[],dn=cl.filter(x=>x.d).length;
+  const mt=[t.date||!t.done?dueLabel(t):''];
+  if(cl.length)mt.push(`<span class="${dn===cl.length?'ok':''}">${dn}/${cl.length} itens</span>`);
+  if(aGrp!=='area')mt.push(esc(AN[t.area]||'Pessoal'));
+  if(t.note)mt.push('com notas');
+  return `<div class="kc${t.done?' done':''}" data-id="${esc(t.id)}" tabindex="0" role="button">${tagHtml(t.tags)}<b><i style="background:${QC[effQ(t)]}"></i><span>${esc(t.title)}</span></b><div class="mt">${mt.filter(Boolean).map(x=>`<span>${x}</span>`).join('')}</div></div>`;
+}
+function renderBoard(all,fa,fq){
+  const board=$('#aBoard');
+  const isB=aView==='board';
+  board.hidden=!isB;$('#aList').hidden=isB;$('#aSt').hidden=isB;$('#aGrp').hidden=!isB;
+  $('#aView').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===aView));
+  if(!isB)return;
+  if(drag&&drag.on){boardDirty=true;return}
+  const fl=all.filter(t=>(!fa||t.area===fa)&&(!fq||(t.title||'').toLowerCase().includes(fq)||(t.tags||[]).some(x=>x.toLowerCase().includes(fq)))&&(aGrp==='st'||!t.done));
+  const sl=board.scrollLeft;
+  board.innerHTML=colsFor(aGrp).map(c=>{
+    let ts=fl.filter(t=>keyOf(t,aGrp)===c.k);
+    if(c.k==='done'&&aGrp==='st')ts=ts.sort((a,b)=>(b.doneAt||'').localeCompare(a.doneAt||'')).slice(0,30).sort((a,b)=>ordOf(a)-ordOf(b));
+    else ts.sort((a,b)=>ordOf(a)-ordOf(b));
+    return `<div class="kcol" data-col="${esc(c.k)}"><h3><i style="background:${c.c}"></i>${esc(c.n)}<span>${ts.length}</span></h3><div class="kcards">${ts.map(kcard).join('')}</div>${addOpen===c.k?`<form class="kform" data-col="${esc(c.k)}" autocomplete="off"><input placeholder="Título do cartão e Enter" aria-label="Título do cartão"></form>`:`<button class="kadd" type="button" data-kadd="${esc(c.k)}">+ Adicionar cartão</button>`}</div>`;
+  }).join('');
+  board.scrollLeft=sl;
+  const f=board.querySelector('.kform input');if(f)f.focus({preventScroll:true});
+}
+$('#aView').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;aView=b.dataset.v;try{localStorage.setItem('hub.aview',aView)}catch(x){}render()});
+$('#aGrp').addEventListener('change',e=>{aGrp=e.target.value;addOpen=null;try{localStorage.setItem('hub.agrp',aGrp)}catch(x){}render()});
+$('#aBoard').addEventListener('click',e=>{const b=e.target.closest('[data-kadd]');if(b){addOpen=b.dataset.kadd;render()}});
+$('#aBoard').addEventListener('submit',e=>{
+  const f=e.target.closest('.kform');if(!f)return;e.preventDefault();
+  const v=f.querySelector('input').value.trim();if(!v)return;
+  const k=f.dataset.col,mx=Math.max(Date.now(),...tasks().map(ordOf))+1;
+  let t={id:uid(),title:v,area:$('#aAr').value||'fac',date:'',q:2,st:'todo',done:false,note:'',created:Date.now(),ord:mx};
+  t=setKey(t,aGrp,k);put('tasks',t);
+});
+$('#aBoard').addEventListener('keydown',e=>{
+  if(e.target.closest('.kform')&&e.key==='Escape'){addOpen=null;render();return}
+  const c=e.target.closest('.kc');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openTask(S.tasks[c.dataset.id])}
+});
+$('#aBoard').addEventListener('focusout',e=>{
+  if(!e.target.closest('.kform'))return;
+  setTimeout(()=>{if(addOpen&&!document.activeElement?.closest?.('.kform')&&!e.target.value){addOpen=null;render()}},200);
+});
+$('#aBoard').addEventListener('contextmenu',e=>{if(e.target.closest('.kc'))e.preventDefault()});
+function startDrag(x,y){
+  const el=drag.el,r=el.getBoundingClientRect();
+  drag.on=true;drag.ox=x-r.left;drag.oy=y-r.top;
+  const g=el.cloneNode(true);g.classList.add('kghost');g.style.width=r.width+'px';document.body.appendChild(g);drag.g=g;
+  el.classList.add('ph');document.body.classList.add('dragging');
+  try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
+  moveDrag(x,y);
+}
+function moveDrag(x,y){
+  drag.g.style.transform=`translate(${x-drag.ox}px,${y-drag.oy}px) rotate(2deg)`;
+  const under=document.elementFromPoint(x,y),col=under&&under.closest('.kcol');
+  document.querySelectorAll('.kcol.over').forEach(c=>c!==col&&c.classList.remove('over'));
+  if(col){
+    col.classList.add('over');
+    const wrap=col.querySelector('.kcards');
+    const before=[...wrap.children].find(c=>c!==drag.el&&(()=>{const r=c.getBoundingClientRect();return y<r.top+r.height/2})());
+    if(before)wrap.insertBefore(drag.el,before);else wrap.appendChild(drag.el);
+  }
+  const b=$('#aBoard'),br=b.getBoundingClientRect();
+  if(x<br.left+40)b.scrollLeft-=14;else if(x>br.right-40)b.scrollLeft+=14;
+  if(y<70)scrollBy(0,-12);else if(y>innerHeight-90)scrollBy(0,12);
+}
+function endDrag(cancel){
+  if(!drag)return;
+  clearTimeout(drag.t);
+  const d=drag;drag=null;
+  if(!d.on){return}
+  d.g.remove();d.el.classList.remove('ph');document.body.classList.remove('dragging');
+  document.querySelectorAll('.kcol.over').forEach(c=>c.classList.remove('over'));
+  const t=S.tasks[d.id];
+  if(cancel||!t){render();return}
+  const col=d.el.closest('.kcol');if(!col){render();return}
+  const p=d.el.previousElementSibling,n=d.el.nextElementSibling;
+  const a=p&&S.tasks[p.dataset.id]?ordOf(S.tasks[p.dataset.id]):null,z=n&&S.tasks[n.dataset.id]?ordOf(S.tasks[n.dataset.id]):null;
+  const o=a!=null&&z!=null?(a+z)/2:a!=null?a+1000:z!=null?z-1000:Date.now();
+  const nt=setKey(t,aGrp,col.dataset.col);nt.ord=o;
+  boardDirty=false;put('tasks',nt);
+}
+document.addEventListener('pointerdown',e=>{
+  const c=e.target.closest('#aBoard .kc');if(!c||e.button>0||drag)return;
+  drag={id:c.dataset.id,el:c,x:e.clientX,y:e.clientY,on:false,type:e.pointerType};
+  if(e.pointerType!=='mouse'){const x=e.clientX,y=e.clientY;drag.t=setTimeout(()=>{if(drag&&!drag.on&&!drag.moved)startDrag(drag.lx??x,drag.ly??y)},300)}
+});
+document.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  drag.lx=e.clientX;drag.ly=e.clientY;
+  if(!drag.on){
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6){
+      if(drag.type==='mouse')startDrag(e.clientX,e.clientY);
+      else{clearTimeout(drag.t);drag=null}
+    }
+    return;
+  }
+  e.preventDefault();moveDrag(e.clientX,e.clientY);
+});
+document.addEventListener('pointerup',e=>{
+  if(!drag)return;
+  if(!drag.on){const id=drag.id;clearTimeout(drag.t);drag=null;if(S.tasks[id])openTask(S.tasks[id]);return}
+  endDrag(false);
+});
+document.addEventListener('pointercancel',()=>{if(drag&&drag.on)endDrag(false);else if(drag){clearTimeout(drag.t);drag=null}});
+document.addEventListener('touchmove',e=>{if(drag&&drag.on)e.preventDefault()},{passive:false});
+
+/* ---------- checklist no editor ---------- */
+let edCl=[];
+function drawCl(){
+  const d=edCl.filter(x=>x.d).length;
+  $('#fClN').textContent=edCl.length?`${d}/${edCl.length}`:'';
+  $('#fClBar').hidden=!edCl.length;$('#fClBar').firstElementChild.style.width=(edCl.length?d/edCl.length*100:0)+'%';
+  $('#fCl').innerHTML=edCl.map((x,i)=>`<li class="${x.d?'d':''}"><input type="checkbox" data-ci="${i}" ${x.d?'checked':''} aria-label="Concluir item"><span>${esc(x.t)}</span><button type="button" data-cx="${i}" aria-label="Remover item">×</button></li>`).join('');
+}
+function addCl(){const v=$('#fClI').value.trim();if(!v)return;edCl.push({id:uid(),t:v,d:false});$('#fClI').value='';drawCl();$('#fClI').focus()}
+$('#fClB').addEventListener('click',addCl);
+$('#fClI').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addCl()}});
+$('#fCl').addEventListener('change',e=>{const i=e.target.dataset.ci;if(i!=null){edCl[+i].d=e.target.checked;drawCl()}});
+$('#fCl').addEventListener('click',e=>{const i=e.target.closest('[data-cx]');if(i){edCl.splice(+i.dataset.cx,1);drawCl()}});
+$('#fSt').innerHTML=STS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 
 /* ---------- tema e Google ---------- */
 function setTheme(m){

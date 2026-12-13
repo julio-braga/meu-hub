@@ -55,7 +55,7 @@ header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
 .brand i{width:14px;height:14px;background:var(--pri);display:inline-block;box-shadow:5px -5px 0 -1px var(--acc)}
 #sync{font-size:13px;color:var(--mute)}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);z-index:20;padding-bottom:env(safe-area-inset-bottom)}
-nav .wrap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav .wrap{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
 nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;color:var(--mute);text-decoration:none;font-size:13px;min-height:60px;justify-content:center}
 nav a svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8}
 
@@ -118,34 +118,71 @@ ul.tasks{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .nudge{margin-top:22px;padding:14px;background:var(--navy);color:#fff;border-left:4px solid var(--acc);display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .nudge .btn{background:var(--acc);border-color:var(--acc);color:var(--navy)}
 </style>
+<style>
+.hhead{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.mx-help{margin-top:14px;font-size:14px}
+.mx{display:grid;gap:12px;margin-top:12px}
+@media(min-width:760px){.mx{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.qb{border:1px solid var(--line);border-top:4px solid var(--qc);padding:12px 12px 6px;min-height:120px}
+.qb h2{font-size:17px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.qb h2 span{font-size:13px;color:var(--mute);font-weight:400}
+.qb p{margin:2px 0 8px;font-size:13px;color:var(--mute)}
+.qb .empty{border:0;padding:8px 0;font-size:14px}
+.qb ul.tasks{border-top:1px solid var(--line)}
+.qb .task:last-child{border-bottom:0}
+.qb .srow{margin:6px 0}
+.task .rt{padding-right:8px;display:flex;align-items:center}
+.task{grid-template-columns:44px minmax(0,1fr) auto}
+</style>
 <section class="view" id="hoje">
-  <p class="sub" id="greet" style="margin:0 0 4px"></p>
-  <h1 class="big" id="hojeDate"></h1>
-  <div class="hgrid">
-  <div class="ha">
-  <form class="qa o3" id="qa" autocomplete="off">
-    <input id="qaT" placeholder="O que precisa fazer?" aria-label="Nova tarefa">
-    <button class="btn y" type="submit">Adicionar</button>
-    <div class="opts">
-      <select id="qaA" aria-label="Área"></select>
-      <select id="qaD" aria-label="Quando"><option value="0">Hoje</option><option value="1">Amanhã</option><option value="">Sem data</option></select>
-    </div>
-  </form>
-  <div class="block o4"><h2>Prioridades do dia <small>até 3, com a estrela</small></h2><div class="pri" id="pri"></div></div>
-  <div class="block o6"><h2>Para hoje</h2><div id="todayList"></div></div>
-  <div class="block o7"><h2>Caixa de entrada <small>sem data</small></h2><div id="inbox"></div></div>
+  <div class="hhead"><div><p class="sub" id="greet" style="margin:0 0 4px"></p>
+  <h1 class="big" id="hojeDate"></h1></div><button class="btn y" data-act="new">+ Nova atividade</button></div>
+  <div class="stats">
+    <div class="hl"><b id="stQ1">0</b><span>para fazer agora</span></div>
+    <div><b id="stDone">0</b><span>concluídas hoje</span></div>
+    <div><b id="stFocus">0 min</b><span>focado hoje</span></div>
   </div>
-  <div class="hb">
-  <div class="stats o1">
-    <div class="hl"><b id="stFocus">0 min</b><span>focado hoje</span></div>
-    <div><b id="stDone">0/0</b><span>tarefas de hoje</span></div>
-    <div><b id="stWeek">0h</b><span>estudo na semana</span></div>
-  </div>
-  <div id="nudge" class="o2"></div>
-  <div class="block o5"><h2>Estudar hoje <small id="studyHint"></small></h2><div class="study" id="studyToday"></div></div>
-  </div>
-  </div>
+  <p class="sub mx-help">Tudo o que está aberto em Atividades, organizado pela matriz de Eisenhower. Prazo em até 2 dias conta como urgente.</p>
+  <div class="mx" id="mx"></div>
+  <div class="block"><h2>Concluídas hoje <small id="doneHint"></small></h2><div id="doneToday"></div></div>
 </section>
+
+<style>
+.qa2{display:grid;gap:8px;margin-top:18px;padding:14px;background:var(--plane);border-top:3px solid var(--acc)}
+.qa2 .r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.qa2 .r3{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.qp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.qp button{min-height:44px;border:1px solid var(--line);background:var(--bg);text-align:left;padding:6px 10px;font-size:14px;line-height:1.2;display:flex;gap:8px;align-items:center}
+.qp button i{width:12px;height:12px;flex:none}
+.qp button small{display:block;color:var(--mute);font-size:12px}
+.qp button.on{border:2px solid var(--pri);font-weight:700}
+.flt{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;align-items:center}
+.flt .seg{margin:0;display:flex;gap:0}
+.flt .seg button{padding:0 14px;border-right-width:0}
+.flt .seg button:last-child{border-right-width:1px}
+.flt select,.flt input{width:auto;flex:1 1 160px}
+.grp{margin-top:18px}
+.grp h3{font-size:14px;color:var(--mute);font-weight:700;margin-bottom:6px}
+.qt{font-size:12px;font-weight:700;padding:2px 8px;white-space:nowrap}
+.q1{background:#00569d;color:#fff}.q2{background:#47c7f6;color:#002b4e}.q3{background:#bdd7ee;color:#002b4e}.q4{background:light-dark(#e4ebf1,#1d3a55);color:var(--mute)}
+@media(min-width:1024px){.qa2{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.qa2 .full{grid-column:1/-1}}
+</style>
+<section class="view" id="atividades">
+  <div class="hhead"><h1 class="big">Atividades</h1></div>
+  <p class="sub">Cadastre tudo aqui: trabalhos, entregas, estudos, compromissos. A tela Hoje organiza sozinha pela prioridade.</p>
+  <form class="qa2" id="qa" autocomplete="off">
+    <div class="r3 full"><input id="qaT" placeholder="Ex.: Fazer relatório de Física" aria-label="Nova atividade"><button class="btn y" type="submit">Adicionar</button></div>
+    <div class="r"><select id="qaA" aria-label="Área"></select><input id="qaD" type="date" aria-label="Prazo"></div>
+    <div class="qp" id="qaQ" aria-label="Prioridade"></div>
+  </form>
+  <div class="flt">
+    <div class="seg" id="aSt"><button type="button" data-s="open" class="on">Abertas</button><button type="button" data-s="done">Concluídas</button><button type="button" data-s="all">Todas</button></div>
+    <select id="aAr" aria-label="Filtrar por área"></select>
+    <input id="aQ" placeholder="Buscar" aria-label="Buscar atividades">
+  </div>
+  <div id="aList"></div>
+</section>
+
 
 <style>
 .wkhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
@@ -208,7 +245,7 @@ ul.tasks{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
         <button class="btn ghost" id="tStop">Encerrar e salvar</button>
       </div>
       <div class="cap">
-        <p>Lembrou de outra coisa? Anote e volte ao foco. Vai para a caixa de entrada.</p>
+        <p>Lembrou de outra coisa? Anote e volte ao foco. Vai para Atividades, em Deixar para depois.</p>
         <form id="capF" autocomplete="off"><input id="capT" placeholder="Anotar distração" aria-label="Anotar distração"><button class="btn" type="submit">Anotar</button></form>
       </div>
     </div>
@@ -322,8 +359,8 @@ nav .nb{display:none}
   <form class="sheet" id="tForm" autocomplete="off">
     <h2 id="tsH">Tarefa</h2>
     <label class="f" for="fT">Título</label><input id="fT" required>
-    <div class="two"><div><label class="f" for="fA">Área</label><select id="fA"></select></div><div><label class="f" for="fD">Data</label><input id="fD" type="date"></div></div>
-    <label class="chk"><input type="checkbox" id="fS"> Prioridade do dia</label>
+    <div class="two"><div><label class="f" for="fA">Área</label><select id="fA"></select></div><div><label class="f" for="fD">Prazo</label><input id="fD" type="date"></div></div>
+    <label class="f">Prioridade (matriz de Eisenhower)</label><div class="qp" id="fQ"></div>
     <label class="f" for="fN">Detalhes</label><textarea id="fN" rows="3"></textarea>
     <div class="acts"><button class="btn y" type="submit">Salvar</button><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn danger" type="button" id="fDel">Excluir</button></div>
   </form>
@@ -370,6 +407,7 @@ nav .nb{display:none}
 </div>
 <nav aria-label="Seções"><div class="wrap"><div class="brand nb"><i></i><span>Meu <b>hub</b></span></div>
   <a href="#hoje" data-v="hoje"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Hoje</a>
+  <a href="#atividades" data-v="atividades"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7 5M3.5 12l1.5 1.5L7 11M3.5 18l1.5 1.5L7 17"/></svg>Atividades</a>
   <a href="#semana" data-v="semana"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Semana</a>
   <a href="#foco" data-v="foco"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Foco</a>
   <a href="#materias" data-v="materias"><svg viewBox="0 0 24 24"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-5a1 1 0 0 0-1 1"/><path d="M14 7a3 3 0 0 1 3-3h3v14h-6"/></svg>Matérias</a>
@@ -493,7 +531,7 @@ $('#acOut').addEventListener('click',async()=>{
 });
 
 /* ---------- navegação ---------- */
-const VIEWS=['hoje','semana','foco','materias','notas'];
+const VIEWS=['hoje','atividades','semana','foco','materias','notas'];
 function route(){
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'hoje';
   document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id===v));
@@ -507,13 +545,32 @@ const tasks=()=>Object.values(S.tasks);
 const subs=()=>Object.values(S.subjects).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
 const minsBy=(from,to)=>{const o={};for(const s of Object.values(S.sessions)){if(s.date>=from&&s.date<=to){o[s.sub||'']=(o[s.sub||'']||0)+(+s.min||0)}}return o};
 const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
-function taskRow(t){
-  const td=today();
-  let meta=[AN[t.area]||'Pessoal'];
-  if(t.date){if(!t.done&&t.date<td)meta.push('<span class="late">atrasada · '+esc(pd(t.date).toLocaleDateString('pt-BR',{day:'numeric',month:'short'}))+'</span>');else if(t.date!==td)meta.push(esc(pd(t.date).toLocaleDateString('pt-BR',{weekday:'short',day:'numeric'})))}
-  return `<li class="task${t.done?' done':''}" data-id="${esc(t.id)}"><button class="ck" data-act="toggle" aria-label="Concluir"><span></span></button><button class="tt" data-act="edit"><span>${esc(t.title)}</span><small>${meta.map((m,i)=>i?m:esc(m)).join(' · ')}</small></button><button class="st${t.star?' on':''}" data-act="star" aria-label="Prioridade">${STAR}</button></li>`;
+const QS=[null,{n:'Fazer agora',d:'Urgente e importante'},{n:'Agendar',d:'Importante, sem pressa'},{n:'Delegar ou resolver rápido',d:'Urgente, pouco importante'},{n:'Deixar para depois',d:'Nem urgente nem importante'}];
+const QC=[null,'#00569d','#47c7f6','#bdd7ee','#cfdfec'];
+const URG_DAYS=2;
+const daysTo=d=>Math.round((pd(d)-pd(today()))/864e5);
+const baseQ=t=>{if(t.q)return +t.q;const s=!!t.star;return s?1:2};
+const effQ=t=>{let q=baseQ(t);if(t.date&&!t.done&&daysTo(t.date)<=URG_DAYS){if(q===2)q=1;else if(q===4)q=3}return q};
+function dueLabel(t){
+  if(!t.date)return 'sem prazo';
+  const n=daysTo(t.date);
+  if(n<0&&!t.done)return '<span class="late">atrasada '+(-n)+(n===-1?' dia':' dias')+'</span>';
+  if(n===0)return 'hoje';if(n===1)return 'amanhã';
+  if(n>1&&n<7)return 'até '+pd(t.date).toLocaleDateString('pt-BR',{weekday:'long'}).replace('-feira','');
+  return 'até '+pd(t.date).toLocaleDateString('pt-BR',{day:'numeric',month:'short'});
 }
-const list=(arr,empty)=>arr.length?`<ul class="tasks">${arr.map(taskRow).join('')}</ul>`:`<div class="empty">${empty}</div>`;
+function qPicker(sel,cur){
+  $(sel).innerHTML=[1,2,3,4].map(q=>`<button type="button" data-q="${q}" class="${q===cur?'on':''}"><i style="background:${QC[q]}"></i><span>${QS[q].n}<small>${QS[q].d}</small></span></button>`).join('');
+  $(sel).dataset.v=cur;
+}
+function taskRow(t,o={}){
+  const meta=[esc(AN[t.area]||'Pessoal'),dueLabel(t)];
+  const q=effQ(t),auto=q!==baseQ(t);
+  const tag=o.noTag?'':`<span class="qt q${q}" title="${auto?'Ficou urgente pelo prazo':''}">${QS[q].n}</span>`;
+  return `<li class="task${t.done?' done':''}" data-id="${esc(t.id)}"><button class="ck" data-act="toggle" aria-label="Concluir"><span></span></button><button class="tt" data-act="edit"><span>${esc(t.title)}</span><small>${meta.join(' · ')}${auto&&o.noTag?' · <b>urgente pelo prazo</b>':''}</small></button><span class="rt">${tag}</span></li>`;
+}
+const list=(arr,empty,o)=>arr.length?`<ul class="tasks">${arr.map(t=>taskRow(t,o)).join('')}</ul>`:`<div class="empty">${empty}</div>`;
+const byDue=(a,b)=>((a.date||'9999')<(b.date||'9999')?-1:(a.date||'9999')>(b.date||'9999')?1:(a.created||0)-(b.created||0));
 const byOrder=(a,b)=>(a.done-b.done)||((a.date||'9')>(b.date||'9')?1:-1)||((a.created||0)-(b.created||0));
 
 /* ---------- render ---------- */
@@ -527,21 +584,29 @@ function render(){
   const mon=ds(monday(now)),sun=ds(addD(monday(now),6));
   const todayMins=minsBy(td,td),weekMins=minsBy(mon,sun);
   $('#stFocus').textContent=fmtMin(sum(todayMins));
-  $('#stWeek').textContent=fmtMin(sum(weekMins));
   const all=tasks();
-  const due=all.filter(t=>t.date&&t.date<=td&&(!t.done||t.date===td));
-  $('#stDone').textContent=due.filter(t=>t.done).length+'/'+due.length;
-  const pri=all.filter(t=>t.star&&!t.done&&(!t.date||t.date<=td)).sort(byOrder);
-  $('#pri').innerHTML=list(pri,'Marque com a estrela até 3 coisas que precisam acontecer hoje. O resto pode esperar.');
-  $('#todayList').innerHTML=list(due.filter(t=>!(t.star&&!t.done)).sort(byOrder),'Nada marcado para hoje. Adicione acima ou planeje na Semana.');
-  $('#inbox').innerHTML=list(all.filter(t=>!t.date&&!t.done&&!t.star).sort(byOrder),'Caixa vazia.');
-  const tom=ds(addD(now,1));
-  const tomPri=all.filter(t=>t.date===tom&&t.star).length;
-  $('#nudge').innerHTML=h>=18&&tomPri<3?`<div class="nudge"><span>Planeje amanhã antes de dormir: ${tomPri} de 3 prioridades.</span><button class="btn y" data-act="plantom">Adicionar prioridade</button></div>`:'';
+  const open=all.filter(t=>!t.done);
+  const doneT=all.filter(t=>t.done&&t.doneAt===td);
+  $('#stDone').textContent=doneT.length;
   const ss=subs();
   const st=ss.filter(s=>(s.days||[]).includes(wd));
-  $('#studyHint').textContent=ss.length?'conforme seu cronograma':'';
-  $('#studyToday').innerHTML=!ss.length?'<div class="empty">Cadastre suas matérias em <a href="#materias">Matérias</a> e escolha os dias. Elas aparecem aqui no dia certo.</div>':!st.length?'<div class="empty">Nenhuma matéria marcada para hoje. Dia livre ou revisão.</div>':st.map(s=>`<div class="srow"><i style="background:${esc(s.color)}"></i><div><b>${esc(s.name)}</b><small>${fmtMin(todayMins[s.id]||0)} hoje · ${fmtMin(weekMins[s.id]||0)} de ${esc(s.goal||0)}h na semana</small></div><button class="btn" data-act="focus" data-sub="${esc(s.id)}">Focar</button></div>`).join('');
+  const by={1:[],2:[],3:[],4:[]};
+  for(const t of open)by[effQ(t)].push(t);
+  for(const k in by)by[k].sort(byDue);
+  $('#stQ1').textContent=by[1].length;
+  const studyRows=st.map(s=>`<div class="srow"><i style="background:${esc(s.color)}"></i><div><b>Estudar ${esc(s.name)}</b><small>${fmtMin(todayMins[s.id]||0)} hoje · ${fmtMin(weekMins[s.id]||0)} de ${esc(s.goal||0)}h na semana</small></div><button class="btn" data-act="focus" data-sub="${esc(s.id)}">Focar</button></div>`).join('');
+  const EMP=[null,'Nada urgente e importante. Ótimo sinal.','Nada agendado. Coloque aqui o que faz você avançar.','Nada aqui.','Nada aqui.'];
+  $('#mx').innerHTML=[1,2,3,4].map(q=>`<div class="qb" style="--qc:${QC[q]}"><h2>${QS[q].n}<span>${by[q].length+(q===2?st.length:0)}</span></h2><p>${QS[q].d}</p>${q===2?studyRows:''}${by[q].length||(q===2&&st.length)?(by[q].length?list(by[q],'',{noTag:true}):''):`<div class="empty">${EMP[q]}</div>`}</div>`).join('');
+  $('#doneHint').textContent=doneT.length?'bom trabalho':'';
+  $('#doneToday').innerHTML=list(doneT,'Nada concluído ainda hoje.',{noTag:true});
+
+  // atividades
+  const fs=($('#aSt .on')||{}).dataset?.s||'open',fa=$('#aAr').value,fq=$('#aQ').value.trim().toLowerCase();
+  const fl=all.filter(t=>(fs==='all'||(fs==='open'?!t.done:t.done))&&(!fa||t.area===fa)&&(!fq||(t.title||'').toLowerCase().includes(fq))).sort(byDue);
+  const G=[['Atrasadas',t=>t.date&&daysTo(t.date)<0],['Hoje',t=>t.date&&daysTo(t.date)===0],['Amanhã',t=>t.date&&daysTo(t.date)===1],['Próximos 7 dias',t=>t.date&&daysTo(t.date)<=7],['Mais adiante',t=>!!t.date],['Sem prazo',()=>true]];
+  const used=new Set();let ah='';
+  for(const [n,f] of G){const g=fl.filter(t=>!used.has(t.id)&&f(t));g.forEach(t=>used.add(t.id));if(g.length)ah+=`<div class="grp"><h3>${n} · ${g.length}</h3>${list(g)}</div>`}
+  $('#aList').innerHTML=ah||`<div class="empty" style="margin-top:18px">${fs==='done'?'Nenhuma atividade concluída.':'Nenhuma atividade. Cadastre a primeira acima.'}</div>`;
 
   // semana
   const m0=addD(monday(now),wkOff*7);
@@ -552,7 +617,7 @@ function render(){
     const d=addD(m0,i),k=ds(d),dw=d.getDay();
     const dsubs=ss.filter(s=>(s.days||[]).includes(dw));
     const dt=all.filter(t=>t.date===k).sort((a,b)=>(a.done-b.done)||((b.star?1:0)-(a.star?1:0)));
-    w+=`<div class="day${k===td?' today':''}"><h3><span>${DN[dw]} ${d.getDate()}</span></h3>${dsubs.length?`<div class="chips">${dsubs.map(s=>`<span class="chip"><i style="background:${esc(s.color)}"></i>${esc(s.name)}</span>`).join('')}</div>`:''}${dt.length?`<ul class="tasks">${dt.map(taskRow).join('')}</ul>`:''}<button class="add" data-act="addday" data-date="${k}">+ Adicionar</button></div>`;
+    w+=`<div class="day${k===td?' today':''}"><h3><span>${DN[dw]} ${d.getDate()}</span></h3>${dsubs.length?`<div class="chips">${dsubs.map(s=>`<span class="chip"><i style="background:${esc(s.color)}"></i>${esc(s.name)}</span>`).join('')}</div>`:''}${dt.length?`<ul class="tasks">${dt.map(t=>taskRow(t,{noTag:true})).join('')}</ul>`:''}<button class="add" data-act="addday" data-date="${k}">+ Adicionar</button></div>`;
   }
   $('#wk').innerHTML=w;
 
@@ -577,24 +642,28 @@ function render(){
 /* ---------- tarefas ---------- */
 const areaOpts=AREAS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 $('#qaA').innerHTML=areaOpts;$('#fA').innerHTML=areaOpts;
+qPicker('#qaQ',2);
+$('#aAr').innerHTML='<option value="">Todas as áreas</option>'+areaOpts;
+document.querySelectorAll('.qp').forEach(p=>p.addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)qPicker('#'+p.id,+b.dataset.q)}));
+$('#aSt').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;$('#aSt').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));render()});
+$('#aAr').addEventListener('change',render);$('#aQ').addEventListener('input',render);
 $('#qa').addEventListener('submit',e=>{
   e.preventDefault();const t=$('#qaT').value.trim();if(!t)return;
-  const dv=$('#qaD').value;
-  put('tasks',{id:uid(),title:t,area:$('#qaA').value,date:dv===''?'':ds(addD(new Date(),+dv)),done:false,star:false,note:'',created:Date.now()});
-  $('#qaT').value='';$('#qaT').focus();
+  put('tasks',{id:uid(),title:t,area:$('#qaA').value,date:$('#qaD').value,q:+$('#qaQ').dataset.v||2,done:false,note:'',created:Date.now()});
+  $('#qaT').value='';$('#qaD').value='';$('#qaT').focus();
 });
 let editing=null;
 function openTask(t){
   editing=t.id?t:null;
-  $('#tsH').textContent=t.id?'Editar tarefa':'Nova tarefa';
-  $('#fT').value=t.title||'';$('#fA').value=t.area||'fac';$('#fD').value=t.date||'';$('#fS').checked=!!t.star;$('#fN').value=t.note||'';
+  $('#tsH').textContent=t.id?'Editar atividade':'Nova atividade';
+  $('#fT').value=t.title||'';$('#fA').value=t.area||'fac';$('#fD').value=t.date||'';qPicker('#fQ',baseQ(t));$('#fN').value=t.note||'';
   $('#fDel').style.display=t.id?'':'none';
   $('#tSheet').classList.add('on');setTimeout(()=>$('#fT').focus(),50);
 }
 $('#tForm').addEventListener('submit',e=>{
   e.preventDefault();
   const base=editing?{...S.tasks[editing.id]||editing}:{id:uid(),done:false,created:Date.now()};
-  Object.assign(base,{title:$('#fT').value.trim(),area:$('#fA').value,date:$('#fD').value,star:$('#fS').checked,note:$('#fN').value});
+  Object.assign(base,{title:$('#fT').value.trim(),area:$('#fA').value,date:$('#fD').value,q:+$('#fQ').dataset.v||2,star:false,note:$('#fN').value});
   if(!base.title)return;
   put('tasks',base);closeSheets();
 });
@@ -630,11 +699,10 @@ $('#addSub').addEventListener('click',()=>openSub(null));
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const act=b.dataset.act,li=b.closest('[data-id]'),id=li&&li.dataset.id;
-  if(act==='toggle'&&S.tasks[id]){put('tasks',{...S.tasks[id],done:!S.tasks[id].done})}
-  else if(act==='star'&&S.tasks[id]){const t=S.tasks[id];put('tasks',{...t,star:!t.star,date:!t.star&&!t.date?today():t.date})}
+  if(act==='toggle'&&S.tasks[id]){const t=S.tasks[id];put('tasks',{...t,done:!t.done,doneAt:!t.done?today():''})}
+  else if(act==='new'){openTask({q:2})}
   else if(act==='edit'&&S.tasks[id]){openTask(S.tasks[id])}
   else if(act==='addday'){openTask({date:b.dataset.date})}
-  else if(act==='plantom'){openTask({date:ds(addD(new Date(),1)),star:true})}
   else if(act==='focus'){T.sub=b.dataset.sub;saveT();location.hash='#foco';render()}
   else if(act==='editsub'){openSub(S.subjects[b.dataset.sub])}
   else if(act==='opennote'){openNote(b.dataset.id)}
@@ -699,7 +767,7 @@ $('#tSkip').addEventListener('click',()=>{if(T.phase==='foco'){const done=(T.len
 $('#tStop').addEventListener('click',()=>{if(T.phase==='foco'){const done=(T.len*60-(T.endAt?(T.endAt-Date.now())/1000:T.left))/60;logSession(done)}T.phase='foco';T.left=T.len*60;T.endAt=null;saveT();tick()});
 $('#tSub').addEventListener('change',e=>{T.sub=e.target.value;saveT();tick()});
 $('#tWhat').addEventListener('input',e=>{T.what=e.target.value;saveT()});
-$('#capF').addEventListener('submit',e=>{e.preventDefault();const t=$('#capT').value.trim();if(!t)return;put('tasks',{id:uid(),title:t,area:'pes',date:'',done:false,star:false,note:'',created:Date.now()});$('#capT').value='';$('#capT').placeholder='Anotado. Volte ao foco.'});
+$('#capF').addEventListener('submit',e=>{e.preventDefault();const t=$('#capT').value.trim();if(!t)return;put('tasks',{id:uid(),title:t,area:'pes',date:'',q:4,done:false,note:'',created:Date.now()});$('#capT').value='';$('#capT').placeholder='Anotado. Volte ao foco.'});
 setInterval(tick,500);
 
 /* ---------- tema e Google ---------- */

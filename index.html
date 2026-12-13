@@ -156,7 +156,7 @@ label.f{display:block;font-size:14px;color:var(--mute);margin:14px 0 4px}
     </div>
     <div id="gPend" hidden>
       <h1>Pedido enviado</h1>
-      <p class="sub">Oi<span id="gPN"></span>! Seu acesso está aguardando aprovação. Assim que for liberado, esta tela abre o hub sozinha.</p>
+      <p class="sub">Oi<span id="gPN"></span>!<span id="gPText"> Seu acesso está aguardando aprovação. Assim que for liberado, esta tela abre o hub sozinha.</span></p>
       <div class="acts"><button class="btn y" type="button" id="gRe">Verificar agora</button><button class="btn ghost" type="button" id="gOut">Sair</button></div>
       <p class="sub" id="gPMsg" role="status"></p>
     </div>
@@ -410,6 +410,42 @@ body.dragging{cursor:grabbing;user-select:none}
 #nb{min-height:55vh;border:0;border-top:1px solid var(--line);padding:12px 0;line-height:1.6}
 #nsaved{font-size:13px;color:var(--mute)}
 </style>
+<style>
+.ast{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:18px}
+@media(min-width:760px){.ast{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ast div{border:1px solid var(--line);border-radius:14px;padding:12px}
+.ast b{display:block;font-size:26px;color:var(--head);line-height:1.1}.ast span{font-size:13px;color:var(--mute)}
+.ast .hl{background:var(--pri);border-color:var(--pri)}.ast .hl b,.ast .hl span{color:#fff}
+.ulist{display:grid;gap:10px;margin-top:14px}
+.uc{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px}
+.uc .ini{width:44px;height:44px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-weight:700}
+.uc h3{font-size:17px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.uc .em{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.uc .info{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:6px}
+.uc .ac{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.uc .ac .btn{min-height:40px;font-size:14px}
+.pill{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px}
+.p-ok{background:#d1fae5;color:#065f46}.p-wait{background:#fef3c7;color:#92400e}.p-blk{background:#fde2e1;color:#9b1c1c}.p-adm{background:#dbeafe;color:#0b4a8b}.p-me{background:var(--plane);color:var(--mute)}
+@media(min-width:900px){.uc{grid-template-columns:44px minmax(0,1fr) auto;align-items:center}.uc .ac{grid-column:auto;justify-content:flex-end}}
+</style>
+<section class="view" id="admin">
+  <div class="hhead"><h1 class="big">Painel admin</h1><button class="btn ghost" type="button" id="admRef">Atualizar</button></div>
+  <p class="sub">Veja quem tem conta no hub, aprove pedidos, bloqueie ou dê permissão de administrador. Cada pessoa continua vendo só os próprios dados.</p>
+  <div class="ast">
+    <div class="hl"><b id="asW">0</b><span>aguardando aprovação</span></div>
+    <div><b id="asA">0</b><span>com acesso</span></div>
+    <div><b id="asB">0</b><span>bloqueados</span></div>
+    <div><b id="asT">0</b><span>contas no total</span></div>
+  </div>
+  <div class="flt">
+    <div class="seg" id="uF"><button type="button" data-f="all" class="on">Todos</button><button type="button" data-f="wait">Aguardando</button><button type="button" data-f="ok">Com acesso</button><button type="button" data-f="blk">Bloqueados</button></div>
+    <input id="uQ" placeholder="Buscar por nome ou e-mail" aria-label="Buscar usuários">
+  </div>
+  <div class="ulist" id="uList"></div>
+  <p class="sub" id="admMsg" role="status"></p>
+  <p class="sub" style="font-size:14px">Para apagar uma conta de vez (login e dados), use o Supabase em Authentication → Users.</p>
+</section>
+
 <section class="view" id="notas">
   <div id="nlistBox">
     <div class="nhead"><h1 class="big">Notas</h1><button class="btn y" id="addNote">Nova nota</button></div>
@@ -525,7 +561,7 @@ nav .nb{display:none}
       <p class="sub">Tudo fica salvo na nuvem e também funciona sem internet.</p>
       <button class="btn gbtn" type="button" id="acLink" hidden><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Conectar conta Google (para usar sua foto)</button>
       <button class="link" type="button" id="loveLink" hidden>Rever o seu recado de Natal ❤</button>
-      <div id="admBox" hidden><h2 style="font-size:18px;margin-top:22px">Pedidos de acesso</h2><div id="admList"></div></div>
+      <div id="admBox" hidden><h2 style="font-size:18px;margin-top:22px">Administração</h2><p class="sub" id="admSum"></p><button class="btn y" type="button" id="admOpen">Abrir painel admin</button></div>
       <div class="acts"><button class="btn ghost" type="button" id="acOut">Sair</button></div>
     </div>
     <p class="sub" id="acMsg" role="status"></p>
@@ -586,6 +622,8 @@ nav a.on svg{border-radius:9px}
 .tgr .sw label input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0;padding:0}
 .adm{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .adm b{display:block}.adm small{color:var(--mute);font-size:13px}
+nav a#navAdm{display:none}
+@media(min-width:1024px){body.isadm nav a#navAdm{display:flex}}
 .av{position:relative}.av.pend::after{content:"";position:absolute;top:4px;right:2px;width:10px;height:10px;border-radius:50%;background:var(--red);border:2px solid var(--bg)}
 .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:6px 6px 6px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:70;box-shadow:0 10px 30px rgb(0 43 78 / .3);max-width:calc(100% - 32px)}
 .toast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -598,6 +636,7 @@ nav a.on svg{border-radius:9px}
   <a href="#semana" data-v="semana"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Semana</a>
   <a href="#foco" data-v="foco"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Foco</a>
   <a href="#materias" data-v="materias"><svg viewBox="0 0 24 24"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-5a1 1 0 0 0-1 1"/><path d="M14 7a3 3 0 0 1 3-3h3v14h-6"/></svg>Matérias</a>
+  <a href="#admin" data-v="admin" id="navAdm"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Admin</a>
   <a href="#notas" data-v="notas"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 12h8M8 16h6"/></svg>Notas</a>
 </div></nav>
 
@@ -666,6 +705,7 @@ async function pull(){
   }catch(e){lastErr=(e&&(e.message||e.code))||String(e);setSync(navigator.onLine?'Erro de conexão (toque em Conta)':'Sem internet · salvo no aparelho')}
   pulling=false;
 }
+let memberBlocked=false,uFilter='all',stats={};
 let authKnown=false,gMode='up',memberOk=false,memberKnown=false,isAdmin=false,members=[],pendTimer=null,adminToasted=false;
 const ADMIN='julio.cgbraga@hotmail.com';
 function drawGate(){
@@ -673,7 +713,10 @@ function drawGate(){
   const on=needAuth||pend;
   $('#gate').hidden=!on;document.body.style.overflow=on?'hidden':'';
   $('#gAuth').hidden=!needAuth;$('#gPend').hidden=!pend;
-  if(pend){const md=user.user_metadata||{};const n=(md.full_name||md.name||'').split(' ')[0];$('#gPN').textContent=n?', '+n:''}
+  if(pend){const md=user.user_metadata||{};const n=(md.full_name||md.name||'').split(' ')[0];$('#gPN').textContent=n?', '+n:'';
+    $('#gPend h1').textContent=memberBlocked?'Acesso suspenso':'Pedido enviado';
+    $('#gPend .sub').firstChild.textContent='Oi';
+    $('#gPText').textContent=memberBlocked?' Seu acesso ao hub foi suspenso pelo administrador. Se achar que é um engano, fale com ele.':' Seu acesso está aguardando aprovação. Assim que for liberado, esta tela abre o hub sozinha.'}
   if(!needAuth)return;
   const up=gMode==='up';
   $('#gTab').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.gm===gMode));
@@ -735,9 +778,11 @@ $('#acOut').addEventListener('click',async()=>{
 });
 
 /* ---------- navegação ---------- */
-const VIEWS=['hoje','atividades','semana','foco','materias','notas'];
+const VIEWS=['hoje','atividades','semana','foco','materias','notas','admin'];
 function route(){
-  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'hoje';
+  let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'hoje';
+  if(v==='admin'&&!isAdmin)v='hoje';
+  if(v==='admin')loadAdmin();
   document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id===v));
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
   window.scrollTo(0,0);
@@ -1146,7 +1191,12 @@ async function checkMember(){
     row=r.data;
     if(!row){const md=user.user_metadata||{};const ins=await sb.from('members').insert({user_id:user.id,email:user.email,name:md.full_name||md.name||'',approved:isAdmin}).select().maybeSingle();row=ins.data||{approved:isAdmin}}
   }
-  memberOk=!!row.approved||isAdmin;memberKnown=true;drawGate();
+  isAdmin=isAdmin||(row.role==='admin'&&row.approved&&!row.blocked);
+  memberBlocked=!!row.blocked&&!isAdmin;
+  memberOk=(!!row.approved&&!row.blocked)||isAdmin;memberKnown=true;drawGate();
+  document.body.classList.toggle('isadm',isAdmin);
+  if(location.hash==='#admin')route();
+  if(memberOk)sb.rpc('touch_seen').then(()=>{},()=>{});
   clearTimeout(pendTimer);
   if(memberOk){if(isAdmin)loadAdmin();maybeLove()}
   else pendTimer=setTimeout(()=>checkMember().then(ok=>{if(ok)pull()}),30000);
@@ -1155,24 +1205,58 @@ async function checkMember(){
 $('#gRe').addEventListener('click',async()=>{$('#gPMsg').textContent='Verificando…';const ok=await checkMember();if(ok)pull();else $('#gPMsg').textContent='Ainda aguardando aprovação.'});
 $('#gOut').addEventListener('click',()=>sb&&sb.auth.signOut());
 async function loadAdmin(){
-  if(!isAdmin)return;
+  if(!isAdmin||!sb)return;
   const r=await sb.from('members').select('*').order('created_at',{ascending:false});
-  if(r.error)return;
-  members=r.data||[];drawAdmin();
-  const n=members.filter(m=>!m.approved).length;
+  if(r.error){$('#admMsg').textContent='Não consegui carregar os usuários: '+r.error.message;return}
+  members=r.data||[];
+  const st=await sb.rpc('admin_stats');stats={};
+  if(!st.error)for(const x of st.data||[])stats[x.user_id]=x;
+  drawAdmin();
+  const n=members.filter(m=>!m.approved&&!m.blocked).length;
   $('#bkBtn').classList.toggle('pend',n>0);
-  if(n&&!adminToasted){adminToasted=true;toast(n===1?'1 pedido de acesso aguardando':n+' pedidos de acesso aguardando',()=>{loadAdmin();$('#bSheet').classList.add('on')},'Ver')}
+  if(n&&!adminToasted){adminToasted=true;toast(n===1?'1 pedido de acesso aguardando':n+' pedidos de acesso aguardando',()=>{location.hash='#admin';closeSheets()},'Ver')}
 }
+const uStatus=m=>m.blocked?'blk':m.approved?'ok':'wait';
+const fmtWhen=t=>{if(!t)return 'nunca';const d=new Date(t);return d.toLocaleDateString('pt-BR',{day:'numeric',month:'short'})+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
 function drawAdmin(){
   $('#admBox').hidden=!isAdmin;
-  const others=members.filter(m=>(m.email||'').toLowerCase()!==ADMIN);
-  $('#admList').innerHTML=others.length?others.map(m=>`<div class="adm" data-u="${esc(m.user_id)}"><div><b>${esc(m.name||m.email)}</b><small>${esc(m.email||'')} · ${m.approved?'com acesso':'aguardando'}</small></div>${m.approved?'<button class="btn ghost" type="button" data-adm="rm">Remover</button>':'<button class="btn y" type="button" data-adm="ok">Aprovar</button><button class="btn ghost" type="button" data-adm="rm">Recusar</button>'}</div>`).join(''):'<p class="sub">Nenhum pedido por enquanto. Quando alguém criar uma conta pelo link, aparece aqui.</p>';
+  if(!isAdmin)return;
+  const c={wait:0,ok:0,blk:0};members.forEach(m=>c[uStatus(m)]++);
+  $('#asW').textContent=c.wait;$('#asA').textContent=c.ok;$('#asB').textContent=c.blk;$('#asT').textContent=members.length;
+  $('#admSum').textContent=`${members.length} contas · ${c.wait} aguardando aprovação`;
+  $('#uF').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.f===uFilter));
+  const q=$('#uQ').value.trim().toLowerCase();
+  const ls=members.filter(m=>(uFilter==='all'||uStatus(m)===uFilter)&&(!q||((m.name||'')+' '+(m.email||'')).toLowerCase().includes(q)))
+    .sort((a,b)=>(uStatus(a)==='wait'?0:1)-(uStatus(b)==='wait'?0:1));
+  $('#uList').innerHTML=ls.length?ls.map(m=>{
+    const me=user&&m.user_id===user.id,main=(m.email||'').toLowerCase()===ADMIN,s=uStatus(m),adm=m.role==='admin'||main;
+    const nm=m.name||(m.email||'?').split('@')[0];
+    const ini=nm.trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+    const pills=`<span class="pill p-${s}">${s==='ok'?'Com acesso':s==='wait'?'Aguardando':'Bloqueado'}</span>${adm?'<span class="pill p-adm">Admin</span>':''}${me?'<span class="pill p-me">Você</span>':''}`;
+    const sx=stats[m.user_id];
+    const acts=me||main?'':[
+      s==='wait'?'<button class="btn y" type="button" data-ua="approve">Aprovar</button><button class="btn ghost" type="button" data-ua="del">Recusar</button>':'',
+      s==='ok'?'<button class="btn ghost" type="button" data-ua="block">Bloquear</button>':'',
+      s==='blk'?'<button class="btn y" type="button" data-ua="unblock">Desbloquear</button>':'',
+      s==='ok'?(adm?'<button class="btn ghost" type="button" data-ua="unadmin">Tirar admin</button>':'<button class="btn ghost" type="button" data-ua="admin">Tornar admin</button>'):'',
+      s!=='wait'?'<button class="btn danger" type="button" data-ua="del">Remover acesso</button>':''
+    ].join('');
+    return `<div class="uc" data-u="${esc(m.user_id)}"><span class="ini">${esc(ini)}</span><div><h3>${esc(nm)} ${pills}</h3><div class="em">${esc(m.email||'')}</div><div class="info"><span>Conta criada ${esc(fmtWhen(m.created_at))}</span><span>Último acesso ${esc(fmtWhen(m.last_seen))}</span><span>${sx?esc(sx.items)+' itens salvos':'0 itens salvos'}</span></div></div>${acts?`<div class="ac">${acts}</div>`:''}</div>`;
+  }).join(''):'<div class="empty">Ninguém por aqui com esse filtro.</div>';
 }
-$('#admList').addEventListener('click',async e=>{
-  const b=e.target.closest('[data-adm]');if(!b)return;
-  const u=b.closest('[data-u]').dataset.u;b.disabled=true;
-  const r=b.dataset.adm==='ok'?await sb.from('members').update({approved:true}).eq('user_id',u):await sb.from('members').delete().eq('user_id',u);
-  if(r.error)$('#acMsg').textContent='Não consegui: '+r.error.message;
+$('#uF').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){uFilter=b.dataset.f;drawAdmin()}});
+$('#uQ').addEventListener('input',drawAdmin);
+$('#admRef').addEventListener('click',()=>{$('#admMsg').textContent='';loadAdmin()});
+$('#admOpen').addEventListener('click',()=>{closeSheets();location.hash='#admin'});
+const UA={approve:{approved:true,blocked:false},block:{blocked:true},unblock:{blocked:false,approved:true},admin:{role:'admin'},unadmin:{role:'user'}};
+const UAMSG={approve:'Acesso aprovado.',block:'Usuário bloqueado.',unblock:'Usuário desbloqueado.',admin:'Agora é admin.',unadmin:'Não é mais admin.',del:'Acesso removido. Se a pessoa entrar de novo, vira um novo pedido.'};
+$('#uList').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-ua]');if(!b)return;
+  const a=b.dataset.ua,u=b.closest('[data-u]').dataset.u,m=members.find(x=>x.user_id===u);
+  if(a==='del'&&!b.dataset.sure){b.dataset.sure='1';b.textContent='Confirmar?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=m&&!m.approved&&!m.blocked?'Recusar':'Remover acesso'}},4000);return}
+  b.disabled=true;
+  const r=a==='del'?await sb.from('members').delete().eq('user_id',u):await sb.from('members').update(UA[a]).eq('user_id',u);
+  $('#admMsg').textContent=r.error?'Não consegui: '+r.error.message:UAMSG[a];
   loadAdmin();
 });
 

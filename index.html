@@ -1539,9 +1539,14 @@ const UA={approve:{approved:true,blocked:false},block:{blocked:true},unblock:{bl
 const UAMSG={approve:'Acesso aprovado.',block:'Usuário bloqueado.',unblock:'Usuário desbloqueado.',admin:'Agora é admin.',unadmin:'Não é mais admin.',del:'Acesso removido. Se a pessoa entrar de novo, vira um novo pedido.'};
 $('#uList').addEventListener('click',async e=>{
   const tb=e.target.closest('[data-th2]');
-  if(tb){const u=tb.closest('[data-u]').dataset.u,k=tb.dataset.th2;const r=await sb.from('members').update({theme:k}).eq('user_id',u);
-    $('#admMsg').textContent=r.error?(/theme/.test(r.error.message)?'Falta rodar o SQL da cor tema no Supabase.':'Não consegui: '+r.error.message):'Cor tema atualizada.';
-    if(!r.error&&user&&u===user.id)applyTheme(k);loadAdmin();return}
+  if(tb){const u=tb.closest('[data-u]').dataset.u,k=tb.dataset.th2;
+    tb.closest('.thm').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===tb));
+    $('#admMsg').textContent='Salvando cor…';
+    const r=await sb.from('members').update({theme:k}).eq('user_id',u).select();
+    const ok=!r.error&&r.data&&r.data.length;
+    $('#admMsg').textContent=r.error?(/theme/.test(r.error.message)?'Falta rodar no Supabase o SQL da cor tema (alter table … add column theme).':'Não consegui: '+r.error.message):!ok?'O Supabase não deixou alterar: rode o SQL do Painel admin de novo (ele dá a permissão de admin).':'Cor tema atualizada. A pessoa vê a nova cor ao abrir ou recarregar o hub.';
+    if(!ok){toast($('#admMsg').textContent)}
+    if(ok&&user&&u===user.id)applyTheme(k);loadAdmin();return}
   const b=e.target.closest('[data-ua]');if(!b)return;
   const a=b.dataset.ua,u=b.closest('[data-u]').dataset.u,m=members.find(x=>x.user_id===u);
   if(a==='del'&&!b.dataset.sure){b.dataset.sure='1';b.textContent='Confirmar?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=m&&!m.approved&&!m.blocked?'Recusar':'Remover acesso'}},4000);return}

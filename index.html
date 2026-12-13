@@ -1450,16 +1450,17 @@ $('#fSt').innerHTML=STS.map(([k,n])=>`<option value="${k}">${n}</option>`).join(
 
 /* ---------- cor tema por pessoa ---------- */
 const THEMES={
-  azul:{n:'Azul',p:['#00569d','#1f7fd1'],h:['#00569d','#7fd6fb'],a:'#47c7f6',v:['#002b4e','#00142a']},
-  rosa:{n:'Rosa',p:['#c2185b','#e0548f'],h:['#b0124f','#ffa3c8'],a:'#f48fb1',v:['#4a0d2a','#22030f']},
-  roxo:{n:'Roxo',p:['#6d28d9','#8b5cf6'],h:['#5b21b6','#c4b5fd'],a:'#a78bfa',v:['#2e1065','#14052e']},
-  verde:{n:'Verde',p:['#0f7a4f','#22a06b'],h:['#0b6b45','#7ee2b8'],a:'#5fd3a3',v:['#06301f','#03170f']},
-  laranja:{n:'Laranja',p:['#c2410c','#ea6a2a'],h:['#b13a0a','#ffb98a'],a:'#fb9a5b',v:['#431407','#200902']},
-  grafite:{n:'Grafite',p:['#374151','#6b7280'],h:['#1f2937','#d1d5db'],a:'#9ca3af',v:['#111827','#05070b']}
+  azul:{n:'Azul',p:['#00569d','#1f7fd1'],h:['#00569d','#7fd6fb'],a:'#47c7f6',v:['#002b4e','#00142a'],i:['#002b4e','#e6f0f9'],m:['#5c7a93','#8fb3d1'],l:['#cfdfec','#0f4170'],pl:['#eef5fb','#032a4b'],b:['#ffffff','#001d36']},
+  rosa:{n:'Rosa',p:['#c2185b','#e0548f'],h:['#b0124f','#ffa3c8'],a:'#f48fb1',v:['#4a0d2a','#22030f'],i:['#3d0a22','#fbe7f0'],m:['#8a5d72','#d9a9bf'],l:['#f3d4e1','#5c1838'],pl:['#fdf0f5','#3a0a20'],b:['#ffffff','#2a0616']},
+  roxo:{n:'Roxo',p:['#6d28d9','#8b5cf6'],h:['#5b21b6','#c4b5fd'],a:'#a78bfa',v:['#2e1065','#14052e'],i:['#24104d','#ede9fe'],m:['#6f6390','#b5a8db'],l:['#e2dcf5','#3b2470'],pl:['#f5f2fd','#1f0f45'],b:['#ffffff','#160a33']},
+  verde:{n:'Verde',p:['#0f7a4f','#22a06b'],h:['#0b6b45','#7ee2b8'],a:'#5fd3a3',v:['#06301f','#03170f'],i:['#0a2a1c','#e3f7ee'],m:['#5a7c6c','#9fcfb8'],l:['#d3ebe0','#1a4a35'],pl:['#eff9f4','#0b2a1d'],b:['#ffffff','#061c13']},
+  laranja:{n:'Laranja',p:['#c2410c','#ea6a2a'],h:['#b13a0a','#ffb98a'],a:'#fb9a5b',v:['#431407','#200902'],i:['#3a1405','#fdeee4'],m:['#8a6656','#e0b39b'],l:['#f5dccd','#5a2510'],pl:['#fdf3ec','#2e1206'],b:['#ffffff','#200c04']},
+  grafite:{n:'Grafite',p:['#374151','#6b7280'],h:['#1f2937','#d1d5db'],a:'#9ca3af',v:['#111827','#05070b'],i:['#111827','#f3f4f6'],m:['#6b7280','#9ca3af'],l:['#e5e7eb','#374151'],pl:['#f3f4f6','#1f2937'],b:['#ffffff','#111318']}
 };
 function applyTheme(k){
   const t=THEMES[k]||THEMES.azul;
-  const vars={'--pri':`light-dark(${t.p[0]},${t.p[1]})`,'--head':`light-dark(${t.h[0]},${t.h[1]})`,'--acc':t.a,'--navy':`light-dark(${t.v[0]},${t.v[1]})`};
+  const ld=x=>`light-dark(${x[0]},${x[1]})`;
+  const vars={'--pri':ld(t.p),'--head':ld(t.h),'--acc':t.a,'--navy':ld(t.v),'--ink':ld(t.i),'--mute':ld(t.m),'--line':ld(t.l),'--plane':ld(t.pl),'--bg':ld(t.b)};
   for(const [a,b] of Object.entries(vars))document.documentElement.style.setProperty(a,b);
   LS.set('hub.accentVars',JSON.stringify(vars));
   const tc=document.querySelector('meta[name=theme-color]');if(tc&&!document.documentElement.classList.contains('dark'))tc.content=t.p[0];

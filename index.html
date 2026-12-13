@@ -333,7 +333,7 @@ const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 
 /* ---------- dados ---------- */
 const S={tasks:{},subjects:{},sessions:{},notes:{}};
 const COLS=Object.keys(S);
-let sb=null,user=null,flushing=false,pulling=false;
+let sb=null,user=null,flushing=false,pulling=false,lastErr='';
 let queue=[];
 try{const c=JSON.parse(localStorage.getItem('hub.v1')||'null');if(c)for(const k of COLS)S[k]=c[k]||{};queue=JSON.parse(localStorage.getItem('hub.q')||'[]')}catch(e){}
 const saveCache=()=>{try{localStorage.setItem('hub.v1',JSON.stringify(S));localStorage.setItem('hub.q',JSON.stringify(queue))}catch(e){}};
@@ -354,7 +354,7 @@ async function flush(){
       queue=queue.filter(q=>!batch.includes(q));saveCache();
     }
     setSync('Sincronizado');
-  }catch(e){setSync(navigator.onLine?'Erro ao salvar':'Sem internet · salvo no aparelho')}
+  }catch(e){lastErr=(e&&(e.message||e.code))||String(e);setSync(navigator.onLine?'Erro ao salvar (toque em Conta)':'Sem internet · salvo no aparelho')}
   flushing=false;
 }
 async function pull(){
@@ -372,7 +372,7 @@ async function pull(){
     try{localStorage.setItem(fk,'1')}catch(e){}
     saveCache();render();
     if(queue.length)flush();else setSync('Sincronizado');
-  }catch(e){setSync(navigator.onLine?'Erro de conexão':'Sem internet · salvo no aparelho')}
+  }catch(e){lastErr=(e&&(e.message||e.code))||String(e);setSync(navigator.onLine?'Erro de conexão (toque em Conta)':'Sem internet · salvo no aparelho')}
   pulling=false;
 }
 function drawAcct(){
@@ -623,7 +623,7 @@ $('#capF').addEventListener('submit',e=>{e.preventDefault();const t=$('#capT').v
 setInterval(tick,500);
 
 /* ---------- backup ---------- */
-$('#bkBtn').addEventListener('click',()=>{$('#bMsg').textContent='';$('#acMsg').textContent='';$('#bSheet').classList.add('on')});
+$('#bkBtn').addEventListener('click',()=>{$('#bMsg').textContent='';$('#acMsg').textContent=lastErr?'Detalhe do erro: '+lastErr:'';$('#bSheet').classList.add('on')});
 $('#bExp').addEventListener('click',()=>{
   const blob=new Blob([JSON.stringify({app:'meu-hub',v:1,at:new Date().toISOString(),data:S},null,1)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='meu-hub-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();

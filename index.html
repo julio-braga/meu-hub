@@ -141,13 +141,13 @@ label.f{display:block;font-size:14px;color:var(--mute);margin:14px 0 4px}
   <div class="gmain"><div class="gbox">
     <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect class="bl" x="2" y="9" width="21" height="21" rx="6"/><rect class="cy" x="15" y="2" width="15" height="15" rx="4.5"/></svg><span>Meu <b>hub</b></span></div>
     <div id="gAuth">
-    <h1 id="gH">Crie sua conta</h1>
+    <h1 id="zH">Crie sua conta</h1>
     <p class="sub" id="gSub">Organize estudos, tarefas e foco num só lugar. Leva menos de um minuto.</p>
     <div class="seg" id="gTab"><button type="button" data-gm="up" class="on">Criar conta</button><button type="button" data-gm="in">Já tenho conta</button></div>
     <button class="btn gbtn" type="button" id="gG"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Continuar com Google</button>
     <p class="or">ou com e-mail</p>
     <form id="gF" autocomplete="on">
-      <div id="gNw"><label class="f" for="gN">Seu nome</label><input id="gN" autocomplete="name"></div>
+      <div id="gNw"><label class="f" for="zN">Seu nome</label><input id="zN" autocomplete="name"></div>
       <label class="f" for="gE">E-mail</label><input id="gE" type="email" autocomplete="email" required>
       <label class="f" for="gP">Senha</label><input id="gP" type="password" autocomplete="new-password" minlength="6" required placeholder="Mínimo de 6 caracteres">
       <button class="btn y" type="submit" id="gB">Criar conta</button>
@@ -687,6 +687,10 @@ section.view.anim{animation:viewIn .38s var(--ease) both}
 .view.anim .day:nth-child(5){animation-delay:200ms}.view.anim .day:nth-child(6){animation-delay:250ms}.view.anim .day:nth-child(7){animation-delay:300ms}
 .task.enter{animation:rowIn .38s var(--ease) both;overflow:hidden}
 .kc.enter{animation:cardIn .4s var(--spring) both}
+.kghost,.kghost.enter{animation:none!important;transition:none!important}
+body.dragging .kc{transition:none!important;transform:none}
+
+.kc.ph{transition:none!important}
 .task.pop .ck span,.kc.pop{animation:pop .4s var(--spring)}
 .task .ck span{transition:background .2s,border-color .2s}
 .task.done .tt span{transition:color .3s}
@@ -797,7 +801,7 @@ function drawGate(){
   if(!needAuth)return;
   const up=gMode==='up';
   $('#gTab').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.gm===gMode));
-  $('#gH').textContent=up?'Crie sua conta':'Bem-vindo de volta';
+  $('#zH').textContent=up?'Crie sua conta':'Bem-vindo de volta';
   $('#gSub').textContent=up?'Organize estudos, tarefas e foco num só lugar. Leva menos de um minuto.':'Entre para ver suas atividades em qualquer aparelho.';
   $('#gNw').hidden=!up;$('#gB').textContent=up?'Criar conta':'Entrar';
   $('#gP').autocomplete=up?'new-password':'current-password';
@@ -1198,7 +1202,7 @@ $('#aBoard').addEventListener('contextmenu',e=>{if(e.target.closest('.kc'))e.pre
 function startDrag(x,y){
   const el=drag.el,r=el.getBoundingClientRect();
   drag.on=true;drag.ox=x-r.left;drag.oy=y-r.top;
-  const g=el.cloneNode(true);g.classList.add('kghost');g.style.width=r.width+'px';document.body.appendChild(g);drag.g=g;
+  const g=el.cloneNode(true);g.classList.remove('enter','pop');g.classList.add('kghost');g.style.width=r.width+'px';document.body.appendChild(g);drag.g=g;
   el.classList.add('ph');document.body.classList.add('dragging');
   try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
   moveDrag(x,y);
@@ -1381,7 +1385,7 @@ $('#gF').addEventListener('submit',async e=>{
   $('#gB').disabled=true;
   if(gMode==='up'){
     $('#gMsg').textContent='Criando sua conta…';
-    const r=await sb.auth.signUp({email,password,options:{data:{full_name:$('#gN').value.trim()}}});
+    const r=await sb.auth.signUp({email,password,options:{data:{full_name:$('#zN').value.trim()}}});
     $('#gMsg').textContent=r.error?ptErr(r.error.message):(r.data.session?'Pronto! Entrando…':'Conta criada! Abra o e-mail de confirmação e depois toque em "Já tenho conta".');
   }else{
     $('#gMsg').textContent='Entrando…';

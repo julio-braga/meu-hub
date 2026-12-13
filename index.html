@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Meu hub</title>
-<script>try{if(localStorage.getItem("hub.theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}</script>
+<script>try{if(localStorage.getItem("hub.theme")==="dark")document.documentElement.classList.add("dark");var tv=JSON.parse(localStorage.getItem("hub.accentVars")||"null");if(tv)for(var k in tv)document.documentElement.style.setProperty(k,tv[k])}catch(e){}</script>
 <meta name="theme-color" content="#00569d">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -622,6 +622,7 @@ nav a.on svg{border-radius:9px}
 .tgr .sw .none{width:auto;height:32px;border-radius:999px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:13px}
 .tgr .sw label{width:32px;height:32px;border-radius:50%;border:1px dashed var(--mute);position:relative;overflow:hidden;display:grid;place-items:center;font-size:16px;color:var(--mute);cursor:pointer}
 .tgr .sw label input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0;padding:0}
+.thm{display:flex;align-items:center;gap:6px;margin-top:8px}.thm button{width:22px;height:22px;border-radius:50%;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--line);padding:0}.thm button.on{box-shadow:0 0 0 2px var(--ink)}.thm span{font-size:12px;color:var(--mute);margin-left:4px}
 .adm{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .adm b{display:block}.adm small{color:var(--mute);font-size:13px}
 nav a#navAdm{display:none}
@@ -828,9 +829,16 @@ const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 
 const S={tasks:{},subjects:{},sessions:{},notes:{},tags:{}};
 const COLS=Object.keys(S);
 let sb=null,user=null,flushing=false,pulling=false,lastErr='';
-let queue=[];
-try{const c=JSON.parse(localStorage.getItem('hub.v1')||'null');if(c)for(const k of COLS)S[k]=c[k]||{};queue=JSON.parse(localStorage.getItem('hub.q')||'[]')}catch(e){}
-const saveCache=()=>{try{localStorage.setItem('hub.v1',JSON.stringify(S));localStorage.setItem('hub.q',JSON.stringify(queue))}catch(e){}};
+let queue=[],cacheOwner='';
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+const ck=o=>o?'hub.v1:'+o:'hub.v1',qk=o=>o?'hub.q:'+o:'hub.q';
+function loadCache(owner){
+  cacheOwner=owner||'';
+  for(const k of COLS)S[k]={};queue=[];
+  try{const c=JSON.parse(LS.get(ck(cacheOwner))||'null');if(c)for(const k of COLS)S[k]=c[k]||{};queue=JSON.parse(LS.get(qk(cacheOwner))||'[]')}catch(e){}
+}
+const saveCache=()=>{LS.set(ck(cacheOwner),JSON.stringify(S));LS.set(qk(cacheOwner),JSON.stringify(queue))};
+loadCache(window.supabase?(LS.get('hub.lastUser')||'__none'):'');
 const setSync=t=>{$('#sync').textContent=t;const av=document.getElementById('bkBtn');if(av){if(t!=='Salvando…')av.dataset.sync=t==='Sincronizado'?'ok':'err';av.title=t;av.setAttribute('aria-label','Conta · '+t)}const a=document.getElementById('acSync');if(a)a.textContent=t};
 /* ---------- sincronização (Supabase) ---------- */
 const SB_URL='https://wjxwgxftfgggbycatkwv.supabase.co';
@@ -859,11 +867,8 @@ async function pull(){
     for(;;){const r=await sb.from('items').select('col,id,data').range(from,from+999);if(r.error)throw r.error;rows.push(...r.data);if(r.data.length<1000)break;from+=1000}
     const n=Object.fromEntries(COLS.map(c=>[c,{}]));
     for(const r of rows)if(n[r.col])n[r.col][r.id]={...r.data,id:r.id};
-    const fk='hub.synced.'+user.id;let first=true;try{first=!localStorage.getItem(fk)}catch(e){}
-    if(first){for(const c of COLS)for(const v of Object.values(S[c]))if(!n[c][v.id]){n[c][v.id]=v;queue.push({col:c,id:v.id,obj:v})}}
     for(const q of queue){if(q.del)delete n[q.col][q.id];else n[q.col][q.id]=q.obj}
     for(const c of COLS)S[c]=n[c];
-    try{localStorage.setItem(fk,'1')}catch(e){}
     saveCache();render();
     if(queue.length)flush();else setSync('Sincronizado');
   }catch(e){lastErr=(e&&(e.message||e.code))||String(e);setSync(navigator.onLine?'Erro de conexão (toque em Conta)':'Sem internet · salvo no aparelho')}
@@ -917,6 +922,10 @@ if(SB_URL&&SB_KEY&&window.supabase){
   sb.auth.onAuthStateChange((ev,session)=>{
     const u=session?session.user:null,changed=(u&&u.id)!==(user&&user.id);
     user=u;authKnown=true;if(!u||changed){memberOk=false;memberKnown=false}
+    if(u&&cacheOwner!==u.id){
+      if(!LS.get(ck(u.id))&&LS.get('hub.v1')&&LS.get('hub.synced.'+u.id)){LS.set(ck(u.id),LS.get('hub.v1'));LS.set(qk(u.id),LS.get('hub.q')||'[]');LS.del('hub.v1');LS.del('hub.q')}
+      loadCache(u.id);LS.set('hub.lastUser',u.id);seenIds=null;render();
+    }else if(!u&&cacheOwner&&cacheOwner!=='__none'){loadCache('__none');LS.del('hub.lastUser');applyTheme('azul');render()}
     drawAcct();drawGate();
     if(u&&changed)setTimeout(()=>checkMember().then(ok=>{if(ok)pull()}),0);
   });
@@ -937,8 +946,7 @@ $('#acUp').addEventListener('click',async()=>{
   $('#acMsg').textContent=r.error?ptErr(r.error.message):(r.data.session?'Conta criada e conectada.':'Conta criada. Abra o e-mail de confirmação e depois toque em Entrar.');
 });
 $('#acOut').addEventListener('click',async()=>{
-  await flush();await sb.auth.signOut();
-  for(const c of COLS)S[c]={};queue=[];saveCache();render();$('#acMsg').textContent='Você saiu. Os dados continuam salvos na nuvem.';
+  await flush();await sb.auth.signOut();$('#acMsg').textContent='Você saiu. Os dados continuam salvos na nuvem.';
 });
 
 /* ---------- navegação ---------- */
@@ -1440,6 +1448,23 @@ $('#fCl').addEventListener('change',e=>{const i=e.target.dataset.ci;if(i!=null){
 $('#fCl').addEventListener('click',e=>{const i=e.target.closest('[data-cx]');if(i){edCl.splice(+i.dataset.cx,1);drawCl()}});
 $('#fSt').innerHTML=STS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 
+/* ---------- cor tema por pessoa ---------- */
+const THEMES={
+  azul:{n:'Azul',p:['#00569d','#1f7fd1'],h:['#00569d','#7fd6fb'],a:'#47c7f6',v:['#002b4e','#00142a']},
+  rosa:{n:'Rosa',p:['#c2185b','#e0548f'],h:['#b0124f','#ffa3c8'],a:'#f48fb1',v:['#4a0d2a','#22030f']},
+  roxo:{n:'Roxo',p:['#6d28d9','#8b5cf6'],h:['#5b21b6','#c4b5fd'],a:'#a78bfa',v:['#2e1065','#14052e']},
+  verde:{n:'Verde',p:['#0f7a4f','#22a06b'],h:['#0b6b45','#7ee2b8'],a:'#5fd3a3',v:['#06301f','#03170f']},
+  laranja:{n:'Laranja',p:['#c2410c','#ea6a2a'],h:['#b13a0a','#ffb98a'],a:'#fb9a5b',v:['#431407','#200902']},
+  grafite:{n:'Grafite',p:['#374151','#6b7280'],h:['#1f2937','#d1d5db'],a:'#9ca3af',v:['#111827','#05070b']}
+};
+function applyTheme(k){
+  const t=THEMES[k]||THEMES.azul;
+  const vars={'--pri':`light-dark(${t.p[0]},${t.p[1]})`,'--head':`light-dark(${t.h[0]},${t.h[1]})`,'--acc':t.a,'--navy':`light-dark(${t.v[0]},${t.v[1]})`};
+  for(const [a,b] of Object.entries(vars))document.documentElement.style.setProperty(a,b);
+  LS.set('hub.accentVars',JSON.stringify(vars));
+  const tc=document.querySelector('meta[name=theme-color]');if(tc&&!document.documentElement.classList.contains('dark'))tc.content=t.p[0];
+}
+
 /* ---------- aprovação de acesso ---------- */
 async function checkMember(){
   if(!sb||!user)return false;
@@ -1454,6 +1479,7 @@ async function checkMember(){
   isAdmin=isAdmin||(row.role==='admin'&&row.approved&&!row.blocked);
   memberBlocked=!!row.blocked&&!isAdmin;
   memberOk=(!!row.approved&&!row.blocked)||isAdmin;memberKnown=true;drawGate();
+  applyTheme(row.theme||'azul');
   document.body.classList.toggle('isadm',isAdmin);
   if(location.hash==='#admin')route();
   if(memberOk)sb.rpc('touch_seen').then(()=>{},()=>{});
@@ -1501,7 +1527,7 @@ function drawAdmin(){
       s==='ok'?(adm?'<button class="btn ghost" type="button" data-ua="unadmin">Tirar admin</button>':'<button class="btn ghost" type="button" data-ua="admin">Tornar admin</button>'):'',
       s!=='wait'?'<button class="btn danger" type="button" data-ua="del">Remover acesso</button>':''
     ].join('');
-    return `<div class="uc" data-u="${esc(m.user_id)}"><span class="ini">${esc(ini)}</span><div><h3>${esc(nm)} ${pills}</h3><div class="em">${esc(m.email||'')}</div><div class="info"><span>Conta criada ${esc(fmtWhen(m.created_at))}</span><span>Último acesso ${esc(fmtWhen(m.last_seen))}</span><span>${sx?esc(sx.items)+' itens salvos':'0 itens salvos'}</span></div></div>${acts?`<div class="ac">${acts}</div>`:''}</div>`;
+    return `<div class="uc" data-u="${esc(m.user_id)}"><span class="ini">${esc(ini)}</span><div><h3>${esc(nm)} ${pills}</h3><div class="em">${esc(m.email||'')}</div><div class="thm" aria-label="Cor tema">${Object.entries(THEMES).map(([k,t])=>`<button type="button" data-th2="${k}" class="${(m.theme||'azul')===k?'on':''}" style="background:${t.p[0]}" title="Tema ${t.n}" aria-label="Tema ${t.n}"></button>`).join('')}<span>${esc((THEMES[m.theme]||THEMES.azul).n)}</span></div><div class="info"><span>Conta criada ${esc(fmtWhen(m.created_at))}</span><span>Último acesso ${esc(fmtWhen(m.last_seen))}</span><span>${sx?esc(sx.items)+' itens salvos':'0 itens salvos'}</span></div></div>${acts?`<div class="ac">${acts}</div>`:''}</div>`;
   }).join(''):'<div class="empty">Ninguém por aqui com esse filtro.</div>';
 }
 $('#uF').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){uFilter=b.dataset.f;drawAdmin()}});
@@ -1511,6 +1537,10 @@ $('#admOpen').addEventListener('click',()=>{closeSheets();location.hash='#admin'
 const UA={approve:{approved:true,blocked:false},block:{blocked:true},unblock:{blocked:false,approved:true},admin:{role:'admin'},unadmin:{role:'user'}};
 const UAMSG={approve:'Acesso aprovado.',block:'Usuário bloqueado.',unblock:'Usuário desbloqueado.',admin:'Agora é admin.',unadmin:'Não é mais admin.',del:'Acesso removido. Se a pessoa entrar de novo, vira um novo pedido.'};
 $('#uList').addEventListener('click',async e=>{
+  const tb=e.target.closest('[data-th2]');
+  if(tb){const u=tb.closest('[data-u]').dataset.u,k=tb.dataset.th2;const r=await sb.from('members').update({theme:k}).eq('user_id',u);
+    $('#admMsg').textContent=r.error?(/theme/.test(r.error.message)?'Falta rodar o SQL da cor tema no Supabase.':'Não consegui: '+r.error.message):'Cor tema atualizada.';
+    if(!r.error&&user&&u===user.id)applyTheme(k);loadAdmin();return}
   const b=e.target.closest('[data-ua]');if(!b)return;
   const a=b.dataset.ua,u=b.closest('[data-u]').dataset.u,m=members.find(x=>x.user_id===u);
   if(a==='del'&&!b.dataset.sure){b.dataset.sure='1';b.textContent='Confirmar?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=m&&!m.approved&&!m.blocked?'Recusar':'Remover acesso'}},4000);return}

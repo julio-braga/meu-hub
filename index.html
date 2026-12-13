@@ -57,7 +57,7 @@ textarea{resize:vertical}
 label.f{display:block;font-size:14px;color:var(--mute);margin:14px 0 4px}
 </style>
 
-<header><div class="wrap"><div class="brand"><i></i>Meu hub</div><span style="display:flex;gap:12px;align-items:center"><span id="sync">Salvo neste aparelho</span><button class="link" id="bkBtn" style="padding:0;min-height:44px">Backup</button></span></div></header>
+<header><div class="wrap"><div class="brand"><i></i>Meu hub</div><span style="display:flex;gap:12px;align-items:center"><span id="sync">Salvo neste aparelho</span><button class="link" id="bkBtn" style="padding:0;min-height:44px">Conta</button></span></div></header>
 
 <main class="wrap">
 
@@ -282,8 +282,21 @@ ul.tasks{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 
 <div class="ov" id="bSheet" role="dialog" aria-modal="true" aria-labelledby="bsH">
   <div class="sheet">
-    <h2 id="bsH">Backup</h2>
-    <p class="sub">Seus dados ficam salvos neste navegador. Exporte um arquivo de vez em quando e, para levar tudo a outro aparelho, importe o arquivo lá.</p>
+    <h2 id="bsH">Conta</h2>
+    <p class="sub" id="acNo">A sincronização ainda não foi configurada. Seus dados ficam salvos neste navegador.</p>
+    <form id="acForm" autocomplete="on" hidden>
+      <p class="sub">Entre para salvar na nuvem e ver tudo igual no celular e no computador.</p>
+      <label class="f" for="acE">E-mail</label><input id="acE" type="email" autocomplete="email" required>
+      <label class="f" for="acP">Senha</label><input id="acP" type="password" autocomplete="current-password" minlength="6" required>
+      <div class="acts"><button class="btn y" type="submit">Entrar</button><button class="btn ghost" type="button" id="acUp">Criar conta</button></div>
+    </form>
+    <div id="acIn" hidden>
+      <p class="sub">Conectado como <b id="acMail"></b>. Tudo fica salvo na nuvem e também funciona sem internet.</p>
+      <div class="acts"><button class="btn ghost" type="button" id="acOut">Sair</button></div>
+    </div>
+    <p class="sub" id="acMsg" role="status"></p>
+    <h2 style="font-size:18px;margin-top:24px">Backup</h2>
+    <p class="sub">Exporte um arquivo de vez em quando para guardar uma cópia sua.</p>
     <div class="acts"><button class="btn y" type="button" id="bExp">Exportar backup</button><label class="btn ghost" style="display:grid;place-items:center">Importar backup<input type="file" id="bImp" accept="application/json,.json" hidden></label></div>
     <p class="sub" id="bMsg"></p>
     <div class="acts"><button class="btn ghost" type="button" data-close>Fechar</button></div>
@@ -297,6 +310,7 @@ ul.tasks{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
   <a href="#notas" data-v="notas"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 12h8M8 16h6"/></svg>Notas</a>
 </div></nav>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -319,21 +333,84 @@ const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 
 /* ---------- dados ---------- */
 const S={tasks:{},subjects:{},sessions:{},notes:{}};
 const COLS=Object.keys(S);
-let db=null;
+let sb=null,user=null,flushing=false,pulling=false;
 let queue=[];
 try{const c=JSON.parse(localStorage.getItem('hub.v1')||'null');if(c)for(const k of COLS)S[k]=c[k]||{};queue=JSON.parse(localStorage.getItem('hub.q')||'[]')}catch(e){}
 const saveCache=()=>{try{localStorage.setItem('hub.v1',JSON.stringify(S));localStorage.setItem('hub.q',JSON.stringify(queue))}catch(e){}};
 const setSync=t=>{$('#sync').textContent=t};
-function write(op){
-  if(!db){queue.push(op);saveCache();return}
-  const ref=db.doc(op.col+'/'+op.id);
-  const p=op.del?ref.delete():ref.set(op.obj);
-  Promise.resolve(p).catch(()=>setSync('Erro ao salvar'));
+/* ---------- sincronização (Supabase) ---------- */
+const SB_URL='';
+const SB_KEY='';
+function write(op){queue=queue.filter(q=>!(q.col===op.col&&q.id===op.id));queue.push(op);saveCache();setTimeout(flush,0)}
+async function flush(){
+  if(!sb||!user||flushing||!queue.length)return;
+  flushing=true;setSync('Salvando…');
+  try{
+    while(queue.length){
+      const batch=queue.slice(0,200);
+      const ups=batch.filter(o=>!o.del).map(o=>({user_id:user.id,col:o.col,id:o.id,data:o.obj,updated_at:new Date().toISOString()}));
+      if(ups.length){const r=await sb.from('items').upsert(ups);if(r.error)throw r.error}
+      for(const o of batch.filter(o=>o.del)){const r=await sb.from('items').delete().match({user_id:user.id,col:o.col,id:o.id});if(r.error)throw r.error}
+      queue=queue.filter(q=>!batch.includes(q));saveCache();
+    }
+    setSync('Sincronizado');
+  }catch(e){setSync(navigator.onLine?'Erro ao salvar':'Sem internet · salvo no aparelho')}
+  flushing=false;
 }
+async function pull(){
+  if(!sb||!user||pulling)return;
+  pulling=true;
+  try{
+    const rows=[];let from=0;
+    for(;;){const r=await sb.from('items').select('col,id,data').range(from,from+999);if(r.error)throw r.error;rows.push(...r.data);if(r.data.length<1000)break;from+=1000}
+    const n={tasks:{},subjects:{},sessions:{},notes:{}};
+    for(const r of rows)if(n[r.col])n[r.col][r.id]={...r.data,id:r.id};
+    const fk='hub.synced.'+user.id;let first=true;try{first=!localStorage.getItem(fk)}catch(e){}
+    if(first){for(const c of COLS)for(const v of Object.values(S[c]))if(!n[c][v.id]){n[c][v.id]=v;queue.push({col:c,id:v.id,obj:v})}}
+    for(const q of queue){if(q.del)delete n[q.col][q.id];else n[q.col][q.id]=q.obj}
+    for(const c of COLS)S[c]=n[c];
+    try{localStorage.setItem(fk,'1')}catch(e){}
+    saveCache();render();
+    if(queue.length)flush();else setSync('Sincronizado');
+  }catch(e){setSync(navigator.onLine?'Erro de conexão':'Sem internet · salvo no aparelho')}
+  pulling=false;
+}
+function drawAcct(){
+  $('#acNo').hidden=!!sb;$('#acForm').hidden=!sb||!!user;$('#acIn').hidden=!user;
+  $('#acMail').textContent=user?user.email:'';
+  if(sb&&!user)setSync('Entre para sincronizar');
+}
+const ptErr=m=>/Invalid login/i.test(m)?'E-mail ou senha incorretos.':/already registered/i.test(m)?'Esse e-mail já tem conta. Use Entrar.':/not confirmed/i.test(m)?'Confirme seu e-mail antes de entrar.':/Password/i.test(m)?'A senha precisa ter pelo menos 6 caracteres.':/Signups not allowed/i.test(m)?'Criação de contas desativada.':m;
 function put(col,obj){S[col][obj.id]=obj;write({col,id:obj.id,obj});saveCache();render()}
 function del(col,id){delete S[col][id];write({col,id,del:true});saveCache();render()}
 
-setSync('Salvo neste aparelho');
+if(SB_URL&&SB_KEY&&window.supabase){
+  sb=supabase.createClient(SB_URL,SB_KEY);
+  sb.auth.onAuthStateChange((ev,session)=>{
+    const u=session?session.user:null,changed=(u&&u.id)!==(user&&user.id);
+    user=u;drawAcct();
+    if(u&&changed)setTimeout(pull,0);
+  });
+  addEventListener('online',flush);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+  setInterval(()=>{if(!document.hidden)pull()},60000);
+}else setSync('Salvo neste aparelho');
+drawAcct();
+$('#acForm').addEventListener('submit',async e=>{
+  e.preventDefault();$('#acMsg').textContent='Entrando…';
+  const r=await sb.auth.signInWithPassword({email:$('#acE').value.trim(),password:$('#acP').value});
+  $('#acMsg').textContent=r.error?ptErr(r.error.message):'Pronto! Sincronizando seus dados.';
+});
+$('#acUp').addEventListener('click',async()=>{
+  if(!$('#acForm').reportValidity())return;
+  $('#acMsg').textContent='Criando conta…';
+  const r=await sb.auth.signUp({email:$('#acE').value.trim(),password:$('#acP').value});
+  $('#acMsg').textContent=r.error?ptErr(r.error.message):(r.data.session?'Conta criada e conectada.':'Conta criada. Abra o e-mail de confirmação e depois toque em Entrar.');
+});
+$('#acOut').addEventListener('click',async()=>{
+  await flush();await sb.auth.signOut();
+  for(const c of COLS)S[c]={};queue=[];saveCache();render();$('#acMsg').textContent='Você saiu. Os dados continuam salvos na nuvem.';
+});
 
 /* ---------- navegação ---------- */
 const VIEWS=['hoje','semana','foco','materias','notas'];
@@ -546,7 +623,7 @@ $('#capF').addEventListener('submit',e=>{e.preventDefault();const t=$('#capT').v
 setInterval(tick,500);
 
 /* ---------- backup ---------- */
-$('#bkBtn').addEventListener('click',()=>{$('#bMsg').textContent='';$('#bSheet').classList.add('on')});
+$('#bkBtn').addEventListener('click',()=>{$('#bMsg').textContent='';$('#acMsg').textContent='';$('#bSheet').classList.add('on')});
 $('#bExp').addEventListener('click',()=>{
   const blob=new Blob([JSON.stringify({app:'meu-hub',v:1,at:new Date().toISOString(),data:S},null,1)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='meu-hub-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();
@@ -555,7 +632,7 @@ $('#bExp').addEventListener('click',()=>{
 $('#bImp').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;
   try{const j=JSON.parse(await f.text());const d=j.data||j;let n=0;
-    for(const k of COLS){for(const [id,v] of Object.entries(d[k]||{})){if(v&&typeof v==='object'){S[k][id]={...v,id};n++}}}
+    for(const k of COLS){for(const [id,v] of Object.entries(d[k]||{})){if(v&&typeof v==='object'){S[k][id]={...v,id};write({col:k,id,obj:S[k][id]});n++}}}
     saveCache();render();$('#bMsg').textContent=n+' itens importados.';
   }catch(err){$('#bMsg').textContent='Não consegui ler esse arquivo.'}
   e.target.value='';

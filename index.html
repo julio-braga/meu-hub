@@ -2133,7 +2133,7 @@ function drawReport(){
   if(!$('#rDays'))return;
   const td=today(),days=[...Array(rPer)].map((_,i)=>dayStats(ds(addD(new Date(),-(rPer-1-i)))));
   if(document.activeElement!==$('#rGoal'))$('#rGoal').value=getGoal();
-  const t=days[days.length-1],[ln,lc]=lvl(t.score);
+  const t=days[days.length-1];let [ln,lc]=lvl(t.score);if(t.score!=null&&t.score<70&&new Date().getHours()<20)ln='Em andamento';
   $('#rToday').innerHTML=`<div class="rsc rs-${lc}"><b>${t.score??'–'}</b><span>${ln}</span></div><div class="rtx"><h2>Hoje</h2><p>${t.plan?`${t.donePl.length} de ${t.ids.length} atividades do plano concluídas`:'Você ainda não planejou o dia'} · ${fmtMin(t.focus)} de ${fmtMin(getGoal())} de foco · ${t.doneDay.length} concluídas no total</p><div class="hbtns">${t.plan?'':'<button class="btn y" type="button" data-act="plan">Planejar o dia</button>'}<button class="btn ghost" type="button" data-act="review">${t.plan&&t.plan.review?'Editar revisão':'Revisar o dia'}</button></div></div>`;
   const rec=days.filter(d=>d.score!=null),avg=rec.length?Math.round(rec.reduce((a,d)=>a+d.score,0)/rec.length):0;
   const prod=rec.filter(d=>d.score>=70).length,fmin=days.reduce((a,d)=>a+d.focus,0),dn=days.reduce((a,d)=>a+d.doneDay.length,0);

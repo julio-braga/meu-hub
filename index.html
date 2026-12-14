@@ -305,7 +305,7 @@ body.dragging{cursor:grabbing;user-select:none}
     <div class="seg" id="aSt"><button type="button" data-s="open" class="on">Abertas</button><button type="button" data-s="done">Concluídas</button><button type="button" data-s="all">Todas</button></div>
     <select id="aAr" aria-label="Filtrar por área"></select>
     <input id="aQ" placeholder="Buscar" aria-label="Buscar atividades">
-    <button class="btn ghost" type="button" data-act="tagcolors">Cores das etiquetas</button>
+    <button class="btn ghost" type="button" data-act="tagcolors">Etiquetas</button>
   </div>
   <div id="aList"></div>
   <div id="aBoard" class="kb" hidden></div>
@@ -566,9 +566,14 @@ nav .nb{display:none}
 </div>
 <div class="ov" id="tgSheet" role="dialog" aria-modal="true" aria-labelledby="tgH">
   <div class="sheet">
-    <h2 id="tgH">Cores das etiquetas</h2>
-    <p class="sub">Escolha uma cor para cada etiqueta. Os cartões com essa etiqueta assumem a cor. Se um cartão tiver várias, vale a primeira etiqueta com cor.</p>
+    <div class="plhead"><h2 id="tgH">Etiquetas</h2><button class="ib" type="button" id="tgX" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <form class="tgcreate" id="tgNewF" autocomplete="off">
+      <div class="r"><input id="tgNewN" placeholder="Nova etiqueta, ex.: alerta" aria-label="Nome da nova etiqueta"><button class="btn y" type="submit">Criar</button></div>
+      <div class="sw" id="tgNewC"></div>
+    </form>
+    <input id="tgQ" placeholder="Buscar etiqueta" aria-label="Buscar etiqueta" style="margin-top:12px">
     <div id="tgList"></div>
+    <p class="sub" style="font-size:13px">Os cartões assumem a cor da etiqueta. Se tiverem várias, vale a primeira com cor.</p>
     <div class="acts"><button class="btn y" type="button" id="tgDone">Pronto</button></div>
   </div>
 </div>
@@ -1050,6 +1055,26 @@ input[type=range]{width:100%;min-height:32px;padding:0;border:0;background:none;
 .mxv .mq h3{font-size:16px}.mqd{margin:-4px 4px 4px 22px;font-size:12px;color:var(--mute)}
 @media(max-width:700px){.kb.mxv{grid-template-columns:minmax(0,1fr)}.mxv .mxa,.mxv .mxc{display:none}.mxv .mq1,.mxv .mq2,.mxv .mq3,.mxv .mq4{grid-column:1;grid-row:auto}.mxv .mq{min-height:0}}
 .qt{white-space:nowrap}
+</style>
+<style>
+/* gerenciar etiquetas */
+.tgcreate{display:grid;gap:8px;margin-top:12px;padding:12px;border-radius:14px;background:var(--plane)}
+.tgcreate .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.tgcreate .sw button{width:28px;height:28px}
+.tgr2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line);animation:rowIn .25s var(--ease) both}
+.tgdot{width:26px;height:26px;border-radius:50%;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--line);flex:none;padding:0;cursor:pointer}
+.tgname{background:none;border:0;padding:0;cursor:text;flex:0 1 auto;min-width:0}
+.tgname .tag{font-size:13px;padding:3px 10px}
+.tgren{flex:1 1 140px;min-height:36px;border-radius:10px}
+.tgr2 small{color:var(--mute);font-size:12px;margin-left:auto;white-space:nowrap}
+.tgr2 .ib.sm{width:34px;height:34px}.tgr2 .ib svg{width:16px;height:16px}
+.btn.sm{min-height:34px;padding:0 12px;font-size:14px}
+.dl.sure{opacity:1;color:#fff;background:var(--red)}
+.tgpal{flex-basis:100%;padding:6px 0 4px 34px;align-items:center}
+.tgpal button{width:26px;height:26px}
+.tgpal .none{width:auto;height:28px;border-radius:999px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:12px}
+.tgpal label{width:26px;height:26px;border-radius:50%;border:1px dashed var(--mute);position:relative;overflow:hidden;display:grid;place-items:center;font-size:15px;color:var(--mute);cursor:pointer}
+.tgpal label input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0;padding:0}
 </style>
 <nav aria-label="Seções"><div class="wrap"><div class="brand nb"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect class="bl" x="2" y="9" width="21" height="21" rx="6"/><rect class="cy" x="15" y="2" width="15" height="15" rx="4.5"/></svg><span>Meu <b>hub</b></span></div>
   <a href="#hoje" data-v="hoje"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Hoje</a>
@@ -2067,24 +2092,59 @@ function delTask(id){
   toast('"'+t.title+'" excluída',()=>put('tasks',t));
 }
 const PAL=['#00569d','#47c7f6','#1aa260','#f5b544','#ff8a00','#e8452c','#d6127e','#9b4dff','#0aa5b5','#6b6b66'];
-function openTags(){drawTags();$('#tgSheet').classList.add('on')}
+let tgNewColor=null,tgEdit=null,tgPal=null;
+function openTags(){tgNewColor=PAL[Math.floor(Math.random()*PAL.length)];tgEdit=null;tgPal=null;$('#tgQ').value='';drawTags();$('#tgSheet').classList.add('on')}
+function tagUse(k){return Object.values(S.tasks).filter(t=>(t.tags||[]).some(x=>tkey(x)===k)).length}
 function drawTags(){
-  const m=new Map();
-  for(const t of tasks())for(const x of t.tags||[])if(!m.has(tkey(x)))m.set(tkey(x),x);
-  for(const r of Object.values(S.tags))if(!m.has(r.id))m.set(r.id,r.name||r.id);
-  const ks=[...m.keys()].sort();
-  $('#tgList').innerHTML=ks.length?ks.map(k=>{const n=m.get(k),c=tagColor(n);const[bg,fg]=c?[c,onCol(c)]:tagC(n);
-    return `<div class="tgr" data-tg="${esc(k)}" data-n="${esc(n)}"><span class="tag" style="background:${bg};color:${fg}">${esc(n)}</span><div class="sw">${PAL.map(p=>`<button type="button" data-c="${p}" class="${p===c?'on':''}" style="background:${p}" aria-label="Cor ${p}"></button>`).join('')}<label title="Outra cor" class="${c&&!PAL.includes(c)?'on':''}" style="${c&&!PAL.includes(c)?'background:'+c+';border-style:solid':''}">+<input type="color" value="${c||'#00569d'}" aria-label="Outra cor"></label><button type="button" class="none" data-c="">Sem cor</button></div></div>`}).join('')
-    :'<div class="empty" style="margin-top:12px">Nenhuma etiqueta ainda. Adicione etiquetas nas atividades (campo Etiquetas) e volte aqui para dar cores.</div>';
+  $('#tgNewC').innerHTML=PAL.map(c=>`<button type="button" data-nc="${c}" class="${c===tgNewColor?'on':''}" style="background:${c}" aria-label="Cor"></button>`).join('');
+  const q=tkey($('#tgQ').value||'');
+  const ls=allTags().filter(x=>!q||x.k.includes(q));
+  $('#tgList').innerHTML=ls.length?ls.map(({k,n})=>{const c=tagColor(n),[bg,fg]=c?[c,onCol(c)]:tagC(n),u=tagUse(k);
+    return `<div class="tgr2" data-tg="${esc(k)}" data-n="${esc(n)}">
+      <button type="button" class="tgdot" data-tga="pal" style="background:${bg}" aria-label="Trocar cor de ${esc(n)}"></button>
+      ${tgEdit===k?`<input class="tgren" value="${esc(n)}" aria-label="Novo nome">`:`<button type="button" class="tgname" data-tga="ren" title="Renomear"><span class="tag" style="background:${bg};color:${fg}">${esc(n)}</span></button>`}
+      <small>${u} ${u===1?'atividade':'atividades'}</small>
+      ${tgEdit===k?'<button type="button" class="btn y sm" data-tga="ok">Salvar</button>':'<button type="button" class="ib sm" data-tga="ren" aria-label="Renomear"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button>'}
+      <button type="button" class="dl" data-tga="del" aria-label="Excluir ${esc(n)}"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+      ${tgPal===k?`<div class="sw tgpal">${PAL.map(p=>`<button type="button" data-c="${p}" class="${p===c?'on':''}" style="background:${p}" aria-label="Cor"></button>`).join('')}<label title="Outra cor">+<input type="color" value="${c||'#00569d'}" aria-label="Outra cor"></label><button type="button" class="none" data-c="">Sem cor</button></div>`:''}
+    </div>`}).join(''):`<div class="empty" style="margin-top:12px">${q?'Nenhuma etiqueta com esse nome.':'Nenhuma etiqueta ainda. Crie a primeira acima.'}</div>`;
+  const ri=$('#tgList .tgren');if(ri){ri.focus();ri.select()}
 }
-function setTagColor(row,c){
-  const k=row.dataset.tg,n=row.dataset.n;
-  if(c)put('tags',{id:k,name:n,color:c});else if(S.tags[k])del('tags',k);
+function setTagColor(k,n,c){if(c)put('tags',{id:k,name:n,color:c});else if(S.tags[k])del('tags',k);drawTags()}
+function renameTag(k,old,nn){
+  nn=nn.trim().replace(/^#/,'');const nk=tkey(nn);if(!nk||nn===old){tgEdit=null;drawTags();return}
+  const color=(S.tags[k]||{}).color||(S.tags[nk]||{}).color;
+  for(const t of Object.values(S.tasks)){if(!(t.tags||[]).some(x=>tkey(x)===k))continue;const ts=[];for(const x of t.tags){const y=tkey(x)===k?nn:x;if(!ts.some(z=>tkey(z)===tkey(y)))ts.push(y)}put('tasks',{...t,tags:ts})}
+  if(k!==nk&&S.tags[k])del('tags',k);
+  if(color)put('tags',{id:nk,name:nn,color});
+  tgEdit=null;drawTags();toast(S.tags[nk]&&k!==nk&&tagUse(nk)?'Etiqueta renomeada para "'+nn+'"':'Etiqueta renomeada');
+}
+function deleteTag(k,n){
+  const affected=Object.values(S.tasks).filter(t=>(t.tags||[]).some(x=>tkey(x)===k)).map(t=>({...t}));
+  const rec=S.tags[k]?{...S.tags[k]}:null;
+  for(const t of affected)put('tasks',{...t,tags:t.tags.filter(x=>tkey(x)!==k)});
+  if(rec)del('tags',k);
   drawTags();
+  toast('Etiqueta "'+n+'" excluída'+(affected.length?' de '+affected.length+(affected.length===1?' atividade':' atividades'):''),()=>{for(const t of affected)put('tasks',t);if(rec)put('tags',rec);drawTags()});
 }
-$('#tgList').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)setTagColor(b.closest('.tgr'),b.dataset.c)});
-$('#tgList').addEventListener('change',e=>{if(e.target.type==='color')setTagColor(e.target.closest('.tgr'),e.target.value)});
+$('#tgNewC').addEventListener('click',e=>{const b=e.target.closest('[data-nc]');if(b){tgNewColor=b.dataset.nc;drawTags()}});
+$('#tgNewF').addEventListener('submit',e=>{e.preventDefault();const n=$('#tgNewN').value.trim().replace(/^#/,'');if(!n)return;const k=tkey(n);
+  if(S.tags[k]||allTags().some(x=>x.k===k)){put('tags',{id:k,name:(S.tags[k]||{}).name||n,color:tgNewColor});toast('Essa etiqueta já existia: cor atualizada.')}else{put('tags',{id:k,name:n,color:tgNewColor});toast('Etiqueta "'+n+'" criada')}
+  $('#tgNewN').value='';tgNewColor=PAL[Math.floor(Math.random()*PAL.length)];drawTags();$('#tgNewN').focus()});
+$('#tgQ').addEventListener('input',drawTags);
+$('#tgList').addEventListener('click',e=>{
+  const row=e.target.closest('.tgr2');if(!row)return;const k=row.dataset.tg,n=row.dataset.n;
+  const c=e.target.closest('[data-c]');if(c){setTagColor(k,n,c.dataset.c);return}
+  const a=e.target.closest('[data-tga]');if(!a)return;const act=a.dataset.tga;
+  if(act==='pal'){tgPal=tgPal===k?null:k;drawTags()}
+  else if(act==='ren'){tgEdit=k;tgPal=null;drawTags()}
+  else if(act==='ok'){renameTag(k,n,row.querySelector('.tgren').value)}
+  else if(act==='del'){if(!a.dataset.sure){a.dataset.sure='1';a.classList.add('sure');a.title='Toque de novo para excluir';setTimeout(()=>{if(a.isConnected){delete a.dataset.sure;a.classList.remove('sure')}},3000);toast('Toque de novo na lixeira para excluir "'+n+'"');return}deleteTag(k,n)}
+});
+$('#tgList').addEventListener('change',e=>{if(e.target.type==='color'){const row=e.target.closest('.tgr2');setTagColor(row.dataset.tg,row.dataset.n,e.target.value)}});
+$('#tgList').addEventListener('keydown',e=>{if(!e.target.classList.contains('tgren'))return;const row=e.target.closest('.tgr2');if(e.key==='Enter'){e.preventDefault();renameTag(row.dataset.tg,row.dataset.n,e.target.value)}if(e.key==='Escape'){e.stopPropagation();tgEdit=null;drawTags()}});
 $('#tgDone').addEventListener('click',()=>closeOv($('#tgSheet')));
+$('#tgX').addEventListener('click',()=>closeOv($('#tgSheet')));
 
 /* ---------- plano do dia, execução e relatório ---------- */
 const getGoal=()=>+((S.prefs||{}).pomo||{}).focusGoal||120;
@@ -2246,7 +2306,7 @@ let edTags=[],newTagColor=null;
 function drawTgP(){
   const sel=new Set(edTags.map(tkey));
   const tg=allTags();for(const x of edTags)if(!tg.some(y=>y.k===tkey(x)))tg.unshift({k:tkey(x),n:x});
-  $('#fTgP').innerHTML=tg.map(({k,n})=>sel.has(k)?`<button type="button" class="tgc on" data-tg="${esc(n)}" style="${chipStyle(n)}">✓ ${esc(n)}</button>`:`<button type="button" class="tgc" data-tg="${esc(n)}"><i style="background:${tagColor(n)||tagC(n)[0]}"></i>${esc(n)}</button>`).join('')+`<button type="button" class="tgc add" id="fTgPlus">+ Nova etiqueta</button>`;
+  $('#fTgP').innerHTML=tg.map(({k,n})=>sel.has(k)?`<button type="button" class="tgc on" data-tg="${esc(n)}" style="${chipStyle(n)}">✓ ${esc(n)}</button>`:`<button type="button" class="tgc" data-tg="${esc(n)}"><i style="background:${tagColor(n)||tagC(n)[0]}"></i>${esc(n)}</button>`).join('')+`<button type="button" class="tgc add" id="fTgPlus">+ Nova etiqueta</button><button type="button" class="tgc add" data-act="tagcolors">Gerenciar</button>`;
 }
 $('#fTgP').addEventListener('click',e=>{
   if(e.target.closest('#fTgPlus')){$('#fTgNew').hidden=false;newTagColor=PAL[Math.floor(Math.random()*PAL.length)];drawNewSw();$('#fTgN').focus();return}

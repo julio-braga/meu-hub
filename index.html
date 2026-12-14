@@ -251,7 +251,7 @@ ul.tasks{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .grp{margin-top:18px}
 .grp h3{font-size:14px;color:var(--mute);font-weight:700;margin-bottom:6px}
 .qt{font-size:12px;font-weight:700;padding:2px 8px;white-space:nowrap}
-.q1{background:#00569d;color:#fff}.q2{background:#47c7f6;color:#002b4e}.q3{background:#bdd7ee;color:#002b4e}.q4{background:light-dark(#e4ebf1,#1d3a55);color:var(--mute)}
+.q1{background:#e8452c;color:#fff}.q2{background:#1f7fd1;color:#fff}.q3{background:#f5a524;color:#3a2600}.q4{background:light-dark(#e2e8f0,#334155);color:light-dark(#475569,#cbd5e1)}
 @media(min-width:1024px){.qa2{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.qa2 .full{grid-column:1/-1}}
 </style>
 <style>
@@ -303,6 +303,7 @@ body.dragging{cursor:grabbing;user-select:none}
   </form>
   <div class="flt">
     <div class="seg" id="aView"><button type="button" data-v="list">Lista</button><button type="button" data-v="matrix">Matriz</button><button type="button" data-v="board">Quadro</button></div>
+    <select id="aCol" aria-label="Cor dos cartões"><option value="q">Cor: prioridade</option><option value="tag">Cor: etiqueta</option></select>
     <select id="aGrp" aria-label="Agrupar quadro por"><option value="st">Colunas: status</option><option value="q">Colunas: prioridade</option><option value="area">Colunas: área</option></select>
     <div class="seg" id="aSt"><button type="button" data-s="open" class="on">Abertas</button><button type="button" data-s="done">Concluídas</button><button type="button" data-s="all">Todas</button></div>
     <select id="aAr" aria-label="Filtrar por área"></select>
@@ -621,10 +622,10 @@ nav .nb{display:none}
       <div class="plmx">
         <span class="ax ax-u">Urgente</span><span class="ax ax-n">Não urgente</span>
         <span class="ay ay-i">Importante</span><span class="ay ay-x">Não importante</span>
-        <button type="button" data-q="1"><i style="background:#00569d"></i><b>Urgente e importante</b><small>faça agora · tecla 1</small></button>
-        <button type="button" data-q="2"><i style="background:#47c7f6"></i><b>Não urgente e importante</b><small>agende · tecla 2</small></button>
-        <button type="button" data-q="3"><i style="background:#bdd7ee"></i><b>Urgente e não importante</b><small>delegue · tecla 3</small></button>
-        <button type="button" data-q="4"><i style="background:#cfdfec"></i><b>Nem urgente nem importante</b><small>depois · tecla 4</small></button>
+        <button type="button" data-q="1"><i style="background:#e8452c"></i><b>Urgente e importante</b><small>faça agora · tecla 1</small></button>
+        <button type="button" data-q="2"><i style="background:#1f7fd1"></i><b>Não urgente e importante</b><small>agende · tecla 2</small></button>
+        <button type="button" data-q="3"><i style="background:#f5a524"></i><b>Urgente e não importante</b><small>delegue · tecla 3</small></button>
+        <button type="button" data-q="4"><i style="background:#94a3b8"></i><b>Nem urgente nem importante</b><small>depois · tecla 4</small></button>
       </div>
       <label class="f">Quanto tempo leva? (opcional)</label><div class="chips2" id="plEst"></div>
       <div class="acts"><button class="btn ghost" type="button" id="plBack">Voltar</button></div>
@@ -1184,6 +1185,10 @@ input[type=range]{width:100%;min-height:32px;padding:0;border:0;background:none;
 .qrow .pkb{background:var(--bg)}
 </style>
 <style>
+.kqt{display:inline-block;font-size:11px;padding:2px 8px;margin:0 0 6px;border-radius:999px}
+.kqt+.tgs{margin-top:-2px}
+</style>
+<style>
 .karch{margin-left:8px;min-height:28px;padding:0 10px;border-radius:999px;border:1px solid color-mix(in srgb,#1aa260 50%,transparent);background:var(--bg);color:#13804c;font-size:12px;font-weight:700}
 .karch:hover{background:#1aa260;color:#fff}
 .kcol h3 .karch+span,.kcol h3 span{margin-left:auto}
@@ -1454,7 +1459,8 @@ const subs=()=>Object.values(S.subjects).sort((a,b)=>(a.name||'').localeCompare(
 const minsBy=(from,to)=>{const o={};for(const s of Object.values(S.sessions)){if(s.date>=from&&s.date<=to){o[s.sub||'']=(o[s.sub||'']||0)+(+s.min||0)}}return o};
 const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
 const QS=[null,{n:'Urgente e importante',d:'Faça agora'},{n:'Não urgente e importante',d:'Agende um horário'},{n:'Urgente e não importante',d:'Delegue ou resolva rápido'},{n:'Nem urgente nem importante',d:'Deixe para depois ou elimine'}];
-const QC=[null,'#00569d','#47c7f6','#bdd7ee','#cfdfec'];
+const QC=[null,'#e8452c','#1f7fd1','#f5a524','#94a3b8'];
+const QSH=[null,'Urgente e importante','Importante','Urgente','Nem um nem outro'];
 const URG_DAYS=2;
 const daysTo=d=>Math.round((pd(d)-pd(today()))/864e5);
 const baseQ=t=>{if(t.q)return +t.q;const s=!!t.star;return s?1:2};
@@ -1965,6 +1971,7 @@ const onCol=c=>{const n=parseInt(c.slice(1),16),l=(0.299*(n>>16)+0.587*(n>>8&255
 const cardColor=t=>{for(const x of t.tags||[]){const c=tagColor(x);if(c)return c}return ''};
 const tagHtml=ts=>(ts||[]).length?`<div class="tgs">${ts.map(x=>{const cc=tagColor(x);const[c,f]=cc?[cc,onCol(cc)]:tagC(x);return `<span class="tag" style="background:${c};color:${f}">${esc(x)}</span>`}).join('')}</div>`:'';
 const gEff=()=>aView==='matrix'?'q':aGrp;
+let kColor='q';try{kColor=localStorage.getItem('hub.kcolor')||'q'}catch(e){}
 let aView='list',aGrp='st',addOpen=null,drag=null,boardDirty=false;
 try{aView=localStorage.getItem('hub.aview')||'list';aGrp=localStorage.getItem('hub.agrp')||'st'}catch(e){}
 $('#aGrp').value=aGrp;
@@ -1982,20 +1989,20 @@ function setKey(t,g,k){
   return o;
 }
 function kcard(t){
-  const cl=t.cl||[],dn=cl.filter(x=>x.d).length;
+  const cl=t.cl||[],dn=cl.filter(x=>x.d).length,q=effQ(t),byQ=kColor==='q'&&aView==='board'&&!t.done;
   const mt=[t.date||!t.done?dueLabel(t):''];
   if(cl.length)mt.push(`<span class="${dn===cl.length?'ok':''}">${dn}/${cl.length} itens</span>`);
   const sp=spentOn(t.id);if(sp)mt.push('⏱ '+fmtMin(sp));
   if((t.log||[]).length)mt.push('⚡ '+t.log.length);
   if(gEff()!=='area')mt.push(esc(AN[t.area]||'Pessoal'));
   if(t.note)mt.push('com notas');
-  const tc=cardColor(t);
-  return `<div class="kc${t.done?' done':''}${tc?' hc':''}${fresh.has(t.id)?' enter':''}${popId===t.id?' pop':''}" data-id="${esc(t.id)}"${tc?` style="--tc:${tc}"`:''} tabindex="0" role="button">${t.done?`<button class="dl kar" data-act="arch" aria-label="Finalizar" title="Finalizar (tirar do quadro)">${ARCH}</button>`:'<button class="dl" data-act="del" aria-label="Excluir" title="Excluir"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>'}${tagHtml(t.tags)}<b><button class="kck" type="button" data-act="toggle" aria-label="${t.done?'Reabrir':'Concluir'}" title="${t.done?'Reabrir':'Concluir'}" style="--qc:${QC[effQ(t)]}"></button><span>${esc(t.title)}</span></b><div class="mt">${mt.filter(Boolean).map(x=>`<span>${x}</span>`).join('')}${t.done?'':`<button class="fx kfx" type="button" data-act="ftask" aria-label="Focar com Pomodoro" title="Focar com Pomodoro">${PLAY}</button>`}</div></div>`;
+  const tc=byQ?QC[q]:cardColor(t);
+  return `<div class="kc${t.done?' done':''}${tc?' hc':''}${fresh.has(t.id)?' enter':''}${popId===t.id?' pop':''}" data-id="${esc(t.id)}"${tc?` style="--tc:${tc}"`:''} tabindex="0" role="button">${t.done?`<button class="dl kar" data-act="arch" aria-label="Finalizar" title="Finalizar (tirar do quadro)">${ARCH}</button>`:'<button class="dl" data-act="del" aria-label="Excluir" title="Excluir"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>'}${aView==='board'&&!t.done?`<span class="qt q${q} kqt">${QSH[q]}${q!==baseQ(t)?' · pelo prazo':''}</span>`:''}${tagHtml(t.tags)}<b><button class="kck" type="button" data-act="toggle" aria-label="${t.done?'Reabrir':'Concluir'}" title="${t.done?'Reabrir':'Concluir'}" style="--qc:${QC[effQ(t)]}"></button><span>${esc(t.title)}</span></b><div class="mt">${mt.filter(Boolean).map(x=>`<span>${x}</span>`).join('')}${t.done?'':`<button class="fx kfx" type="button" data-act="ftask" aria-label="Focar com Pomodoro" title="Focar com Pomodoro">${PLAY}</button>`}</div></div>`;
 }
 function renderBoard(all,fa,fq){
   const board=$('#aBoard');
   const isB=aView==='board'||aView==='matrix',isM=aView==='matrix',G=gEff();
-  board.hidden=!isB;$('#aList').hidden=isB;$('#aSt').hidden=isB;$('#aGrp').hidden=aView!=='board';board.classList.toggle('mxv',isM);
+  board.hidden=!isB;$('#aList').hidden=isB;$('#aSt').hidden=isB;$('#aGrp').hidden=aView!=='board';$('#aCol').hidden=aView!=='board';$('#aCol').value=kColor;board.classList.toggle('mxv',isM);
   $('#aView').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===aView));
   if(!isB)return;
   if(drag&&drag.on){boardDirty=true;return}
@@ -2011,6 +2018,7 @@ function renderBoard(all,fa,fq){
   const f=board.querySelector('.kform input');if(f)f.focus({preventScroll:true});
 }
 $('#aView').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;aView=b.dataset.v;try{localStorage.setItem('hub.aview',aView)}catch(x){}render()});
+$('#aCol').addEventListener('change',e=>{kColor=e.target.value;try{localStorage.setItem('hub.kcolor',kColor)}catch(x){}render()});
 $('#aGrp').addEventListener('change',e=>{aGrp=e.target.value;addOpen=null;try{localStorage.setItem('hub.agrp',aGrp)}catch(x){}render()});
 $('#aBoard').addEventListener('click',e=>{const b=e.target.closest('[data-kadd]');if(b){addOpen=b.dataset.kadd;render()}});
 $('#aBoard').addEventListener('submit',e=>{

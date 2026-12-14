@@ -300,7 +300,7 @@ body.dragging{cursor:grabbing;user-select:none}
     <p class="qhint">Escreva do seu jeito: <b>amanhã</b>, <b>sexta</b>, <b>20/12</b>, <b>14h</b>, <b>#alerta</b> para etiqueta e <b>!1</b> a <b>!4</b> para prioridade.</p>
   </form>
   <div class="flt">
-    <div class="seg" id="aView"><button type="button" data-v="list">Lista</button><button type="button" data-v="board">Quadro</button></div>
+    <div class="seg" id="aView"><button type="button" data-v="list">Lista</button><button type="button" data-v="matrix">Matriz</button><button type="button" data-v="board">Quadro</button></div>
     <select id="aGrp" aria-label="Agrupar quadro por"><option value="st">Colunas: status</option><option value="q">Colunas: prioridade</option><option value="area">Colunas: área</option></select>
     <div class="seg" id="aSt"><button type="button" data-s="open" class="on">Abertas</button><button type="button" data-s="done">Concluídas</button><button type="button" data-s="all">Todas</button></div>
     <select id="aAr" aria-label="Filtrar por área"></select>
@@ -600,11 +600,11 @@ nav .nb{display:none}
       <div class="plcard"><b id="plT"></b><small id="plM"></small></div>
       <div class="plmx">
         <span class="ax ax-u">Urgente</span><span class="ax ax-n">Não urgente</span>
-        <span class="ay ay-i">Importante</span><span class="ay ay-x">Pouco importante</span>
-        <button type="button" data-q="1"><i style="background:#00569d"></i><b>Fazer agora</b><small>tecla 1</small></button>
-        <button type="button" data-q="2"><i style="background:#47c7f6"></i><b>Agendar</b><small>tecla 2</small></button>
-        <button type="button" data-q="3"><i style="background:#bdd7ee"></i><b>Delegar / rápido</b><small>tecla 3</small></button>
-        <button type="button" data-q="4"><i style="background:#cfdfec"></i><b>Depois</b><small>tecla 4</small></button>
+        <span class="ay ay-i">Importante</span><span class="ay ay-x">Não importante</span>
+        <button type="button" data-q="1"><i style="background:#00569d"></i><b>Urgente e importante</b><small>faça agora · tecla 1</small></button>
+        <button type="button" data-q="2"><i style="background:#47c7f6"></i><b>Não urgente e importante</b><small>agende · tecla 2</small></button>
+        <button type="button" data-q="3"><i style="background:#bdd7ee"></i><b>Urgente e não importante</b><small>delegue · tecla 3</small></button>
+        <button type="button" data-q="4"><i style="background:#cfdfec"></i><b>Nem urgente nem importante</b><small>depois · tecla 4</small></button>
       </div>
       <label class="f">Quanto tempo leva? (opcional)</label><div class="chips2" id="plEst"></div>
       <div class="acts"><button class="btn ghost" type="button" id="plBack">Voltar</button></div>
@@ -1037,6 +1037,20 @@ input[type=range]{width:100%;min-height:32px;padding:0;border:0;background:none;
 .kc.pop .kck{animation:pop .4s var(--spring)}
 .kc b{align-items:center}
 </style>
+<style>
+/* visualização em matriz de Eisenhower */
+.kb.mxv{display:grid;grid-auto-flow:row;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto;overflow:visible;scroll-snap-type:none;gap:10px}
+.mxv .mxc{grid-row:1;grid-column:1}
+.mxv .mxa{grid-row:1;text-align:center;font-size:13px;font-weight:700;color:var(--head);padding:4px;border-radius:999px;background:var(--plane)}
+.mxv .mxa:nth-of-type(2){grid-column:2}.mxv .mxa:nth-of-type(3){grid-column:3}
+.mxv .mxa.v{grid-column:1;writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;justify-content:center;padding:8px 4px}
+.mxv .mxa.r1{grid-row:2}.mxv .mxa.r2{grid-row:3}
+.mxv .mq{min-height:260px;background:color-mix(in srgb,var(--qc) 9%,var(--plane));border:1px solid color-mix(in srgb,var(--qc) 35%,transparent)}
+.mxv .mq1{grid-column:2;grid-row:2}.mxv .mq2{grid-column:3;grid-row:2}.mxv .mq3{grid-column:2;grid-row:3}.mxv .mq4{grid-column:3;grid-row:3}
+.mxv .mq h3{font-size:16px}.mqd{margin:-4px 4px 4px 22px;font-size:12px;color:var(--mute)}
+@media(max-width:700px){.kb.mxv{grid-template-columns:minmax(0,1fr)}.mxv .mxa,.mxv .mxc{display:none}.mxv .mq1,.mxv .mq2,.mxv .mq3,.mxv .mq4{grid-column:1;grid-row:auto}.mxv .mq{min-height:0}}
+.qt{white-space:nowrap}
+</style>
 <nav aria-label="Seções"><div class="wrap"><div class="brand nb"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect class="bl" x="2" y="9" width="21" height="21" rx="6"/><rect class="cy" x="15" y="2" width="15" height="15" rx="4.5"/></svg><span>Meu <b>hub</b></span></div>
   <a href="#hoje" data-v="hoje"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Hoje</a>
   <a href="#atividades" data-v="atividades"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7 5M3.5 12l1.5 1.5L7 11M3.5 18l1.5 1.5L7 17"/></svg>Atividades</a>
@@ -1210,7 +1224,7 @@ const tasks=()=>Object.values(S.tasks);
 const subs=()=>Object.values(S.subjects).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
 const minsBy=(from,to)=>{const o={};for(const s of Object.values(S.sessions)){if(s.date>=from&&s.date<=to){o[s.sub||'']=(o[s.sub||'']||0)+(+s.min||0)}}return o};
 const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
-const QS=[null,{n:'Fazer agora',d:'Urgente e importante'},{n:'Agendar',d:'Importante, sem pressa'},{n:'Delegar ou resolver rápido',d:'Urgente, pouco importante'},{n:'Deixar para depois',d:'Nem urgente nem importante'}];
+const QS=[null,{n:'Urgente e importante',d:'Faça agora'},{n:'Não urgente e importante',d:'Agende um horário'},{n:'Urgente e não importante',d:'Delegue ou resolva rápido'},{n:'Nem urgente nem importante',d:'Deixe para depois ou elimine'}];
 const QC=[null,'#00569d','#47c7f6','#bdd7ee','#cfdfec'];
 const URG_DAYS=2;
 const daysTo=d=>Math.round((pd(d)-pd(today()))/864e5);
@@ -1714,6 +1728,7 @@ const tagColor=s=>{const r=S.tags[tkey(s)];return r&&/^#[0-9a-f]{6}$/i.test(r.co
 const onCol=c=>{const n=parseInt(c.slice(1),16),l=(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255));return l>160?'#002b4e':'#ffffff'};
 const cardColor=t=>{for(const x of t.tags||[]){const c=tagColor(x);if(c)return c}return ''};
 const tagHtml=ts=>(ts||[]).length?`<div class="tgs">${ts.map(x=>{const cc=tagColor(x);const[c,f]=cc?[cc,onCol(cc)]:tagC(x);return `<span class="tag" style="background:${c};color:${f}">${esc(x)}</span>`}).join('')}</div>`:'';
+const gEff=()=>aView==='matrix'?'q':aGrp;
 let aView='list',aGrp='st',addOpen=null,drag=null,boardDirty=false;
 try{aView=localStorage.getItem('hub.aview')||'list';aGrp=localStorage.getItem('hub.agrp')||'st'}catch(e){}
 $('#aGrp').value=aGrp;
@@ -1734,25 +1749,25 @@ function kcard(t){
   const cl=t.cl||[],dn=cl.filter(x=>x.d).length;
   const mt=[t.date||!t.done?dueLabel(t):''];
   if(cl.length)mt.push(`<span class="${dn===cl.length?'ok':''}">${dn}/${cl.length} itens</span>`);
-  if(aGrp!=='area')mt.push(esc(AN[t.area]||'Pessoal'));
+  if(gEff()!=='area')mt.push(esc(AN[t.area]||'Pessoal'));
   if(t.note)mt.push('com notas');
   const tc=cardColor(t);
   return `<div class="kc${t.done?' done':''}${tc?' hc':''}${fresh.has(t.id)?' enter':''}${popId===t.id?' pop':''}" data-id="${esc(t.id)}"${tc?` style="--tc:${tc}"`:''} tabindex="0" role="button"><button class="dl" data-act="del" aria-label="Excluir" title="Excluir"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>${tagHtml(t.tags)}<b><button class="kck" type="button" data-act="toggle" aria-label="${t.done?'Reabrir':'Concluir'}" title="${t.done?'Reabrir':'Concluir'}" style="--qc:${QC[effQ(t)]}"></button><span>${esc(t.title)}</span></b><div class="mt">${mt.filter(Boolean).map(x=>`<span>${x}</span>`).join('')}</div></div>`;
 }
 function renderBoard(all,fa,fq){
   const board=$('#aBoard');
-  const isB=aView==='board';
-  board.hidden=!isB;$('#aList').hidden=isB;$('#aSt').hidden=isB;$('#aGrp').hidden=!isB;
+  const isB=aView==='board'||aView==='matrix',isM=aView==='matrix',G=gEff();
+  board.hidden=!isB;$('#aList').hidden=isB;$('#aSt').hidden=isB;$('#aGrp').hidden=aView!=='board';board.classList.toggle('mxv',isM);
   $('#aView').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===aView));
   if(!isB)return;
   if(drag&&drag.on){boardDirty=true;return}
-  const fl=all.filter(t=>(!fa||t.area===fa)&&(!fq||(t.title||'').toLowerCase().includes(fq)||(t.tags||[]).some(x=>x.toLowerCase().includes(fq)))&&(aGrp==='st'||!t.done));
+  const fl=all.filter(t=>(!fa||t.area===fa)&&(!fq||(t.title||'').toLowerCase().includes(fq)||(t.tags||[]).some(x=>x.toLowerCase().includes(fq)))&&(G==='st'||!t.done));
   const sl=board.scrollLeft;
-  board.innerHTML=colsFor(aGrp).map(c=>{
-    let ts=fl.filter(t=>keyOf(t,aGrp)===c.k);
-    if(c.k==='done'&&aGrp==='st')ts=ts.sort((a,b)=>(b.doneAt||'').localeCompare(a.doneAt||'')).slice(0,30).sort((a,b)=>ordOf(a)-ordOf(b));
+  board.innerHTML=(isM?'<div class="mxc"></div><div class="mxa">Urgente</div><div class="mxa">Não urgente</div><div class="mxa v r1">Importante</div><div class="mxa v r2">Não importante</div>':'')+colsFor(G).map(c=>{
+    let ts=fl.filter(t=>keyOf(t,G)===c.k);
+    if(c.k==='done'&&G==='st')ts=ts.sort((a,b)=>(b.doneAt||'').localeCompare(a.doneAt||'')).slice(0,30).sort((a,b)=>ordOf(a)-ordOf(b));
     else ts.sort((a,b)=>ordOf(a)-ordOf(b));
-    return `<div class="kcol" data-col="${esc(c.k)}"><h3><i style="background:${c.c}"></i>${esc(c.n)}<span>${ts.length}</span></h3><div class="kcards">${ts.map(kcard).join('')}</div>${addOpen===c.k?`<form class="kform" data-col="${esc(c.k)}" autocomplete="off"><input placeholder="Título do cartão e Enter" aria-label="Título do cartão"></form>`:`<button class="kadd" type="button" data-kadd="${esc(c.k)}">+ Adicionar cartão</button>`}</div>`;
+    return `<div class="kcol${isM?' mq mq'+c.k:''}" data-col="${esc(c.k)}" style="--qc:${c.c}"><h3><i style="background:${c.c}"></i>${esc(c.n)}<span>${ts.length}</span></h3>${isM?`<p class="mqd">${esc(QS[+c.k].d)}</p>`:''}<div class="kcards">${ts.map(kcard).join('')}</div>${addOpen===c.k?`<form class="kform" data-col="${esc(c.k)}" autocomplete="off"><input placeholder="Título do cartão e Enter" aria-label="Título do cartão"></form>`:`<button class="kadd" type="button" data-kadd="${esc(c.k)}">+ Adicionar cartão</button>`}</div>`;
   }).join('');
   board.scrollLeft=sl;
   const f=board.querySelector('.kform input');if(f)f.focus({preventScroll:true});
@@ -1765,7 +1780,7 @@ $('#aBoard').addEventListener('submit',e=>{
   const v=f.querySelector('input').value.trim();if(!v)return;
   const k=f.dataset.col,mx=Math.max(Date.now(),...tasks().map(ordOf))+1;
   let t={id:uid(),title:v,area:$('#aAr').value||'fac',date:'',q:2,st:'todo',done:false,note:'',created:Date.now(),ord:mx};
-  t=setKey(t,aGrp,k);put('tasks',t);
+  t=setKey(t,gEff(),k);put('tasks',t);
 });
 $('#aBoard').addEventListener('keydown',e=>{
   if(e.target.closest('.kform')&&e.key==='Escape'){addOpen=null;render();return}
@@ -1832,7 +1847,7 @@ function endDrag(cancel){
     const p=d.el.previousElementSibling,n=d.el.nextElementSibling;
     const a=p&&S.tasks[p.dataset.id]?ordOf(S.tasks[p.dataset.id]):null,z=n&&S.tasks[n.dataset.id]?ordOf(S.tasks[n.dataset.id]):null;
     const o=a!=null&&z!=null?(a+z)/2:a!=null?a+1000:z!=null?z-1000:Date.now();
-    nt=setKey(t,aGrp,col.dataset.col);nt.ord=o;
+    nt=setKey(t,gEff(),col.dataset.col);nt.ord=o;
   }
   const finish=()=>{
     d.g.remove();d.el.classList.remove('ph');d.el.style.height='';document.body.classList.remove('dragging');
@@ -2124,7 +2139,7 @@ function drawPl(){
     const g={1:[],2:[],3:[],4:[]};plItems.forEach(x=>g[x.q||2].push(x));
     const tot=plItems.filter(x=>x.q!==4||x.today).reduce((a,x)=>a+(x.est||0),0);
     $('#plSum').textContent=`${plItems.length} atividades. Comece pelo topo: primeiro o que é urgente e importante.${tot?' Tempo estimado para hoje: '+fmtMin(tot)+'.':''}`;
-    $('#plOrd').innerHTML=[1,2,3,4].filter(q=>g[q].length).map(q=>`<div class="plq"><h3><i style="background:${QC[q]}"></i>${QS[q].n}<small>${QS[q].d}</small></h3><ol>${g[q].map(x=>`<li data-k="${esc(x.k)}"><span>${esc(x.title)}${x.est?` <small>· ${fmtMin(x.est)}</small>`:''}</span>${q===4?`<label class="plck sm"><input type="checkbox" data-pltd="${esc(x.k)}" ${x.today?'checked':''}>hoje</label>`:''}<button type="button" data-plu="${esc(x.k)}" aria-label="Subir">↑</button><button type="button" data-pld="${esc(x.k)}" aria-label="Descer">↓</button></li>`).join('')}</ol>${q===4?'<p class="sub" style="font-size:13px">Sugestão: deixe para outro dia. Marque "hoje" só se quiser mesmo fazer.</p>':''}</div>`).join('');
+    $('#plOrd').innerHTML=[1,2,3,4].filter(q=>g[q].length).map(q=>`<div class="plq"><h3><i style="background:${QC[q]}"></i>${QS[q].n}<small>${QS[q].d}</small></h3><ol>${g[q].map(x=>`<li data-k="${esc(x.k)}"><span>${esc(x.title)}${x.est?` <small>· ${fmtMin(x.est)}</small>`:''}</span>${q===4?`<label class="plck sm"><input type="checkbox" data-pltd="${esc(x.k)}" ${x.today?'checked':''}>hoje</label>`:''}<button type="button" data-plu="${esc(x.k)}" aria-label="Subir">↑</button><button type="button" data-pld="${esc(x.k)}" aria-label="Descer">↓</button></li>`).join('')}</ol>${q===4?'<p class="sub" style="font-size:13px">Nem urgente nem importante: sugestão é deixar para outro dia. Marque "hoje" só se quiser mesmo fazer.</p>':''}</div>`).join('');
   }
 }
 let plArea='trab';

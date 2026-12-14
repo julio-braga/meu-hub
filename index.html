@@ -371,10 +371,13 @@ body.dragging{cursor:grabbing;user-select:none}
       </div>
     </div>
     <div>
-      <label class="f" for="tSub">Matéria</label>
+      <label class="f">Contexto</label>
+      <div class="seg" id="tMode"><button type="button" data-m="estudo">Estudo</button><button type="button" data-m="trabalho">Trabalho</button><button type="button" data-m="pessoal">Pessoal</button></div>
+      <label class="f" for="tSub" id="tSubL">Matéria</label>
       <select id="tSub"></select>
+      <button class="link" type="button" id="tDone" hidden>✓ Marcar esta atividade como concluída</button>
       <label class="f" for="tWhat">O que vou fazer agora</label>
-      <input id="tWhat" placeholder="Ex.: resolver lista 3, cap. 2" autocomplete="off">
+      <input id="tWhat" placeholder="Ex.: resolver lista 3, responder e-mails, revisar contrato" autocomplete="off">
       <label class="f">Ritmo</label>
       <div class="rhs" id="presets"></div>
       <div class="rhact"><button class="link" type="button" id="rhNew">+ Criar ritmo</button><button class="link" type="button" id="rhEdit" hidden>Editar este ritmo</button></div>
@@ -536,7 +539,7 @@ nav .nb{display:none}
     <label class="f">Checklist <span id="fClN"></span></label><div class="clbar" id="fClBar" hidden><div></div></div><ul class="cl" id="fCl"></ul>
     <div class="cladd"><input id="fClI" placeholder="Adicionar item" aria-label="Novo item da checklist"><button type="button" class="btn" id="fClB">Adicionar</button></div>
     <label class="f" for="fN">Detalhes</label><textarea id="fN" rows="3"></textarea>
-    <div class="acts"><button class="btn y" type="submit">Salvar</button><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn danger" type="button" id="fDel">Excluir</button></div>
+    <div class="acts"><button class="btn y" type="submit">Salvar</button><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn ghost" type="button" id="fFocus">Focar nesta</button><button class="btn danger" type="button" id="fDel">Excluir</button></div>
   </form>
 </div>
 <div class="ov" id="tgSheet" role="dialog" aria-modal="true" aria-labelledby="tgH">
@@ -1159,12 +1162,29 @@ function renderInner(){
 
   // foco
   if(typeof drawPset==='function'&&!document.activeElement?.closest?.('#pset')){drawPset();drawPresets()}
-  const sel=$('#tSub'),key=ss.map(s=>s.id+s.name).join('|');
-  if(sel.dataset.k!==key){sel.dataset.k=key;sel.innerHTML='<option value="">Sem matéria</option>'+ss.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');}
-  if(sel.value!==T.sub)sel.value=S.subjects[T.sub]?T.sub:'';
+  const md=T.mode||'estudo';
+  $('#tMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===md));
+  const sel=$('#tSub');
+  let opts,cur;
+  if(md==='estudo'){$('#tSubL').textContent='Matéria';opts=[['','Sem matéria'],...ss.map(s=>[s.id,s.name])];cur=S.subjects[T.sub]?T.sub:''}
+  else{
+    $('#tSubL').textContent=md==='trabalho'?'Atividade de trabalho':'Atividade';
+    const isW=t=>t.area==='trab'||(t.tags||[]).some(x=>tkey(x)==='trabalho');
+    const ts=all.filter(t=>!t.done&&(md==='trabalho'?isW(t):!isW(t)&&!['fac','est'].includes(t.area))).sort(byDue);
+    opts=[['',md==='trabalho'?'Trabalho em geral':'Sem atividade específica'],...ts.map(t=>[t.id,t.title])];
+    cur=S.tasks[T.task]&&!S.tasks[T.task].done?T.task:'';
+  }
+  const key=md+'|'+opts.map(o=>o.join(':')).join('|');
+  if(sel.dataset.k!==key){sel.dataset.k=key;sel.innerHTML=opts.map(([v,n])=>`<option value="${esc(v)}">${esc(n)}</option>`).join('')}
+  if(sel.value!==cur)sel.value=cur;
+  $('#tDone').hidden=md==='estudo'||!cur;
   $('#wkTotal').textContent=fmtMin(sum(weekMins))+' no total';
   const rows=ss.map(s=>({n:s.name,c:s.color,m:weekMins[s.id]||0,g:(+s.goal||0)*60}));
-  if(weekMins['']) rows.push({n:'Sem matéria',c:'#9a9a94',m:weekMins[''],g:0});
+  const modeMins={trabalho:0,pessoal:0,livre:0};
+  for(const x of Object.values(S.sessions)){if(x.date<mon||x.date>sun)continue;if(x.mode==='trabalho'||x.mode==='pessoal')modeMins[x.mode]+=+x.min||0;else if(!x.sub)modeMins.livre+=+x.min||0}
+  if(modeMins.livre)rows.push({n:'Estudo sem matéria',c:'#9a9a94',m:modeMins.livre,g:0});
+  if(modeMins.trabalho)rows.push({n:'Trabalho',c:'#e8452c',m:modeMins.trabalho,g:0});
+  if(modeMins.pessoal)rows.push({n:'Pessoal',c:'#1aa260',m:modeMins.pessoal,g:0});
   $('#wkBars').innerHTML=rows.length?rows.map(r=>`<div class="bar"><div class="row"><b>${esc(r.n)}</b><span>${fmtMin(r.m)}${r.g?' / '+fmtMin(r.g):''}</span></div><div class="trk"><div style="width:${r.g?Math.min(100,r.m/r.g*100):(r.m?100:0)}%;background:${esc(r.c)}"></div></div></div>`).join(''):'<div class="empty">Suas horas de foco aparecem aqui por matéria.</div>';
 
   // matérias
@@ -1202,7 +1222,7 @@ function openTask(t){
   $('#tsH').textContent=t.id?'Editar atividade':'Nova atividade';
   $('#fT').value=t.title||'';$('#fA').value=t.area||'fac';$('#fA').dispatchEvent(new Event('change'));$('#fD').value=t.date||'';$('#fTm').value=t.time||'';qPicker('#fQ',baseQ(t));$('#fN').value=t.note||'';
   $('#fSt').value=stOf(t);$('#fTg').value=(t.tags||[]).join(', ');edCl=(t.cl||[]).map(x=>({...x}));drawCl();$('#fClI').value='';
-  $('#fDel').style.display=t.id?'':'none';
+  $('#fDel').style.display=t.id?'':'none';$('#fFocus').style.display=t.id?'':'none';
   $('#tSheet').classList.add('on');setTimeout(()=>$('#fT').focus(),50);
 }
 $('#tForm').addEventListener('submit',e=>{
@@ -1214,6 +1234,12 @@ $('#tForm').addEventListener('submit',e=>{
   if(base.ord==null)base.ord=Date.now();
   if(!base.title)return;
   put('tasks',base);closeSheets();
+});
+$('#fFocus').addEventListener('click',()=>{
+  if(!editing||!S.tasks[editing.id]){toast('Salve a atividade antes de focar nela.');return}
+  const t=S.tasks[editing.id],w=t.area==='trab'||(t.tags||[]).some(x=>tkey(x)==='trabalho');
+  T.mode=w?'trabalho':(['fac','est'].includes(t.area)?'pessoal':'pessoal');T.task=t.id;if(!T.what)T.what=t.title;saveT();$('#tWhat').value=T.what;
+  closeSheets();location.hash='#foco';render();tick();
 });
 $('#fDel').addEventListener('click',()=>{if(editing){del('tasks',editing.id);closeSheets()}});
 function closeOv(o){if(!o.classList.contains('on')||o.classList.contains('closing'))return;o.classList.add('closing');setTimeout(()=>o.classList.remove('on','closing'),190)}
@@ -1255,7 +1281,7 @@ document.addEventListener('click',e=>{
   else if(act==='edit'&&S.tasks[id]){openTask(S.tasks[id])}
   else if(act==='addday'){openTask({date:b.dataset.date,time:b.dataset.time||''})}
   else if(act==='wday'){wkDay=+b.dataset.i;render()}
-  else if(act==='focus'){T.sub=b.dataset.sub;saveT();location.hash='#foco';render()}
+  else if(act==='focus'){T.mode='estudo';T.sub=b.dataset.sub;saveT();location.hash='#foco';render()}
   else if(act==='editsub'){openSub(S.subjects[b.dataset.sub])}
   else if(act==='opennote'){openNote(b.dataset.id)}
 });
@@ -1334,7 +1360,7 @@ async function openPip(){
   }catch(e){toast('Não consegui abrir a mini janela: '+(e.message||e))}
 }
 function updPip(txt,pn,tot){
-  const ph=T.phase==='foco'?(S.subjects[T.sub]?S.subjects[T.sub].name:'Foco')+(T.what?' · '+T.what:''):pn;
+  const ph=T.phase==='foco'?focusLabel()+(T.what?' · '+T.what:''):pn;
   const st=T.endAt?'':' (pausado)',prog=Math.max(0,Math.min(1,1-T.left/tot));
   if(pipWin&&!pipWin.closed){
     const d=pipWin.document,g=id=>d.getElementById(id);if(!g('tm'))return;
@@ -1442,7 +1468,8 @@ $('#pNot').addEventListener('change',async e=>{
   setP({notif:true});
 });
 /* motor do timer */
-function logSession(min){if(min<1)return;put('sessions',{id:uid(),sub:T.sub,min:Math.round(min),date:today(),ts:Date.now(),what:T.what||''})}
+function focusLabel(){const md=T.mode||'estudo';if(md==='estudo')return S.subjects[T.sub]?S.subjects[T.sub].name:'Estudo';const t=S.tasks[T.task];return t?t.title:(md==='trabalho'?'Trabalho':'Pessoal')}
+function logSession(min){if(min<1)return;const md=T.mode||'estudo';put('sessions',{id:uid(),mode:md,sub:md==='estudo'?T.sub:'',task:md!=='estudo'?(T.task||''):'',area:md==='trabalho'?'trab':md==='pessoal'?'pes':'',min:Math.round(min),date:today(),ts:Date.now(),what:T.what||''})}
 function nextPhase(full){
   const p=getP();
   if(T.phase==='foco'){
@@ -1466,7 +1493,7 @@ function tick(){
   $('#ring').setAttribute('stroke-dashoffset',(565.49*(1-T.left/tot)).toFixed(1));
   $('#ringbox').classList.toggle('brk',T.phase!=='foco');
   const pn=T.phase==='longa'?'Pausa longa':'Pausa';
-  $('#tPhase').textContent=T.phase!=='foco'?(T.endAt?pn+': levante, beba água':pn+' pausada'):T.endAt?(S.subjects[T.sub]?S.subjects[T.sub].name:'Focando'):(T.left<tot?'Pausado':'Pronto para focar');
+  $('#tPhase').textContent=T.phase!=='foco'?(T.endAt?pn+': levante, beba água':pn+' pausada'):T.endAt?focusLabel():(T.left<tot?'Pausado':'Pronto para focar');
   $('#tStart').textContent=T.endAt?'Pausar':(T.left<tot?'Continuar':(T.phase==='foco'?'Começar':'Começar '+pn.toLowerCase()));
   const n=(T.n||0)%T.cyc,curIdx=T.phase==='foco'?n:(n===0?T.cyc:n);
   $('#tCyc').innerHTML=Array.from({length:T.cyc},(_,i)=>`<i class="${i<curIdx-(T.phase==='foco'?0:0)&&!(T.phase==='foco'&&i===n)?'d':''}${T.phase==='foco'&&i===n?' c':''}"></i>`).join('')+`<span>Ciclo ${Math.min(T.phase==='foco'?n+1:curIdx,T.cyc)} de ${T.cyc}</span>`;
@@ -1482,7 +1509,9 @@ $('#tStart').addEventListener('click',()=>{
 });
 $('#tSkip').addEventListener('click',()=>{stopAlarm();if(T.phase==='foco'){const done=(T.len*60-(T.endAt?(T.endAt-Date.now())/1000:T.left))/60;logSession(done)}nextPhase(false);tick()});
 $('#tStop').addEventListener('click',()=>{stopAlarm();if(T.phase==='foco'){const done=(T.len*60-(T.endAt?(T.endAt-Date.now())/1000:T.left))/60;logSession(done)}T.phase='foco';T.n=0;T.left=T.len*60;T.endAt=null;saveT();tick()});
-$('#tSub').addEventListener('change',e=>{T.sub=e.target.value;saveT();tick()});
+$('#tSub').addEventListener('change',e=>{if((T.mode||'estudo')==='estudo')T.sub=e.target.value;else T.task=e.target.value;saveT();render();tick()});
+$('#tMode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;T.mode=b.dataset.m;saveT();render();tick()});
+$('#tDone').addEventListener('click',()=>{const t=S.tasks[T.task];if(!t)return;put('tasks',{...t,done:true,doneAt:today(),st:'done'});toast('"'+t.title+'" concluída',()=>put('tasks',t));T.task='';saveT();render();tick()});
 $('#tWhat').addEventListener('input',e=>{T.what=e.target.value;saveT()});
 $('#capF').addEventListener('submit',e=>{e.preventDefault();const t=$('#capT').value.trim();if(!t)return;put('tasks',{id:uid(),title:t,area:'pes',date:'',q:4,done:false,note:'',created:Date.now()});$('#capT').value='';$('#capT').placeholder='Anotado. Volte ao foco.'});
 setInterval(tick,500);

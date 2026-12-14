@@ -483,7 +483,7 @@ body.dragging{cursor:grabbing;user-select:none}
   <div class="block"><h2>Produtividade por dia <small>nota de 0 a 100</small></h2><div class="rchart" id="rChart"></div></div>
   <div class="block"><h2>Onde foi sua energia <small>atividades concluídas no período</small></h2><div id="rQ"></div><p class="sub" id="rIns"></p></div>
   <div class="block"><h2>Dia a dia</h2><div id="rDays"></div></div>
-  <div class="block"><h2>Como a nota é calculada</h2><p class="sub">60% vem da execução: atividades do plano concluídas, somadas às ações registradas (cada grupo de ações vale uma atividade, para um dia inteiro numa tarefa grande também contar). Os outros 40% vêm do tempo focado em relação à sua meta diária. A partir de 70 o dia conta como produtivo.</p>
+  <div class="block"><h2>Como a nota é calculada</h2><p class="sub">60% vem da execução: atividades do plano concluídas, somadas às ações do dia. Cada vez que uma atividade sai de Em andamento para Em espera (ou Concluído) conta +1 ação, e cada grupo de ações vale uma atividade concluída, para um dia inteiro numa tarefa de vai e volta também contar. Os outros 40% vêm do tempo focado em relação à sua meta diária. A partir de 70 o dia conta como produtivo.</p>
   <label class="f" for="rAE">Quantas ações valem uma atividade concluída</label><input id="rAE" type="number" min="1" max="50" inputmode="numeric" style="max-width:200px">
   <label class="f" for="rGoal">Meta diária de foco (minutos)</label><input id="rGoal" type="number" min="15" max="720" step="15" inputmode="numeric" style="max-width:200px"></div>
 </section>
@@ -564,7 +564,7 @@ nav .nb{display:none}
     <label class="f" for="fSt">Status</label><select id="fSt"></select>
     <label class="f">Prioridade (matriz de Eisenhower)</label><div class="qp" id="fQ"></div>
     <label class="f">Registro de ações <span id="fLogN"></span></label>
-    <div class="cladd" id="fLogF"><input id="fLogI" placeholder="O que você fez? Ex.: troquei o capacitor C12" aria-label="Nova ação"><button type="button" class="btn" id="fLogB">+ Ação</button></div>
+    <div class="cladd" id="fLogF" hidden><input id="fLogI" placeholder="O que você fez? Ex.: troquei o capacitor C12" aria-label="Nova ação"><button type="button" class="btn" id="fLogB">+ Ação</button></div>
     <div id="fLog"></div>
     <label class="f">Checklist <span id="fClN"></span></label><div class="clbar" id="fClBar" hidden><div></div></div><ul class="cl" id="fCl"></ul>
     <div class="cladd"><input id="fClI" placeholder="Adicionar item" aria-label="Novo item da checklist"><button type="button" class="btn" id="fClB">Adicionar</button></div>
@@ -652,6 +652,15 @@ nav .nb{display:none}
     <button class="link" type="button" id="scAddT">+ Adicionar horário</button>
     <label class="tg2"><input type="checkbox" id="scAl"><span></span>Tocar o alarme e avisar em cada horário</label>
     <label class="tg2"><input type="checkbox" id="scOn"><span></span>Mostrar a varredura na tela Hoje</label>
+    <div class="acts"><button class="btn y" type="submit">Salvar</button><button class="btn ghost" type="button" data-close>Cancelar</button></div>
+  </form>
+</div>
+<div class="ov" id="lgSheet" role="dialog" aria-modal="true" aria-labelledby="lgH">
+  <form class="sheet" id="lgForm" autocomplete="off">
+    <h2 id="lgH">Anotar etapa</h2>
+    <p class="sub" id="lgSub"></p>
+    <label class="f" for="lgT">O que foi feito e o que está aguardando?</label>
+    <textarea id="lgT" rows="3" placeholder="Ex.: Mandei o e-mail para o cliente · aguardando resposta"></textarea>
     <div class="acts"><button class="btn y" type="submit">Salvar</button><button class="btn ghost" type="button" data-close>Cancelar</button></div>
   </form>
 </div>
@@ -1355,7 +1364,14 @@ function drawAcct(){
   if(sb&&!user)setSync('Entre para sincronizar');
 }
 const ptErr=m=>/Invalid login/i.test(m)?'E-mail ou senha incorretos.':/already registered/i.test(m)?'Esse e-mail já tem conta. Use Entrar.':/not confirmed/i.test(m)?'Confirme seu e-mail antes de entrar.':/Password/i.test(m)?'A senha precisa ter pelo menos 6 caracteres.':/Signups not allowed/i.test(m)?'Criação de contas desativada.':m;
-function put(col,obj){S[col][obj.id]=obj;write({col,id:obj.id,obj});saveCache();render()}
+function put(col,obj){
+  let step=null;
+  if(col==='tasks'&&S.tasks[obj.id]&&!obj._nolog){const prev=S.tasks[obj.id],a=prev.done?'done':(prev.st||'todo'),b=obj.done?'done':(obj.st||'todo');
+    if(a==='doing'&&(b==='wait'||b==='done')){step={id:uid(),t:'',at:Date.now(),d:today(),k:b};obj={...obj,log:[...(obj.log||[]),step]}}}
+  if(obj._nolog){obj={...obj};delete obj._nolog}
+  S[col][obj.id]=obj;write({col,id:obj.id,obj});saveCache();render();
+  if(step&&step.k==='wait'&&typeof toast==='function'){const n=(obj.log||[]).filter(x=>x.d===step.d).length;toast(`Etapa registrada · ${n} ${n===1?'ação':'ações'} hoje em "${obj.title}"`,()=>openStepNote(obj.id,step.id),'Anotar')}
+}
 function del(col,id){delete S[col][id];write({col,id,del:true});saveCache();render()}
 
 if(SB_URL&&SB_KEY&&window.supabase){
@@ -2466,7 +2482,7 @@ function drawFocusList(md,all){
     const cl=t.cl||[];if(cl.length)meta.push(cl.filter(x=>x.d).length+'/'+cl.length);
     const la=(t.log||[]).filter(x=>x.d===today()).length;if(la)meta.push('⚡ '+la+' hoje');
     const B=(a,l,c='')=>`<button type="button" class="fab ${c}" data-fst="${a}">${l}</button>`;
-    const acts=st==='todo'?B('start','▶ Começar','pri'):st==='doing'?B('back','‹','ic')+B('act1','+1 ação','ic2')+B('hold','Em espera')+B('done','✓ Concluir','ok'):st==='wait'?B('back','‹','ic')+B('resume','▶ Retomar','pri')+B('done','✓ Concluir','ok'):B('reopen','Reabrir');
+    const acts=st==='todo'?B('start','▶ Começar','pri'):st==='doing'?B('back','‹','ic')+B('hold','Em espera')+B('done','✓ Concluir','ok'):st==='wait'?B('back','‹','ic')+B('resume','▶ Retomar','pri')+B('done','✓ Concluir','ok'):B('reopen','Reabrir');
     return `<div class="far fs-${st}${cur?' cur':''}${fresh.has(t.id)?' enter':''}" data-id="${esc(t.id)}"><button type="button" class="fat" data-fst="pick" title="Focar nesta"><b>${cur?'<i class="fcur">Focando</i>':''}${esc(t.title)}</b><small>${meta.join(' · ')}</small></button><div class="fabs">${acts}</div></div>`};
   const sec=(k,n,c,arr,emp)=>`<div class="fsec"><h3><i style="background:${c}"></i>${n}<span>${arr.length}</span></h3>${arr.length?arr.map(row).join(''):`<p class="fem">${emp}</p>`}</div>`;
   box.innerHTML=`<div class="fah"><b>${nm}</b><button type="button" class="link" data-fst="add">+ Nova</button></div>
@@ -2484,11 +2500,10 @@ $('#fAct').addEventListener('click',e=>{
   const setSt=k=>{const nt=setKey(t,'st',k);put('tasks',nt);return nt};
   if(a==='pick'){T.task=id;T.what=t.title;$('#tWhat').value=T.what;saveT();if(stOf(t)==='todo')setSt('doing');else render();tick();return}
   if(a==='start'||a==='resume'){setSt('doing');T.task=id;T.what=t.title;$('#tWhat').value=T.what;saveT();toast((a==='start'?'Começou: ':'Retomou: ')+t.title+(T.endAt?'':' · toque em Começar no timer'));tick();return}
-  if(a==='hold'){setSt('wait');toast('"'+t.title+'" em espera');if(T.task===id)focusNext(id);tick();return}
+  if(a==='hold'){setSt('wait');if(T.task===id)focusNext(id);tick();return}
   if(a==='done'){const old={...t};setSt('done');toast('"'+t.title+'" concluída',()=>put('tasks',old));if(T.task===id)focusNext(id);tick();return}
   if(a==='back'){const st=stOf(t);setSt(st==='doing'?'todo':'doing');return}
   if(a==='reopen'){setSt('doing');return}
-  if(a==='act1'){logAction(id,'');return}
 });
 $('#fAct').addEventListener('submit',e=>{
   if(e.target.id!=='faF')return;e.preventDefault();const v=$('#faI').value.trim();if(!v)return;
@@ -2499,6 +2514,10 @@ $('#fAct').addEventListener('submit',e=>{
 $('#fAct').addEventListener('keydown',e=>{if(e.target.id==='faI'&&e.key==='Escape'){faAdd=false;render()}});
 
 /* ---------- registro de ações ---------- */
+const stepTxt=x=>x.t||(x.k==='wait'?'Etapa feita · foi para Em espera':x.k==='done'?'Etapa final · Concluído':'Ação');
+let lgRef=null;
+function openStepNote(tid,lid){const t=S.tasks[tid];if(!t)return;const x=(t.log||[]).find(y=>y.id===lid);if(!x)return;lgRef={tid,lid};$('#lgSub').textContent=t.title+' · '+new Date(x.at).toLocaleString('pt-BR',{weekday:'short',hour:'2-digit',minute:'2-digit'});$('#lgT').value=x.t||'';$('#lgSheet').classList.add('on');setTimeout(()=>$('#lgT').focus(),60)}
+$('#lgForm').addEventListener('submit',e=>{e.preventDefault();if(!lgRef)return;const t=S.tasks[lgRef.tid];if(!t)return;const v=$('#lgT').value.trim();put('tasks',{...t,_nolog:1,log:(t.log||[]).map(x=>x.id===lgRef.lid?{...x,t:v}:x)});closeOv($('#lgSheet'));if($('#tSheet').classList.contains('on'))drawLog();$('#tTask').dataset.k=''});
 function logAction(id,text){
   const t=S.tasks[id];if(!t)return;
   const e={id:uid(),t:(text||'').trim()||'Ação',at:Date.now(),d:today()};
@@ -2506,21 +2525,22 @@ function logAction(id,text){
   const n=(S.tasks[id].log||[]).filter(x=>x.d===e.d).length;
   toast('Ação registrada · '+n+(n===1?' hoje':' hoje nesta atividade'),()=>{const u=S.tasks[id];if(u)put('tasks',{...u,log:(u.log||[]).filter(x=>x.id!==e.id)})});
 }
+$('#tTask').addEventListener('click',e=>{const b=e.target.closest('[data-lgn]');if(b&&T.task)openStepNote(T.task,b.dataset.lgn)});
 $('#tTask').addEventListener('submit',e=>{if(e.target.id!=='lgF')return;e.preventDefault();if(!T.task)return;const v=$('#lgI').value;logAction(T.task,v);$('#lgI').value='';$('#tTask').dataset.k='';render();setTimeout(()=>{const i=$('#lgI');i&&i.focus()},0)});
 /* no editor */
 function drawLog(){
   const t=editing&&S.tasks[editing.id],box=$('#fLog');
   if(!t){box.innerHTML='<p class="fem">Salve a atividade para registrar ações nela.</p>';$('#fLogN').textContent='';$('#fLogF').hidden=true;return}
-  $('#fLogF').hidden=false;
+
   const lg=(t.log||[]).slice().sort((a,b)=>b.at-a.at);$('#fLogN').textContent=lg.length?`(${lg.length})`:'';
   let last='',out='';
   for(const x of lg){if(x.d!==last){last=x.d;const n=lg.filter(y=>y.d===x.d).length;out+=`<li class="lgd">${esc(pd(x.d).toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short'}))} · ${n} ${n===1?'ação':'ações'}</li>`}
-    out+=`<li><time>${new Date(x.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</time><span>${esc(x.t)}</span><button type="button" data-lx="${esc(x.id)}" aria-label="Remover">×</button></li>`}
-  box.innerHTML=lg.length?`<ol class="lgl">${out}</ol>`:'<p class="fem">Nenhuma ação registrada ainda.</p>';
+    out+=`<li><time>${new Date(x.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</time><span>${esc(stepTxt(x))}</span><button type="button" data-lgn="${esc(x.id)}" aria-label="Anotar">✎</button><button type="button" data-lx="${esc(x.id)}" aria-label="Remover">×</button></li>`}
+  box.innerHTML=lg.length?`<ol class="lgl">${out}</ol>`:'<p class="fem">Nenhuma ação ainda. Cada ida de Em andamento para Em espera ou Concluído conta +1.</p>';
 }
 $('#fLogF').addEventListener('click',e=>{if(e.target.id!=='fLogB')return;const v=$('#fLogI').value;if(!editing)return;logAction(editing.id,v);$('#fLogI').value='';drawLog();$('#fLogI').focus()});
 $('#fLogI').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#fLogB').click()}});
-$('#fLog').addEventListener('click',e=>{const b=e.target.closest('[data-lx]');if(!b||!editing)return;const t=S.tasks[editing.id];put('tasks',{...t,log:(t.log||[]).filter(x=>x.id!==b.dataset.lx)});drawLog()});
+$('#fLog').addEventListener('click',e=>{const n=e.target.closest('[data-lgn]');if(n&&editing){openStepNote(editing.id,n.dataset.lgn);return}const b=e.target.closest('[data-lx]');if(!b||!editing)return;const t=S.tasks[editing.id];put('tasks',{...t,log:(t.log||[]).filter(x=>x.id!==b.dataset.lx)});drawLog()});
 
 /* ---------- pomodoro nas atividades ---------- */
 const PLAY='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor" stroke="none"/></svg>';
@@ -2543,8 +2563,7 @@ function drawFocusTask(t){
   box.hidden=false;
   box.innerHTML=`<div class="ftkh"><b>${esc(t.title)}</b><small>${sp?'⏱ '+fmtMin(sp)+' focados nesta atividade':'Ainda sem foco nesta atividade'}${est?` · estimativa ${fmtMin(est)} (~${pomo} ${pomo===1?'pomodoro':'pomodoros'})`:''}</small>${est?`<div class="clbar"><div style="width:${Math.min(100,sp/est*100)}%"></div></div>`:''}</div>${cl.length?`<ul class="ftcl">${cl.map((x,i)=>`<li class="${x.d?'d':''}"><label><input type="checkbox" data-fci="${i}" ${x.d?'checked':''}><span>${esc(x.t)}</span></label></li>`).join('')}</ul>`:''}
   <div class="lgb"><div class="lgh"><b>Ações</b><span class="lgc">${lt.length} hoje · ${lg.length} no total</span></div>
-  <form class="lgf" id="lgF" autocomplete="off"><input id="lgI" placeholder="O que você fez? Ex.: medi a tensão da fonte" aria-label="Registrar ação"><button class="btn y sm" type="submit">+ Ação</button></form>
-  ${lt.length?`<ol class="lgl">${lt.slice().reverse().slice(0,8).map(x=>`<li><time>${new Date(x.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</time><span>${esc(x.t)}</span></li>`).join('')}</ol>`:'<p class="fem">Registre cada passo: um teste, uma ligação, uma peça trocada. Cada ação conta no seu relatório.</p>'}</div>`;
+  ${lt.length?`<ol class="lgl">${lt.slice().reverse().slice(0,8).map(x=>`<li><time>${new Date(x.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</time><span>${esc(stepTxt(x))}</span><button type="button" class="lge" data-lgn="${esc(x.id)}" aria-label="Anotar">✎</button></li>`).join('')}</ol>`:'<p class="fem">Cada vez que a atividade sai de Em andamento para Em espera (ou Concluído) conta +1 ação automaticamente.</p>'}</div>`;
   if(keep!=null){const i=$('#lgI');i.value=keep;i.focus()}
 }
 $('#tTask').addEventListener('change',e=>{const i=e.target.dataset.fci;const t=S.tasks[T.task];if(i==null||!t)return;const cl=(t.cl||[]).map(x=>({...x}));cl[+i].d=e.target.checked;put('tasks',{...t,cl});if(cl.every(x=>x.d))toast('Checklist completa! Quer concluir a atividade?',()=>{$('#tDone').click()},'Concluir')});

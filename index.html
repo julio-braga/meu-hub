@@ -227,6 +227,7 @@ ul.tasks{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
     <div class="hl"><b id="stQ1">0</b><span>para fazer agora</span></div>
     <div><b id="stDone">0</b><span>concluídas hoje</span></div>
     <div><b id="stFocus">0 min</b><span>focado hoje</span></div>
+    <div><b id="stAct">0</b><span>ações hoje</span></div>
   </div>
   <p class="sub mx-help">Tudo o que está aberto em Atividades, organizado pela matriz de Eisenhower. Prazo em até 2 dias conta como urgente.</p>
   <div class="mx" id="mx"></div>
@@ -482,7 +483,8 @@ body.dragging{cursor:grabbing;user-select:none}
   <div class="block"><h2>Produtividade por dia <small>nota de 0 a 100</small></h2><div class="rchart" id="rChart"></div></div>
   <div class="block"><h2>Onde foi sua energia <small>atividades concluídas no período</small></h2><div id="rQ"></div><p class="sub" id="rIns"></p></div>
   <div class="block"><h2>Dia a dia</h2><div id="rDays"></div></div>
-  <div class="block"><h2>Como a nota é calculada</h2><p class="sub">60% vem do plano do dia (quanto do que você planejou foi concluído) e 40% do tempo focado em relação à sua meta diária. A partir de 70 o dia conta como produtivo.</p>
+  <div class="block"><h2>Como a nota é calculada</h2><p class="sub">60% vem da execução: atividades do plano concluídas, somadas às ações registradas (cada grupo de ações vale uma atividade, para um dia inteiro numa tarefa grande também contar). Os outros 40% vêm do tempo focado em relação à sua meta diária. A partir de 70 o dia conta como produtivo.</p>
+  <label class="f" for="rAE">Quantas ações valem uma atividade concluída</label><input id="rAE" type="number" min="1" max="50" inputmode="numeric" style="max-width:200px">
   <label class="f" for="rGoal">Meta diária de foco (minutos)</label><input id="rGoal" type="number" min="15" max="720" step="15" inputmode="numeric" style="max-width:200px"></div>
 </section>
 
@@ -561,6 +563,9 @@ nav .nb{display:none}
     <div class="tgnew" id="fTgNew" hidden><input id="fTgN" placeholder="Nome da etiqueta, ex.: alerta" aria-label="Nova etiqueta"><div class="sw" id="fTgC"></div><button type="button" class="btn y" id="fTgOk">Criar</button></div>
     <label class="f" for="fSt">Status</label><select id="fSt"></select>
     <label class="f">Prioridade (matriz de Eisenhower)</label><div class="qp" id="fQ"></div>
+    <label class="f">Registro de ações <span id="fLogN"></span></label>
+    <div class="cladd" id="fLogF"><input id="fLogI" placeholder="O que você fez? Ex.: troquei o capacitor C12" aria-label="Nova ação"><button type="button" class="btn" id="fLogB">+ Ação</button></div>
+    <div id="fLog"></div>
     <label class="f">Checklist <span id="fClN"></span></label><div class="clbar" id="fClBar" hidden><div></div></div><ul class="cl" id="fCl"></ul>
     <div class="cladd"><input id="fClI" placeholder="Adicionar item" aria-label="Novo item da checklist"><button type="button" class="btn" id="fClB">Adicionar</button></div>
     <label class="f" for="fN">Detalhes</label><textarea id="fN" rows="3"></textarea>
@@ -1212,6 +1217,24 @@ input[type=range]{width:100%;min-height:32px;padding:0;border:0;background:none;
 .fab.ic{width:34px;padding:0;font-size:18px;color:var(--mute)}
 @media(min-width:1024px){#foco .fgrid{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}}
 </style>
+<style>
+/* registro de ações */
+.lgb{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.lgh{display:flex;justify-content:space-between;align-items:baseline}.lgh b{color:var(--head)}
+.lgc{font-size:12px;color:var(--mute)}
+.lgf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin:6px 0}
+.lgf input{min-height:40px;border-radius:12px}
+.lgl{list-style:none;margin:6px 0 0;padding:0;max-height:240px;overflow:auto}
+.lgl li{display:flex;gap:10px;align-items:baseline;padding:5px 0;border-bottom:1px dashed var(--line);font-size:14px;animation:rowIn .25s var(--ease) both}
+.lgl time{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;flex:none;width:40px}
+.lgl span{flex:1;min-width:0}
+.lgl button{background:none;border:0;color:var(--mute);font-size:18px;width:30px;height:30px;border-radius:8px}
+.lgl .lgd{font-size:12px;font-weight:700;color:var(--head);border:0;padding-top:10px}
+.fab.ic2{color:var(--head)}
+.rkey{color:var(--ink)!important;font-size:14px}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:520px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 <nav aria-label="Seções"><div class="wrap"><div class="brand nb"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect class="bl" x="2" y="9" width="21" height="21" rx="6"/><rect class="cy" x="15" y="2" width="15" height="15" rx="4.5"/></svg><span>Meu <b>hub</b></span></div>
   <a href="#hoje" data-v="hoje"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Hoje</a>
   <a href="#atividades" data-v="atividades"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7 5M3.5 12l1.5 1.5L7 11M3.5 18l1.5 1.5L7 17"/></svg>Atividades</a>
@@ -1408,6 +1431,7 @@ function taskRow(t,o={}){
   const meta=[esc(AN[t.area]||'Pessoal'),dueLabel(t)];
   const cl=t.cl||[];if(cl.length)meta.push(cl.filter(x=>x.d).length+'/'+cl.length+' itens');
   const sp=spentOn(t.id);if(sp)meta.push('⏱ '+fmtMin(sp));
+  if((t.log||[]).length)meta.push('⚡ '+t.log.length+((t.log.length)===1?' ação':' ações'));
   if(t.st==='doing'&&!t.done)meta.push('em andamento');if(t.st==='wait'&&!t.done)meta.push('em espera');
   if((t.tags||[]).length)meta.push(t.tags.map(x=>'#'+esc(x)).join(' '));
   const q=effQ(t),auto=q!==baseQ(t);
@@ -1442,6 +1466,7 @@ function renderInner(){
   const open=all.filter(t=>!t.done);
   const doneT=all.filter(t=>t.done&&t.doneAt===td);
   $('#stDone').textContent=doneT.length;
+  $('#stAct').textContent=Object.values(S.tasks).reduce((a,t)=>a+(t.log||[]).filter(x=>x.d===td).length,0);
   const ss=subs();
   const st=ss.filter(s=>(s.days||[]).includes(wd));
   const by={1:[],2:[],3:[],4:[]};
@@ -1582,7 +1607,7 @@ function openTask(t){
   editing=t.id?t:null;
   $('#tsH').textContent=t.id?'Editar atividade':'Nova atividade';
   $('#fT').value=t.title||'';$('#fA').value=t.area||'fac';$('#fA').dispatchEvent(new Event('change'));$('#fD').value=t.date||'';$('#fTm').value=t.time||'';qPicker('#fQ',baseQ(t));$('#fN').value=t.note||'';
-  $('#fSt').value=stOf(t);edTags=[...(t.tags||[])];$('#fTgNew').hidden=true;drawTgP();edCl=(t.cl||[]).map(x=>({...x}));drawCl();$('#fClI').value='';
+  $('#fSt').value=stOf(t);edTags=[...(t.tags||[])];setTimeout(drawLog,0);$('#fTgNew').hidden=true;drawTgP();edCl=(t.cl||[]).map(x=>({...x}));drawCl();$('#fClI').value='';
   $('#fDel').style.display=t.id?'':'none';$('#fFocus').style.display=t.id?'':'none';
   $('#tSheet').classList.add('on');setTimeout(()=>$('#fT').focus(),50);
 }
@@ -1914,6 +1939,7 @@ function kcard(t){
   const mt=[t.date||!t.done?dueLabel(t):''];
   if(cl.length)mt.push(`<span class="${dn===cl.length?'ok':''}">${dn}/${cl.length} itens</span>`);
   const sp=spentOn(t.id);if(sp)mt.push('⏱ '+fmtMin(sp));
+  if((t.log||[]).length)mt.push('⚡ '+t.log.length);
   if(gEff()!=='area')mt.push(esc(AN[t.area]||'Pessoal'));
   if(t.note)mt.push('com notas');
   const tc=cardColor(t);
@@ -2288,15 +2314,19 @@ $('#tgX').addEventListener('click',()=>closeOv($('#tgSheet')));
 
 /* ---------- plano do dia, execução e relatório ---------- */
 const getGoal=()=>+((S.prefs||{}).pomo||{}).focusGoal||120;
+const getAE=()=>Math.max(1,+((S.prefs||{}).pomo||{}).actEq||5);
 function dayStats(k){
   const plan=S.plans[k],ids=plan?(plan.planned||[]).filter(i=>S.tasks[i]):[];
   const doneDay=Object.values(S.tasks).filter(t=>t.done&&t.doneAt===k);
   const donePl=ids.filter(i=>{const t=S.tasks[i];return t.done&&t.doneAt&&t.doneAt<=k});
   const focus=Object.values(S.sessions).filter(s=>s.date===k).reduce((a,s)=>a+(+s.min||0),0);
-  const has=!!plan||doneDay.length||focus>0;
-  const comp=ids.length?donePl.length/ids.length:Math.min(1,doneDay.length/3);
+  let acts=0,top=null,topN=0;
+  for(const t of Object.values(S.tasks)){const n=(t.log||[]).filter(x=>x.d===k).length;if(n){acts+=n;if(n>topN){topN=n;top=t}}}
+  const AE=getAE(),units=acts/AE;
+  const has=!!plan||doneDay.length||focus>0||acts>0;
+  const comp=ids.length?Math.min(1,(donePl.length+units)/ids.length):Math.min(1,(doneDay.length+units)/3);
   const score=has?Math.round(60*comp+40*Math.min(1,focus/getGoal())):null;
-  return {k,plan,ids,donePl,doneDay,focus,score,comp};
+  return {k,plan,ids,donePl,doneDay,focus,score,comp,acts,top,topN};
 }
 const lvl=s=>s==null?['sem registro','none']:s>=70?['Produtivo','ok']:s>=40?['Razoável','mid']:['Pouco produtivo','low'];
 function drawNow(all,td){
@@ -2397,24 +2427,26 @@ $('#rvForm').addEventListener('submit',e=>{e.preventDefault();const p=S.plans[rv
 /* relatório */
 let rPer=7;
 $('#rPer').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;rPer=+b.dataset.p;$('#rPer').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));drawReport()});
+$('#rAE').addEventListener('change',e=>{const v=Math.max(1,+e.target.value||5);put('prefs',{...getP(),id:'pomo',actEq:v})});
 $('#rGoal').addEventListener('change',e=>{const v=Math.max(15,+e.target.value||120);const p=getP();put('prefs',{...p,id:'pomo',focusGoal:v})});
 function drawReport(){
   if(!$('#rDays'))return;
   const td=today(),days=[...Array(rPer)].map((_,i)=>dayStats(ds(addD(new Date(),-(rPer-1-i)))));
   if(document.activeElement!==$('#rGoal'))$('#rGoal').value=getGoal();
+  if(document.activeElement!==$('#rAE'))$('#rAE').value=getAE();
   const t=days[days.length-1];let [ln,lc]=lvl(t.score);if(t.score!=null&&t.score<70&&new Date().getHours()<20)ln='Em andamento';
-  $('#rToday').innerHTML=`<div class="rsc rs-${lc}"><b>${t.score??'–'}</b><span>${ln}</span></div><div class="rtx"><h2>Hoje</h2><p>${t.plan?`${t.donePl.length} de ${t.ids.length} atividades do plano concluídas`:'Você ainda não planejou o dia'} · ${fmtMin(t.focus)} de ${fmtMin(getGoal())} de foco · ${t.doneDay.length} concluídas no total</p><div class="hbtns">${t.plan?'':'<button class="btn y" type="button" data-act="plan">Planejar o dia</button>'}<button class="btn ghost" type="button" data-act="review">${t.plan&&t.plan.review?'Editar revisão':'Revisar o dia'}</button></div></div>`;
+  $('#rToday').innerHTML=`<div class="rsc rs-${lc}"><b>${t.score??'–'}</b><span>${ln}</span></div><div class="rtx"><h2>Hoje</h2><p>${t.plan?`${t.donePl.length} de ${t.ids.length} atividades do plano concluídas`:'Você ainda não planejou o dia'} · ${fmtMin(t.focus)} de ${fmtMin(getGoal())} de foco · ${t.doneDay.length} concluídas · ${t.acts} ${t.acts===1?'ação':'ações'}</p>${t.top?`<p class="rkey">Atividade-chave do dia: <b>${esc(t.top.title)}</b> · ${t.topN} ${t.topN===1?'ação':'ações'}</p>`:''}<div class="hbtns">${t.plan?'':'<button class="btn y" type="button" data-act="plan">Planejar o dia</button>'}<button class="btn ghost" type="button" data-act="review">${t.plan&&t.plan.review?'Editar revisão':'Revisar o dia'}</button></div></div>`;
   const rec=days.filter(d=>d.score!=null),avg=rec.length?Math.round(rec.reduce((a,d)=>a+d.score,0)/rec.length):0;
   const prod=rec.filter(d=>d.score>=70).length,fmin=days.reduce((a,d)=>a+d.focus,0),dn=days.reduce((a,d)=>a+d.doneDay.length,0);
   let streak=0;for(let i=days.length-1;i>=0;i--){const d=days[i];if(i===days.length-1&&d.score==null)continue;if(d.score!=null&&d.score>=70)streak++;else break}
-  $('#rStats').innerHTML=`<div class="hl"><b>${avg}</b><span>nota média</span></div><div><b>${prod}/${rPer}</b><span>dias produtivos</span></div><div><b>${fmtMin(fmin)}</b><span>de foco</span></div><div><b>${dn}</b><span>atividades concluídas</span></div>`+(streak>1?`<div><b>${streak}</b><span>dias produtivos seguidos</span></div>`:'');
+  $('#rStats').innerHTML=`<div class="hl"><b>${avg}</b><span>nota média</span></div><div><b>${prod}/${rPer}</b><span>dias produtivos</span></div><div><b>${fmtMin(fmin)}</b><span>de foco</span></div><div><b>${dn}</b><span>atividades concluídas</span></div><div><b>${days.reduce((a,d)=>a+d.acts,0)}</b><span>ações registradas</span></div>`+(streak>1?`<div><b>${streak}</b><span>dias produtivos seguidos</span></div>`:'');
   $('#rChart').innerHTML=days.map(d=>{const[,c]=lvl(d.score);const dt=pd(d.k);return `<div class="rc" title="${esc(dt.toLocaleDateString('pt-BR'))}: ${d.score??'sem registro'}"><div class="rcb"><i class="rs-${c}" style="height:${d.score??0}%"></i></div><small>${rPer>7?dt.getDate():DN[dt.getDay()]}</small></div>`}).join('');
   const qc={1:0,2:0,3:0,4:0};for(const d of days)for(const x of d.doneDay)qc[baseQ(x)]++;
   const qt=qc[1]+qc[2]+qc[3]+qc[4];
   $('#rQ').innerHTML=qt?[1,2,3,4].map(q=>`<div class="bar"><div class="row"><b>${QS[q].n}</b><span>${qc[q]} · ${Math.round(qc[q]/qt*100)}%</span></div><div class="trk"><div style="width:${qc[q]/qt*100}%;background:${QC[q]}"></div></div></div>`).join(''):'<div class="empty">Conclua atividades para ver a distribuição.</div>';
   $('#rIns').textContent=!qt?'':qc[2]/qt>=.35?'Ótimo sinal: boa parte do seu tempo foi para o que é importante sem ser urgente. É isso que faz você avançar.':qc[1]/qt>=.5?'Muito tempo apagando incêndio. Planejar cedo e reservar blocos para "Agendar" ajuda a reduzir urgências.':qc[4]/qt>=.3?'Bastante coisa de "Deixar para depois" foi feita. Vale conferir se não roubou tempo do que importa.':'';
   $('#rDays').innerHTML=days.slice().reverse().filter(d=>d.score!=null||d.k===td).map(d=>{const[ln2,c2]=lvl(d.score),rv=d.plan&&d.plan.review;const dt=pd(d.k);
-    return `<div class="rdr"><div class="rdd"><b>${esc(dt.toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short'}))}</b><span class="pill rp-${c2}">${d.score??'–'} · ${ln2}</span></div><div class="rdi"><span>${d.ids.length?d.donePl.length+'/'+d.ids.length+' do plano':'sem plano'}</span><span>${fmtMin(d.focus)} foco</span><span>${d.doneDay.length} concluídas</span>${rv&&rv.rate?`<span>sentiu: ${['','péssimo','fraco','ok','bom','ótimo'][rv.rate]}</span>`:''}</div>${rv&&rv.note?`<p>${esc(rv.note)}</p>`:''}<button class="link" type="button" data-act="review" data-day="${d.k}">${rv?'Editar revisão':'Revisar'}</button></div>`}).join('')||'<div class="empty">Sem registros ainda. Planeje o dia, conclua atividades e use o foco para começar a ver seu histórico.</div>';
+    return `<div class="rdr"><div class="rdd"><b>${esc(dt.toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short'}))}</b><span class="pill rp-${c2}">${d.score??'–'} · ${ln2}</span></div><div class="rdi"><span>${d.ids.length?d.donePl.length+'/'+d.ids.length+' do plano':'sem plano'}</span><span>${fmtMin(d.focus)} foco</span><span>${d.doneDay.length} concluídas</span>${d.acts?`<span>${d.acts} ações${d.top?' · principal: '+esc(d.top.title):''}</span>`:''}${rv&&rv.rate?`<span>sentiu: ${['','péssimo','fraco','ok','bom','ótimo'][rv.rate]}</span>`:''}</div>${rv&&rv.note?`<p>${esc(rv.note)}</p>`:''}<button class="link" type="button" data-act="review" data-day="${d.k}">${rv?'Editar revisão':'Revisar'}</button></div>`}).join('')||'<div class="empty">Sem registros ainda. Planeje o dia, conclua atividades e use o foco para começar a ver seu histórico.</div>';
 }
 
 /* ---------- painel de atividades no Foco ---------- */
@@ -2432,8 +2464,9 @@ function drawFocusList(md,all){
   const row=t=>{const st=stOf(t),cur=T.task===t.id,sp=spentOn(t.id),q=effQ(t);
     const meta=[`<span class="qd" style="background:${QC[q]}"></span>${esc(QS[q].n)}`];if(t.date)meta.push(dueLabel(t));if(sp)meta.push('⏱ '+fmtMin(sp));
     const cl=t.cl||[];if(cl.length)meta.push(cl.filter(x=>x.d).length+'/'+cl.length);
+    const la=(t.log||[]).filter(x=>x.d===today()).length;if(la)meta.push('⚡ '+la+' hoje');
     const B=(a,l,c='')=>`<button type="button" class="fab ${c}" data-fst="${a}">${l}</button>`;
-    const acts=st==='todo'?B('start','▶ Começar','pri'):st==='doing'?B('back','‹','ic')+B('hold','Em espera')+B('done','✓ Concluir','ok'):st==='wait'?B('back','‹','ic')+B('resume','▶ Retomar','pri')+B('done','✓ Concluir','ok'):B('reopen','Reabrir');
+    const acts=st==='todo'?B('start','▶ Começar','pri'):st==='doing'?B('back','‹','ic')+B('act1','+1 ação','ic2')+B('hold','Em espera')+B('done','✓ Concluir','ok'):st==='wait'?B('back','‹','ic')+B('resume','▶ Retomar','pri')+B('done','✓ Concluir','ok'):B('reopen','Reabrir');
     return `<div class="far fs-${st}${cur?' cur':''}${fresh.has(t.id)?' enter':''}" data-id="${esc(t.id)}"><button type="button" class="fat" data-fst="pick" title="Focar nesta"><b>${cur?'<i class="fcur">Focando</i>':''}${esc(t.title)}</b><small>${meta.join(' · ')}</small></button><div class="fabs">${acts}</div></div>`};
   const sec=(k,n,c,arr,emp)=>`<div class="fsec"><h3><i style="background:${c}"></i>${n}<span>${arr.length}</span></h3>${arr.length?arr.map(row).join(''):`<p class="fem">${emp}</p>`}</div>`;
   box.innerHTML=`<div class="fah"><b>${nm}</b><button type="button" class="link" data-fst="add">+ Nova</button></div>
@@ -2455,6 +2488,7 @@ $('#fAct').addEventListener('click',e=>{
   if(a==='done'){const old={...t};setSt('done');toast('"'+t.title+'" concluída',()=>put('tasks',old));if(T.task===id)focusNext(id);tick();return}
   if(a==='back'){const st=stOf(t);setSt(st==='doing'?'todo':'doing');return}
   if(a==='reopen'){setSt('doing');return}
+  if(a==='act1'){logAction(id,'');return}
 });
 $('#fAct').addEventListener('submit',e=>{
   if(e.target.id!=='faF')return;e.preventDefault();const v=$('#faI').value.trim();if(!v)return;
@@ -2463,6 +2497,30 @@ $('#fAct').addEventListener('submit',e=>{
   $('#faI').value='';
 });
 $('#fAct').addEventListener('keydown',e=>{if(e.target.id==='faI'&&e.key==='Escape'){faAdd=false;render()}});
+
+/* ---------- registro de ações ---------- */
+function logAction(id,text){
+  const t=S.tasks[id];if(!t)return;
+  const e={id:uid(),t:(text||'').trim()||'Ação',at:Date.now(),d:today()};
+  put('tasks',{...t,log:[...(t.log||[]),e],st:t.done?t.st:'doing'});
+  const n=(S.tasks[id].log||[]).filter(x=>x.d===e.d).length;
+  toast('Ação registrada · '+n+(n===1?' hoje':' hoje nesta atividade'),()=>{const u=S.tasks[id];if(u)put('tasks',{...u,log:(u.log||[]).filter(x=>x.id!==e.id)})});
+}
+$('#tTask').addEventListener('submit',e=>{if(e.target.id!=='lgF')return;e.preventDefault();if(!T.task)return;const v=$('#lgI').value;logAction(T.task,v);$('#lgI').value='';$('#tTask').dataset.k='';render();setTimeout(()=>{const i=$('#lgI');i&&i.focus()},0)});
+/* no editor */
+function drawLog(){
+  const t=editing&&S.tasks[editing.id],box=$('#fLog');
+  if(!t){box.innerHTML='<p class="fem">Salve a atividade para registrar ações nela.</p>';$('#fLogN').textContent='';$('#fLogF').hidden=true;return}
+  $('#fLogF').hidden=false;
+  const lg=(t.log||[]).slice().sort((a,b)=>b.at-a.at);$('#fLogN').textContent=lg.length?`(${lg.length})`:'';
+  let last='',out='';
+  for(const x of lg){if(x.d!==last){last=x.d;const n=lg.filter(y=>y.d===x.d).length;out+=`<li class="lgd">${esc(pd(x.d).toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short'}))} · ${n} ${n===1?'ação':'ações'}</li>`}
+    out+=`<li><time>${new Date(x.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</time><span>${esc(x.t)}</span><button type="button" data-lx="${esc(x.id)}" aria-label="Remover">×</button></li>`}
+  box.innerHTML=lg.length?`<ol class="lgl">${out}</ol>`:'<p class="fem">Nenhuma ação registrada ainda.</p>';
+}
+$('#fLogF').addEventListener('click',e=>{if(e.target.id!=='fLogB')return;const v=$('#fLogI').value;if(!editing)return;logAction(editing.id,v);$('#fLogI').value='';drawLog();$('#fLogI').focus()});
+$('#fLogI').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#fLogB').click()}});
+$('#fLog').addEventListener('click',e=>{const b=e.target.closest('[data-lx]');if(!b||!editing)return;const t=S.tasks[editing.id];put('tasks',{...t,log:(t.log||[]).filter(x=>x.id!==b.dataset.lx)});drawLog()});
 
 /* ---------- pomodoro nas atividades ---------- */
 const PLAY='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor" stroke="none"/></svg>';
@@ -2479,9 +2537,15 @@ function focusTask(id,start){
 function drawFocusTask(t){
   const box=$('#tTask');if(!t){box.hidden=true;box.innerHTML='';return}
   const sp=spentOn(t.id),cl=t.cl||[],est=t.est||0,pomo=Math.max(1,Math.round((est||25)/T.len));
-  const k=t.id+'|'+sp+'|'+cl.map(x=>x.d?1:0).join('')+'|'+est+'|'+T.len;if(box.dataset.k===k&&!box.hidden)return;box.dataset.k=k;
+  const lg=t.log||[],td=today(),lt=lg.filter(x=>x.d===td);
+  const k=t.id+'|'+sp+'|'+cl.map(x=>x.d?1:0).join('')+'|'+est+'|'+T.len+'|'+lg.length;if(box.dataset.k===k&&!box.hidden)return;box.dataset.k=k;
+  const keep=document.activeElement&&document.activeElement.id==='lgI'?document.activeElement.value:null;
   box.hidden=false;
-  box.innerHTML=`<div class="ftkh"><b>${esc(t.title)}</b><small>${sp?'⏱ '+fmtMin(sp)+' focados nesta atividade':'Ainda sem foco nesta atividade'}${est?` · estimativa ${fmtMin(est)} (~${pomo} ${pomo===1?'pomodoro':'pomodoros'})`:''}</small>${est?`<div class="clbar"><div style="width:${Math.min(100,sp/est*100)}%"></div></div>`:''}</div>${cl.length?`<ul class="ftcl">${cl.map((x,i)=>`<li class="${x.d?'d':''}"><label><input type="checkbox" data-fci="${i}" ${x.d?'checked':''}><span>${esc(x.t)}</span></label></li>`).join('')}</ul>`:''}`;
+  box.innerHTML=`<div class="ftkh"><b>${esc(t.title)}</b><small>${sp?'⏱ '+fmtMin(sp)+' focados nesta atividade':'Ainda sem foco nesta atividade'}${est?` · estimativa ${fmtMin(est)} (~${pomo} ${pomo===1?'pomodoro':'pomodoros'})`:''}</small>${est?`<div class="clbar"><div style="width:${Math.min(100,sp/est*100)}%"></div></div>`:''}</div>${cl.length?`<ul class="ftcl">${cl.map((x,i)=>`<li class="${x.d?'d':''}"><label><input type="checkbox" data-fci="${i}" ${x.d?'checked':''}><span>${esc(x.t)}</span></label></li>`).join('')}</ul>`:''}
+  <div class="lgb"><div class="lgh"><b>Ações</b><span class="lgc">${lt.length} hoje · ${lg.length} no total</span></div>
+  <form class="lgf" id="lgF" autocomplete="off"><input id="lgI" placeholder="O que você fez? Ex.: medi a tensão da fonte" aria-label="Registrar ação"><button class="btn y sm" type="submit">+ Ação</button></form>
+  ${lt.length?`<ol class="lgl">${lt.slice().reverse().slice(0,8).map(x=>`<li><time>${new Date(x.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</time><span>${esc(x.t)}</span></li>`).join('')}</ol>`:'<p class="fem">Registre cada passo: um teste, uma ligação, uma peça trocada. Cada ação conta no seu relatório.</p>'}</div>`;
+  if(keep!=null){const i=$('#lgI');i.value=keep;i.focus()}
 }
 $('#tTask').addEventListener('change',e=>{const i=e.target.dataset.fci;const t=S.tasks[T.task];if(i==null||!t)return;const cl=(t.cl||[]).map(x=>({...x}));cl[+i].d=e.target.checked;put('tasks',{...t,cl});if(cl.every(x=>x.d))toast('Checklist completa! Quer concluir a atividade?',()=>{$('#tDone').click()},'Concluir')});
 

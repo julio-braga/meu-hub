@@ -222,6 +222,7 @@ ul.tasks{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
   <div class="hhead"><div><p class="sub" id="greet" style="margin:0 0 4px"></p>
   <h1 class="big" id="hojeDate"></h1></div><div class="hbtns"><button class="btn ghost" data-act="plan">Planejar o dia</button><button class="btn y" data-act="new">+ Nova atividade</button></div></div>
   <div id="now"></div>
+  <div id="scan"></div>
   <div class="stats">
     <div class="hl"><b id="stQ1">0</b><span>para fazer agora</span></div>
     <div><b id="stDone">0</b><span>concluídas hoje</span></div>
@@ -593,6 +594,7 @@ nav .nb{display:none}
     <div class="plhead"><h2 id="plH">Planejar o dia</h2><button class="ib" type="button" data-close aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="plsteps" id="plSteps"><span data-s="1">1 · Listar</span><span data-s="2">2 · Classificar</span><span data-s="3">3 · Ordem</span></div>
     <div id="pl1">
+      <div class="pltip" id="plTip"></div>
       <p class="sub">Despeje tudo o que precisa fazer hoje, sem pensar na ordem. Digite e aperte Enter.</p>
       <form class="pladd" id="plAdd" autocomplete="off"><input id="plIn" placeholder="Ex.: Enviar proposta para o cliente" aria-label="Nova atividade"><button class="btn y" type="submit">Adicionar</button></form>
       <div class="chips2" id="plAr" style="margin-top:10px"></div><select id="plA" hidden></select>
@@ -627,6 +629,21 @@ nav .nb{display:none}
     <p class="sub" id="rvSum"></p>
     <div class="rvr" id="rvR"><button type="button" data-r="1">Péssimo</button><button type="button" data-r="2">Fraco</button><button type="button" data-r="3">Ok</button><button type="button" data-r="4">Bom</button><button type="button" data-r="5">Ótimo</button></div>
     <label class="f" for="rvN">O que funcionou e o que atrapalhou?</label><textarea id="rvN" rows="4" placeholder="Ex.: rendi bem de manhã; reuniões longas atrapalharam à tarde"></textarea>
+    <div class="acts"><button class="btn y" type="submit">Salvar</button><button class="btn ghost" type="button" data-close>Cancelar</button></div>
+  </form>
+</div>
+<div class="ov" id="scSheet" role="dialog" aria-modal="true" aria-labelledby="scH">
+  <form class="sheet" id="scForm" autocomplete="off">
+    <h2 id="scH">Rotina de varredura</h2>
+    <p class="sub">Onde você confere se chegaram atividades novas, e em quais horários.</p>
+    <label class="f">Onde conferir (em ordem)</label>
+    <div id="scSrc"></div>
+    <button class="link" type="button" id="scAddS">+ Adicionar lugar</button>
+    <label class="f">Horários de varredura</label>
+    <div class="sctimes" id="scTimes"></div>
+    <button class="link" type="button" id="scAddT">+ Adicionar horário</button>
+    <label class="tg2"><input type="checkbox" id="scAl"><span></span>Tocar o alarme e avisar em cada horário</label>
+    <label class="tg2"><input type="checkbox" id="scOn"><span></span>Mostrar a varredura na tela Hoje</label>
     <div class="acts"><button class="btn y" type="submit">Salvar</button><button class="btn ghost" type="button" data-close>Cancelar</button></div>
   </form>
 </div>
@@ -1076,6 +1093,37 @@ input[type=range]{width:100%;min-height:32px;padding:0;border:0;background:none;
 .tgpal label{width:26px;height:26px;border-radius:50%;border:1px dashed var(--mute);position:relative;overflow:hidden;display:grid;place-items:center;font-size:15px;color:var(--mute);cursor:pointer}
 .tgpal label input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0;padding:0}
 </style>
+<style>
+/* varredura */
+#scan{margin-top:12px}
+.scn{border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.scnh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.scnh b{display:block;color:var(--head);font-size:17px}.scnh small{color:var(--mute);font-size:13px}
+.scnh .link{font-size:13px;padding:0;min-height:28px}
+.scnt{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 6px}
+.sct{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;color:var(--mute);transition:transform .15s,background .2s}
+.sct.sc-ok{background:color-mix(in srgb,#1aa260 14%,var(--bg));border-color:color-mix(in srgb,#1aa260 45%,transparent);color:#13804c}
+.sct.sc-due{background:color-mix(in srgb,#f5b544 18%,var(--bg));border-color:#f5b544;color:#92400e}
+.sct.on{box-shadow:0 0 0 2px var(--pri);color:var(--head)}
+.sct:active{transform:scale(.95)}
+.scnl{margin:6px 0 0;padding-left:22px}
+.scnl li{padding:4px 0;display:flex;align-items:center;gap:10px}
+.scnl li::marker{color:var(--mute);font-weight:700}
+.scnl label{display:flex;align-items:center;gap:10px;flex:1;cursor:pointer;min-height:36px}
+.scnl input{width:20px;height:20px;min-height:0;accent-color:var(--pri)}
+.scnl li.d span{text-decoration:line-through;color:var(--mute)}
+.scnl a{font-size:13px;font-weight:700;color:var(--head)}
+.scnf{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;padding-top:10px;border-top:1px solid var(--line);flex-wrap:wrap}
+.scnf small{color:var(--mute)}
+.pltip{padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--acc) 14%,var(--bg));border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);margin-bottom:12px}
+.pltip b{color:var(--head)}.pltip ol{margin:6px 0;padding-left:20px}.pltip li{padding:2px 0}.pltip a{font-weight:700;color:var(--head)}.pltip small{color:var(--mute)}
+.scr{display:grid;grid-template-columns:20px minmax(0,.8fr) minmax(0,1.2fr) 36px;gap:6px;align-items:center;margin-bottom:6px}
+.scr span{color:var(--mute);font-weight:700;text-align:center}
+.sctimes{display:flex;flex-wrap:wrap;gap:6px}
+.sctm{display:flex;align-items:center;gap:2px;background:var(--plane);border-radius:999px;padding-right:2px}
+.sctm input{width:auto;background:transparent;border:0}
+@media(max-width:520px){.scr{grid-template-columns:20px minmax(0,1fr) 36px}.scr input[data-su]{grid-column:2}}
+</style>
 <nav aria-label="Seções"><div class="wrap"><div class="brand nb"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect class="bl" x="2" y="9" width="21" height="21" rx="6"/><rect class="cy" x="15" y="2" width="15" height="15" rx="4.5"/></svg><span>Meu <b>hub</b></span></div>
   <a href="#hoje" data-v="hoje"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Hoje</a>
   <a href="#atividades" data-v="atividades"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7 5M3.5 12l1.5 1.5L7 11M3.5 18l1.5 1.5L7 17"/></svg>Atividades</a>
@@ -1315,7 +1363,7 @@ function renderInner(){
   const EMP=[null,'Nada urgente e importante. Ótimo sinal.','Nada agendado. Coloque aqui o que faz você avançar.','Nada aqui.','Nada aqui.'];
   $('#mx').innerHTML=[1,2,3,4].map(q=>`<div class="qb" style="--qc:${QC[q]};--i:${q}"><h2>${QS[q].n}<span>${by[q].length+(q===2?st.length:0)}</span></h2><p>${QS[q].d}</p>${q===2?studyRows:''}${by[q].length||(q===2&&st.length)?(by[q].length?list(by[q],'',{noTag:true}):''):`<div class="empty">${EMP[q]}</div>`}</div>`).join('');
   $('#doneHint').textContent=doneT.length?'bom trabalho':'';
-  drawNow(all,td);drawReport();
+  drawNow(all,td);drawScan(td);drawReport();
   $('#doneToday').innerHTML=list(doneT,'Nada concluído ainda hoje.',{noTag:true});
 
   // atividades
@@ -1501,6 +1549,7 @@ document.addEventListener('click',e=>{
   if(act==='toggle'&&S.tasks[id]){const t=S.tasks[id],d=!t.done;popId=id;setTimeout(()=>{if(popId===id)popId=null},600);put('tasks',{...t,done:d,doneAt:d?today():'',st:d?'done':(t.st==='done'||!t.st?'todo':t.st)})}
   else if(act==='new'){openTask({q:2})}
   else if(act==='plan'){openPlan()}
+  else if(act==='scanedit'){openScan()}
   else if(act==='review'){openReview(b.dataset.day)}
   else if(act==='nowfocus'||act==='nowskip'){nowAct(act,id)}
   else if(act==='tagcolors'){openTags()}
@@ -2177,7 +2226,7 @@ function openPlan(){
   const td=today(),ex=S.plans[td];
   plItems=[];
   if(ex)for(const id of ex.planned||[]){const t=S.tasks[id];if(t&&!t.done)plItems.push({id,title:t.title,area:t.area,q:baseQ(t),est:t.est||0,keep:true,old:true})}
-  plStep=1;drawPl();$('#plSheet').classList.add('on');setTimeout(()=>$('#plIn').focus(),80);
+  plStep=1;drawTip();drawPl();$('#plSheet').classList.add('on');setTimeout(()=>$('#plIn').focus(),80);
 }
 function drawPl(){
   ['pl1','pl2','pl3'].forEach((id,i)=>$('#'+id).hidden=plStep!==i+1);
@@ -2345,6 +2394,71 @@ $('#qaTags').addEventListener('click',e=>{const b=e.target.closest('[data-qtg]')
   if(p.tags.some(x=>tkey(x)===k)){$('#qaT').value=$('#qaT').value.replace(new RegExp('(^|\\s)#'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=\\s|$)','iu'),' ').replace(/\s+/g,' ').trim()}
   else qaSel=qaSel.some(x=>tkey(x)===k)?qaSel.filter(x=>tkey(x)!==k):[...qaSel,n];
   drawQa()});
+
+/* ---------- rotina de varredura ---------- */
+const RDEF={on:true,alert:true,src:[{n:'Agendor',u:'https://web.agendor.com.br'},{n:'E-mail',u:''},{n:'WhatsApp',u:'https://web.whatsapp.com'}],times:['07:00','09:00','11:00','13:00','15:00']};
+const getR=()=>({...RDEF,...((S.prefs||{}).routine||{})});
+const scanDay=k=>((S.prefs||{})['scan:'+k]||{}).done||{};
+let scSel=null;
+const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+function minsTo(t){const[a,b]=t.split(':').map(Number),d=new Date();return a*60+b-(d.getHours()*60+d.getMinutes())}
+const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
+function drawScan(td){
+  const r=getR(),box=$('#scan');
+  if(!r.on||!r.times.length||!r.src.length){box.innerHTML='';return}
+  const done=scanDay(td),times=[...r.times].sort(),hm=nowHM();
+  const isDone=t=>(done[t]||[]).length>=r.src.length;
+  const next=times.find(t=>t>hm),due=times.filter(t=>t<=hm&&!isDone(t));
+  if(!scSel||!times.includes(scSel))scSel=due[due.length-1]||next||times[times.length-1];
+  const m=next?minsTo(next):null;
+  const sub=due.length?`${due.length===1?'1 varredura pendente':due.length+' varreduras pendentes'}`:next?`Próxima às ${next} · em ${m<60?m+' min':Math.floor(m/60)+'h'+(m%60?pad(m%60):'')}`:'Todas as varreduras de hoje feitas';
+  const sel=done[scSel]||[];
+  box.innerHTML=`<div class="scn"><div class="scnh"><div><b>Varredura</b><small>${esc(sub)}</small></div><button class="link" type="button" data-act="scanedit">Editar rotina</button></div>
+  <div class="scnt">${times.map(t=>{const st=isDone(t)?'ok':t<=hm?'due':'fut';return `<button type="button" class="sct sc-${st}${t===scSel?' on':''}" data-sct="${t}">${st==='ok'?'✓ ':''}${t}</button>`}).join('')}</div>
+  <ol class="scnl">${r.src.map((s,i)=>`<li class="${sel.includes(i)?'d':''}"><label><input type="checkbox" data-scs="${i}" ${sel.includes(i)?'checked':''}><span>Ver atividades do ${esc(s.n)}</span></label>${safeUrl(s.u)?`<a href="${esc(safeUrl(s.u))}" target="_blank" rel="noopener">Abrir</a>`:''}</li>`).join('')}</ol>
+  <div class="scnf"><small>Encontrou algo? Registre na hora.</small><button class="btn ghost sm" type="button" data-act="new">+ Nova atividade</button></div></div>`;
+}
+$('#scan').addEventListener('click',e=>{const b=e.target.closest('[data-sct]');if(b){scSel=b.dataset.sct;drawScan(today())}});
+$('#scan').addEventListener('change',e=>{
+  const i=e.target.dataset.scs;if(i==null)return;const td=today(),k='scan:'+td,d={...scanDay(td)};
+  const l=new Set(d[scSel]||[]);e.target.checked?l.add(+i):l.delete(+i);d[scSel]=[...l];
+  put('prefs',{id:k,done:d});
+  if(l.size>=getR().src.length)toast('Varredura das '+scSel+' concluída');
+});
+function drawTip(){
+  const r=getR();
+  $('#plTip').innerHTML=`<b>Dica para começar o dia</b><ol>${r.src.map(s=>`<li>Ver atividades do ${esc(s.n)}${safeUrl(s.u)?` · <a href="${esc(safeUrl(s.u))}" target="_blank" rel="noopener">abrir</a>`:''}</li>`).join('')}</ol><small>Horários de varredura: ${r.times.slice().sort().join(', ')}</small>`;
+}
+/* editar rotina */
+let edR=null;
+function openScan(){edR=JSON.parse(JSON.stringify(getR()));drawScEd();$('#scSheet').classList.add('on')}
+function drawScEd(){
+  $('#scSrc').innerHTML=edR.src.map((s,i)=>`<div class="scr"><span>${i+1}</span><input data-sn="${i}" value="${esc(s.n)}" placeholder="Ex.: Agendor" aria-label="Nome"><input data-su="${i}" value="${esc(s.u||'')}" placeholder="Link (opcional) https://…" aria-label="Link"><button type="button" class="dl" data-sx="${i}" aria-label="Remover"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('');
+  $('#scTimes').innerHTML=edR.times.map((t,i)=>`<div class="sctm"><input type="time" data-tm="${i}" value="${t}" aria-label="Horário"><button type="button" class="dl" data-tx="${i}" aria-label="Remover"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('');
+  $('#scAl').checked=!!edR.alert;$('#scOn').checked=!!edR.on;
+}
+$('#scSrc').addEventListener('input',e=>{const n=e.target.dataset.sn,u=e.target.dataset.su;if(n!=null)edR.src[+n].n=e.target.value;if(u!=null)edR.src[+u].u=e.target.value.trim()});
+$('#scSrc').addEventListener('click',e=>{const b=e.target.closest('[data-sx]');if(b){edR.src.splice(+b.dataset.sx,1);drawScEd()}});
+$('#scTimes').addEventListener('input',e=>{const i=e.target.dataset.tm;if(i!=null)edR.times[+i]=e.target.value});
+$('#scTimes').addEventListener('click',e=>{const b=e.target.closest('[data-tx]');if(b){edR.times.splice(+b.dataset.tx,1);drawScEd()}});
+$('#scAddS').addEventListener('click',()=>{edR.src.push({n:'',u:''});drawScEd();const l=[...$('#scSrc').querySelectorAll('[data-sn]')].pop();l&&l.focus()});
+$('#scAddT').addEventListener('click',()=>{edR.times.push('17:00');drawScEd()});
+$('#scForm').addEventListener('submit',e=>{e.preventDefault();
+  const src=edR.src.map(s=>({n:s.n.trim(),u:safeUrl(s.u.trim())||''})).filter(s=>s.n);
+  const times=[...new Set(edR.times.filter(t=>/^\d\d:\d\d$/.test(t)))].sort();
+  put('prefs',{...getR(),src,times,alert:$('#scAl').checked,on:$('#scOn').checked,id:'routine'});scSel=null;closeSheets();toast('Rotina salva');
+});
+/* alarme nos horários */
+setInterval(()=>{
+  const r=getR();if(!r.alert||!r.on)return;if(sb&&(!user||!memberOk))return;
+  const td=today(),hm=nowHM(),done=scanDay(td);
+  for(const t of r.times){
+    const m=minsTo(t);if(m>0||m<-10)continue;
+    if((done[t]||[]).length>=r.src.length)continue;
+    const k='hub.scanAlert:'+(user?user.id:'')+':'+td+':'+t;if(LS.get(k))continue;LS.set(k,'1');
+    scSel=t;ring('Hora da varredura · '+t,'Confira: '+r.src.map(s=>s.n).join(', ')+'.',getP().sF);render();
+  }
+},20000);
 
 /* ---------- tema e Google ---------- */
 function setTheme(m){

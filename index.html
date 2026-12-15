@@ -661,9 +661,9 @@ nav .nb{display:none}
 <div class="ov" id="wrSheet" role="dialog" aria-modal="true" aria-labelledby="wrH">
   <div class="sheet plw">
     <div class="plhead"><h2 id="wrH">Revisão semanal</h2><button class="ib" type="button" data-close aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <p class="sub">15 minutos para recuperar o controle da semana (David Allen, A Arte de Fazer Acontecer, e Stephen Covey, Os 7 Hábitos).</p>
+    <div class="wrsteps" id="wrSteps"></div>
     <div id="wrBody"></div>
-    <div class="acts"><button class="btn y" type="button" id="wrDone">Concluir revisão</button></div>
+    <div class="acts"><button class="btn ghost" type="button" id="wrBack">Voltar</button><button class="btn y" type="button" id="wrNext">Próximo</button></div>
   </div>
 </div>
 <div class="ov" id="scSheet" role="dialog" aria-modal="true" aria-labelledby="scH">
@@ -1458,6 +1458,38 @@ nav a.on svg{background:color-mix(in srgb,var(--pri) 14%,transparent);color:var(
 .kres{min-height:28px;padding:0 10px;border-radius:999px;border:1px solid color-mix(in srgb,#f5a524 60%,transparent);background:var(--bg);color:light-dark(#92400e,#fcd34d);font-size:12px;font-weight:700;margin-right:22px}
 .kres:hover{background:#f5a524;color:#3a2600}
 .kst .late{font-weight:700}
+</style>
+<style>
+/* revisão semanal (passo a passo) */
+.wrsteps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0 14px}
+.wst{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);text-align:left;color:var(--mute);position:relative;min-height:58px}
+.wst span{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--plane);color:var(--mute)}
+.wst b{font-size:12.5px;font-weight:600;line-height:1.2}
+.wst small{position:absolute;top:8px;right:10px;font-size:12px;font-weight:700;color:var(--head)}
+.wst.on{border-color:var(--pri);box-shadow:inset 0 0 0 1px var(--pri);color:var(--head)}
+.wst.on span{background:var(--pri);color:#fff}
+.wst.ok span{background:#1aa260;color:#fff}
+@media(max-width:520px){.wst b{font-size:11px}.wst{padding:6px 8px;min-height:54px}}
+.wrhead b{font-family:var(--fd);font-size:18px;color:var(--head)}
+.wrhead p{margin:4px 0 10px;color:var(--mute);font-size:14px}
+.wrlist{display:grid;gap:6px;max-height:min(46vh,420px);overflow:auto;padding:2px}
+.wrr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.wrt{flex:1 1 220px;min-width:0}
+.wrn{display:block;background:none;border:0;padding:0;text-align:left;color:var(--ink);font-weight:600;font-size:15px;line-height:1.3;cursor:pointer}
+.wrn:hover{color:var(--pri)}
+.wrt small{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px;color:var(--mute);margin-top:2px}
+.wra{display:flex;gap:4px;flex-wrap:wrap}
+.wra .fab{min-height:32px;font-size:12.5px}
+.fab.ic2{color:var(--red);border-color:color-mix(in srgb,var(--red) 35%,transparent)}
+.wrok{margin:0;padding:14px;border-radius:12px;background:color-mix(in srgb,#1aa260 8%,var(--bg));color:light-dark(#13804c,#4ade80);font-weight:600;font-size:14px}
+.wrcnt{margin:0 0 6px;font-size:13px;color:var(--mute);font-weight:600}
+.wkc2{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:16px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+.wkt{flex:1 1 300px;min-width:0}
+.wkh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.wkh b{font-family:var(--fd);font-size:17px;color:var(--head)}
+.wkt small{display:block;color:var(--mute);font-size:13.5px;margin-top:4px}
+.wkr{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.wkr span{font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,#1f7fd1 12%,var(--bg));color:light-dark(#0b4a8b,#93c5fd)}
+.wkr span.done{text-decoration:line-through;opacity:.6}
 </style>
 <nav aria-label="Seções"><div class="wrap"><div class="brand nb"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect class="bl" x="2" y="9" width="21" height="21" rx="6"/><rect class="cy" x="15" y="2" width="15" height="15" rx="4.5"/></svg><span>Meu <b>hub</b></span></div>
   <a href="#hoje" data-v="hoje"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Hoje</a>
@@ -2826,29 +2858,57 @@ const getWeek=()=>(S.prefs||{})[wkKey()]||{};
 function drawRocks(){
   const w=getWeek(),box=$('#rocks');const rs=(w.rocks||[]).map(i=>S.tasks[i]).filter(Boolean);
   const d=new Date().getDay(),late=!w.reviewedAt&&(d===1||d===5||d===6||d===0);
-  if(!rs.length){box.innerHTML=late?`<div class="rockc nudge2"><div><b>Hora da revisão semanal</b><small>15 minutos para limpar a caixa de entrada, cobrar o que está em espera e escolher as pedras grandes da semana.</small></div><button class="btn y" type="button" data-act="weekrev">Fazer revisão</button></div>`:'';return}
+  if(!rs.length){box.innerHTML=late?`<div class="rockc nudge2"><div><b>Hora da revisão semanal</b><small>4 passos, uns 15 minutos. Ajuda a começar a semana sem pendências esquecidas.</small></div><button class="btn y" type="button" data-act="weekrev">Fazer revisão</button></div>`:'';return}
   box.innerHTML=`<div class="rockc"><div class="rockh"><b>Pedras grandes da semana</b><small>O importante que não é urgente: reserve tempo para elas primeiro (Covey).</small></div><div class="rockl">${rs.map(t=>`<div class="rock${t.done?' done':''}" data-id="${esc(t.id)}"><button class="ck" data-act="toggle" aria-label="Concluir"><span></span></button><button class="tt" data-act="edit"><span>${esc(t.title)}</span><small>${spentOn(t.id)?'⏱ '+fmtMin(spentOn(t.id)):'ainda sem foco'}</small></button>${t.done?'':`<button class="fx" data-act="ftask" aria-label="Focar" title="Focar">${PLAY}</button>`}</div>`).join('')}</div></div>`;
 }
-let wrSel=[];
-function openWeek(){wrSel=[...(getWeek().rocks||[])];drawWeek();$('#wrSheet').classList.add('on')}
+let wrSel=[],wrStep=0;
+const WRS=[
+ {t:'Caixa de entrada',d:'Atividades sem prazo e fora de qualquer plano. Para cada uma, decida: dê um prazo ou exclua o que não faz mais sentido.'},
+ {t:'Em espera',d:'Coisas que dependem de outra pessoa. Mande uma mensagem para quem você aguarda, ou retome se a resposta já chegou.'},
+ {t:'Próximos 7 dias',d:'Prazos que vencem esta semana. Veja se algum precisa começar hoje.'},
+ {t:'Pedras grandes',d:'Escolha até 3 atividades importantes e não urgentes para garantir tempo nelas. Elas ficam no topo de Hoje a semana toda.'}];
+function openWeek(){wrSel=[...(getWeek().rocks||[])];wrStep=0;drawWeek();$('#wrSheet').classList.add('on')}
 function drawWeek(){
-  const all=tasks().filter(t=>!t.done),td=today(),lim=ds(addD(new Date(),7));
-  const inbox=all.filter(t=>!t.date&&!t.plan&&stOf(t)==='todo').slice(0,10);
-  const wait=all.filter(t=>stOf(t)==='wait').sort((a,b)=>(a.waitSince||0)-(b.waitSince||0));
-  const soon=all.filter(t=>t.date&&t.date<=lim).sort(byDue).slice(0,10);
-  const q2=all.filter(t=>baseQ(t)===2||wrSel.includes(t.id));
-  const li=(t,extra)=>`<li data-id="${esc(t.id)}"><button type="button" class="mt1" data-act="edit"><b>${esc(t.title)}</b></button><small>${extra}</small></li>`;
-  $('#wrBody').innerHTML=`
-  <div class="wrs"><h3><span>1</span>Esvazie a caixa de entrada</h3><p class="sub">Atividades sem prazo e sem plano. Dê um prazo, classifique ou exclua o que não faz mais sentido.</p>${inbox.length?`<ul class="pll">${inbox.map(t=>li(t,esc(QS[baseQ(t)].n))).join('')}</ul>`:'<p class="fem">Caixa limpa.</p>'}</div>
-  <div class="wrs"><h3><span>2</span>Cobre o que está em espera</h3><p class="sub">De quem você depende? Mande uma mensagem para destravar.</p>${wait.length?`<ul class="pll">${wait.map(t=>li(t,waitTxt(t))).join('')}</ul>`:'<p class="fem">Nada em espera.</p>'}</div>
-  <div class="wrs"><h3><span>3</span>Olhe os próximos 7 dias</h3>${soon.length?`<ul class="pll">${soon.map(t=>li(t,dueLabel(t))).join('')}</ul>`:'<p class="fem">Nenhum prazo nos próximos 7 dias.</p>'}</div>
-  <div class="wrs"><h3><span>4</span>Escolha até 3 pedras grandes</h3><p class="sub">Atividades importantes e não urgentes que fazem você avançar. Elas aparecem no topo de Hoje durante a semana.</p>${q2.length?`<div class="tgp">${q2.map(t=>`<button type="button" class="tgc${wrSel.includes(t.id)?' on rk':''}" data-rk="${esc(t.id)}">${wrSel.includes(t.id)?'✓ ':''}${esc(t.title)}</button>`).join('')}</div>`:'<p class="fem">Nenhuma atividade "não urgente e importante" aberta. Crie uma em Atividades com !2.</p>'}</div>`;
+  const all=tasks().filter(t=>!t.done),lim=ds(addD(new Date(),7));
+  const lists=[all.filter(t=>!t.date&&!t.plan&&stOf(t)==='todo'),all.filter(t=>stOf(t)==='wait').sort((a,b)=>(a.waitSince||0)-(b.waitSince||0)),all.filter(t=>t.date&&t.date<=lim).sort(byDue),null];
+  $('#wrSteps').innerHTML=WRS.map((s,i)=>`<button type="button" class="wst${i===wrStep?' on':''}${i<wrStep?' ok':''}" data-wst="${i}"><span>${i<wrStep?'✓':i+1}</span><b>${s.t}</b>${lists[i]?`<small>${lists[i].length}</small>`:''}</button>`).join('');
+  const S0=WRS[wrStep],ls=lists[wrStep];
+  const pill=t=>`<span class="qt q${effQ(t)}">${QSH[effQ(t)]}</span>`;
+  const row=(t,meta,acts)=>`<div class="wrr" data-id="${esc(t.id)}"><div class="wrt"><button type="button" class="wrn" data-act="edit">${esc(t.title)}</button><small>${meta}</small></div><div class="wra">${acts}</div></div>`;
+  const B=(a,l,c='')=>`<button type="button" class="fab ${c}" data-wa="${a}">${l}</button>`;
+  let body='';
+  if(wrStep===0)body=ls.length?ls.map(t=>row(t,pill(t),B('d0','Hoje')+B('d1','Amanhã')+B('d7','Próx. semana')+B('del','Excluir','ic2'))).join(''):'<p class="wrok">Caixa de entrada vazia. Tudo tem prazo ou está no plano.</p>';
+  if(wrStep===1)body=ls.length?ls.map(t=>row(t,waitTxt(t),B('resume','▶ Retomar','pri')+B('done','✓ Concluir','ok'))).join(''):'<p class="wrok">Nada em espera.</p>';
+  if(wrStep===2)body=ls.length?ls.map(t=>row(t,dueLabel(t)+' · '+pill(t),B('focus','▶ Focar'))).join(''):'<p class="wrok">Nenhum prazo nos próximos 7 dias.</p>';
+  if(wrStep===3){const q2=all.filter(t=>baseQ(t)===2||wrSel.includes(t.id));
+    body=`<p class="wrcnt">${wrSel.length} de 3 escolhidas</p>${q2.length?`<div class="tgp">${q2.map(t=>`<button type="button" class="tgc${wrSel.includes(t.id)?' on rk':''}" data-rk="${esc(t.id)}">${wrSel.includes(t.id)?'✓ ':''}${esc(t.title)}</button>`).join('')}</div>`:'<p class="wrok">Nenhuma atividade "não urgente e importante" aberta.</p>'}
+    <form class="faf" id="wrNew" autocomplete="off" style="margin-top:10px"><input id="wrNewI" placeholder="Criar uma nova pedra grande, ex.: Estudar para a certificação"><button class="btn sm" type="submit">Criar</button></form>`}
+  $('#wrBody').innerHTML=`<div class="wrhead"><b>${wrStep+1}. ${S0.t}</b><p>${S0.d}</p></div><div class="wrlist">${body}</div>`;
+  $('#wrBack').style.visibility=wrStep?'visible':'hidden';
+  $('#wrNext').textContent=wrStep<3?'Próximo':'Concluir revisão';
 }
-$('#wrBody').addEventListener('click',e=>{const b=e.target.closest('[data-rk]');if(!b)return;const id=b.dataset.rk;if(wrSel.includes(id))wrSel=wrSel.filter(x=>x!==id);else{if(wrSel.length>=3){toast('Até 3 pedras grandes por semana.');return}wrSel.push(id)}drawWeek()});
-$('#wrDone').addEventListener('click',()=>{put('prefs',{id:wkKey(),...getWeek(),rocks:wrSel,reviewedAt:Date.now()});closeOv($('#wrSheet'));toast('Revisão semanal concluída.')});
+$('#wrSteps').addEventListener('click',e=>{const b=e.target.closest('[data-wst]');if(b){wrStep=+b.dataset.wst;drawWeek()}});
+$('#wrBack').addEventListener('click',()=>{if(wrStep>0){wrStep--;drawWeek()}});
+$('#wrNext').addEventListener('click',()=>{if(wrStep<3){wrStep++;drawWeek();return}put('prefs',{id:wkKey(),...getWeek(),rocks:wrSel,reviewedAt:Date.now()});closeOv($('#wrSheet'));toast('Revisão semanal concluída. Boa semana!')});
+$('#wrBody').addEventListener('click',e=>{
+  const rk=e.target.closest('[data-rk]');
+  if(rk){const id=rk.dataset.rk;if(wrSel.includes(id))wrSel=wrSel.filter(x=>x!==id);else{if(wrSel.length>=3){toast('Até 3 pedras grandes por semana.');return}wrSel.push(id)}drawWeek();return}
+  const b=e.target.closest('[data-wa]');if(!b)return;const id=b.closest('[data-id]').dataset.id,t=S.tasks[id];if(!t)return;const a=b.dataset.wa;
+  if(a==='d0'||a==='d1'||a==='d7'){put('tasks',{...t,date:ds(addD(new Date(),+a.slice(1)))});toast('Prazo definido')}
+  else if(a==='del'){delTask(id)}
+  else if(a==='resume'){put('tasks',setKey(t,'st','doing'))}
+  else if(a==='done'){put('tasks',setKey(t,'st','done'))}
+  else if(a==='focus'){closeOv($('#wrSheet'));focusTask(id,false);return}
+  setTimeout(drawWeek,0);
+});
+$('#wrBody').addEventListener('submit',e=>{if(e.target.id!=='wrNew')return;e.preventDefault();const v=$('#wrNewI').value.trim();if(!v)return;const p=parseQuick(v);const t={id:uid(),title:p.title||v,area:p.area||'trab',q:2,st:'todo',done:false,date:p.date||'',tags:p.tags,created:Date.now(),ord:Date.now()};put('tasks',t);if(wrSel.length<3)wrSel.push(t.id);drawWeek()});
 function drawWeekCard(){
   const w=getWeek(),box=$('#rWeek');if(!box)return;
-  box.innerHTML=`<div class="rockc wkc"><div><b>Revisão semanal</b><small>${w.reviewedAt?'Feita '+esc(new Date(w.reviewedAt).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'short'}))+(w.rocks&&w.rocks.length?' · '+w.rocks.length+' pedras grandes':''):'Ainda não feita nesta semana.'}</small></div><button class="btn ${w.reviewedAt?'ghost':'y'}" type="button" data-act="weekrev">${w.reviewedAt?'Rever':'Fazer revisão'}</button></div>`;
+  const rs=(w.rocks||[]).map(i=>S.tasks[i]).filter(Boolean);
+  box.innerHTML=`<div class="wkc2"><div class="wkt"><div class="wkh"><b>Revisão semanal</b><span class="pill ${w.reviewedAt?'rp-ok':'rp-mid'}">${w.reviewedAt?'Feita '+esc(new Date(w.reviewedAt).toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short'})):'Pendente nesta semana'}</span></div>
+  <small>4 passos rápidos, uns 15 minutos: limpar a caixa de entrada, cobrar o que está em espera, olhar os prazos da semana e escolher até 3 pedras grandes.</small>
+  ${rs.length?`<div class="wkr">${rs.map(t=>`<span class="${t.done?'done':''}">${t.done?'✓ ':''}${esc(t.title)}</span>`).join('')}</div>`:''}</div>
+  <button class="btn ${w.reviewedAt?'ghost':'y'}" type="button" data-act="weekrev">${w.reviewedAt?'Rever':'Fazer revisão'}</button></div>`;
 }
 
 /* ---------- registro de ações ---------- */

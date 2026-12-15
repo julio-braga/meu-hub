@@ -384,7 +384,7 @@ body.dragging{cursor:grabbing;user-select:none}
     </div>
     <div>
       <label class="f">Contexto</label>
-      <div class="seg" id="tMode"><button type="button" data-m="estudo">Estudo</button><button type="button" data-m="trabalho">Trabalho</button><button type="button" data-m="pessoal">Pessoal</button></div>
+      <div class="seg" id="tMode"><button type="button" data-m="todas">Todas</button><button type="button" data-m="estudo">Estudo</button><button type="button" data-m="trabalho">Trabalho</button><button type="button" data-m="pessoal">Pessoal</button></div>
       <div id="tSubW"><label class="f" for="tSub" id="tSubL">Matéria</label>
       <select id="tSub"></select></div>
       <div class="fact" id="fAct"></div>
@@ -1243,7 +1243,7 @@ input[type=range]{width:100%;min-height:32px;padding:0;border:0;background:none;
 <style>
 /* painel de atividades no Foco */
 .fact{margin-top:6px}
-.fah{display:flex;justify-content:space-between;align-items:center}
+.fah{display:flex;justify-content:space-between;align-items:baseline}.fah small{color:var(--mute);font-size:12px}
 .fah b{color:var(--head);font-size:17px}
 .faf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:6px 0 4px;animation:cardIn .25s var(--ease) both}
 .fsec{margin-top:10px}
@@ -1378,8 +1378,9 @@ nav a.on svg{background:color-mix(in srgb,var(--pri) 14%,transparent);color:var(
 .nowc b{font-family:var(--fd);font-weight:600;letter-spacing:-.015em}
 /* timer */
 .ringbox svg circle{stroke-width:6}
-.ringbox .fg{stroke-linecap:round;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--pri) 55%,transparent))}
-.ringbox.brk .fg{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--acc) 60%,transparent))}
+.ringbox .fg{stroke-linecap:round}
+.ringbox svg{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--pri) 35%,transparent))}
+.ringbox.brk svg{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--acc) 45%,transparent))}
 #tTime{font-weight:500;letter-spacing:-.04em;color:var(--head)}
 /* listas: barra da prioridade em vez de fundo colorido */
 .task.hc{background:none}
@@ -1782,7 +1783,7 @@ function renderInner(){
 
   // foco
   if(typeof drawPset==='function'&&!document.activeElement?.closest?.('#pset')){drawPset();drawPresets()}
-  const md=T.mode||'estudo';
+  const md=T.mode||'todas';
   $('#tMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===md));
   const sel=$('#tSub');
   let opts,cur;
@@ -2104,8 +2105,8 @@ $('#pNot').addEventListener('change',async e=>{
   setP({notif:true});
 });
 /* motor do timer */
-function focusLabel(){const md=T.mode||'estudo';if(T.task&&S.tasks[T.task])return S.tasks[T.task].title;if(md==='estudo')return S.subjects[T.sub]?S.subjects[T.sub].name:'Estudo';const t=S.tasks[T.task];return t?t.title:(md==='trabalho'?'Trabalho':'Pessoal')}
-function logSession(min){if(min<1)return;const md=T.mode||'estudo';const intr=T.intr||0;T.intr=0;$('#capN').textContent='';put('sessions',{intr,id:uid(),mode:md,sub:md==='estudo'?T.sub:'',task:T.task||'',area:md==='trabalho'?'trab':md==='pessoal'?'pes':'',min:Math.round(min),date:today(),ts:Date.now(),what:T.what||''})}
+function focusLabel(){const md=T.mode||'todas';if(md==='todas'&&!(T.task&&S.tasks[T.task]))return 'Foco';if(T.task&&S.tasks[T.task])return S.tasks[T.task].title;if(md==='estudo')return S.subjects[T.sub]?S.subjects[T.sub].name:'Estudo';const t=S.tasks[T.task];return t?t.title:(md==='trabalho'?'Trabalho':'Pessoal')}
+function logSession(min){if(min<1)return;const ft0=T.task&&S.tasks[T.task];let md=T.mode||'todas';if(md==='todas')md=ft0?ctxOf(ft0):'pessoal';const intr=T.intr||0;T.intr=0;$('#capN').textContent='';put('sessions',{intr,id:uid(),mode:md,sub:md==='estudo'?T.sub:'',task:T.task||'',area:md==='trabalho'?'trab':md==='pessoal'?'pes':'',min:Math.round(min),date:today(),ts:Date.now(),what:T.what||''})}
 function nextPhase(full){
   const p=getP();
   if(T.phase==='foco'){
@@ -2713,17 +2714,17 @@ function drawReport(){
 /* ---------- painel de atividades no Foco ---------- */
 const ctxOf=t=>{const w=t.area==='trab'||(t.tags||[]).some(x=>tkey(x)==='trabalho');return w?'trabalho':['fac','est'].includes(t.area)?'estudo':'pessoal'};
 let faAdd=false;
-function focusNext(id){const nx=Object.values(S.tasks).filter(x=>x.id!==id&&!x.done&&stOf(x)==='doing'&&ctxOf(x)===(T.mode||'estudo')).sort((a,b)=>effQ(a)-effQ(b))[0];T.task=nx?nx.id:'';T.what=nx?nx.title:'';$('#tWhat').value=T.what;saveT();render()}
+function focusNext(id){const nx=Object.values(S.tasks).filter(x=>x.id!==id&&!x.done&&stOf(x)==='doing'&&((T.mode||'todas')==='todas'||ctxOf(x)===T.mode)).sort((a,b)=>effQ(a)-effQ(b))[0];T.task=nx?nx.id:'';T.what=nx?nx.title:'';$('#tWhat').value=T.what;saveT();render()}
 function drawFocusList(md,all){
   const box=$('#fAct');
   $('#tSubW').hidden=md!=='estudo';
-  const td=today(),ts=all.filter(t=>ctxOf(t)===md);
+  const td=today(),ts=md==='todas'?all:all.filter(t=>ctxOf(t)===md);
   const by={doing:[],wait:[],todo:[]};const done=[];
   for(const t of ts){if(t.done){if(t.doneAt===td)done.push(t)}else by[stOf(t)==='done'?'todo':stOf(t)].push(t)}
   const srt=(a,b)=>effQ(a)-effQ(b)||byDue(a,b);for(const k in by)by[k].sort(srt);
-  const nm={trabalho:'Atividades de trabalho',estudo:'Atividades de estudo',pessoal:'Atividades pessoais'}[md];
+  const nm={todas:'Suas atividades',trabalho:'Atividades de trabalho',estudo:'Atividades de estudo',pessoal:'Atividades pessoais'}[md];
   const row=t=>{const st=stOf(t),cur=T.task===t.id,sp=spentOn(t.id),q=effQ(t);
-    const meta=[`<span class="qd" style="background:${QC[q]}"></span>${esc(QS[q].n)}`];if(t.date)meta.push(dueLabel(t));if(sp)meta.push('⏱ '+fmtMin(sp));
+    const meta=[`<span class="qd" style="background:${QC[q]}"></span>${esc(QS[q].n)}`];if(md==='todas')meta.push(esc(AN[t.area]||'Pessoal'));if(t.date)meta.push(dueLabel(t));if(sp)meta.push('⏱ '+fmtMin(sp));
     const cl=t.cl||[];if(cl.length)meta.push(cl.filter(x=>x.d).length+'/'+cl.length);
     if(st==='wait')meta.push(waitTxt(t));
     const la=(t.log||[]).filter(x=>x.d===today()).length;if(la)meta.push('⚡ '+la+' hoje');
@@ -2731,13 +2732,14 @@ function drawFocusList(md,all){
     const acts=st==='todo'?B('start','▶ Começar','pri'):st==='doing'?B('back','‹','ic')+B('hold','Em espera')+B('done','✓ Concluir','ok'):st==='wait'?B('back','‹','ic')+B('resume','▶ Retomar','pri')+B('done','✓ Concluir','ok'):B('reopen','Reabrir');
     return `<div class="far fs-${st}${cur?' cur':''}${fresh.has(t.id)?' enter':''}" data-id="${esc(t.id)}"><button type="button" class="fat" data-fst="pick" title="Focar nesta"><b>${cur?'<i class="fcur">Focando</i>':''}${esc(t.title)}</b><small>${meta.join(' · ')}</small></button><div class="fabs">${acts}</div></div>`};
   const sec=(k,n,c,arr,emp)=>`<div class="fsec"><h3><i style="background:${c}"></i>${n}<span>${arr.length}</span></h3>${arr.length?arr.map(row).join(''):`<p class="fem">${emp}</p>`}</div>`;
-  box.innerHTML=`<div class="fah"><b>${nm}</b><button type="button" class="link" data-fst="add">+ Nova</button></div>
-   ${faAdd?`<form class="faf" id="faF" autocomplete="off"><input id="faI" placeholder="Nome da atividade e Enter"><button class="btn y sm" type="submit">Criar</button></form>`:''}
+  const keepV=document.activeElement&&document.activeElement.id==='faI'?document.activeElement.value:null;
+  box.innerHTML=`<div class="fah"><b>${nm}</b><small>${ts.filter(t=>!t.done).length} abertas</small></div>
+   <form class="faf" id="faF" autocomplete="off"><input id="faI" placeholder="Nova atividade aqui mesmo… (ex.: Ligar para cliente 15h !1)"><button class="btn y sm" type="submit">Criar</button></form>
    ${by.doing.length>WIP?`<p class="wipw">${by.doing.length} atividades em andamento ao mesmo tempo. Tente terminar ou pôr em espera até ficar com ${WIP} ou menos: trocar de tarefa custa foco.</p>`:''}${sec('doing','Em andamento','#47c7f6',by.doing,'Nada em andamento. Toque em Começar numa atividade.')}
    ${sec('wait','Em espera','#f5b544',by.wait,'Nada em espera.')}
    ${sec('todo','A fazer','#bdd7ee',by.todo,ts.length?'Tudo começado.':'Nenhuma atividade neste contexto ainda.')}
    ${done.length?`<details class="fsec fdone"><summary><i style="background:#1aa260"></i>Concluídas hoje<span>${done.length}</span></summary>${done.map(row).join('')}</details>`:''}`;
-  if(faAdd){const i=$('#faI');i&&i.focus({preventScroll:true})}
+  if(keepV!=null){const i=$('#faI');i.value=keepV;i.focus({preventScroll:true})}
 }
 $('#fAct').addEventListener('click',e=>{
   const b=e.target.closest('[data-fst]');if(!b)return;const a=b.dataset.fst;
@@ -2753,9 +2755,9 @@ $('#fAct').addEventListener('click',e=>{
 });
 $('#fAct').addEventListener('submit',e=>{
   if(e.target.id!=='faF')return;e.preventDefault();const v=$('#faI').value.trim();if(!v)return;
-  const p=parseQuick(v),md=T.mode||'estudo';const tags=p.tags;tags.forEach(ensureTag);
-  put('tasks',{id:uid(),title:p.title||v,area:p.area||(md==='trabalho'?'trab':md==='estudo'?'fac':'pes'),date:p.date||'',time:p.time||'',q:p.q||2,tags,st:'todo',done:false,note:'',created:Date.now(),ord:Date.now()});
-  $('#faI').value='';
+  const p=parseQuick(v),md=T.mode||'todas';const tags=p.tags;tags.forEach(ensureTag);
+  put('tasks',{id:uid(),title:p.title||v,area:p.area||(md==='trabalho'||md==='todas'?'trab':md==='estudo'?'fac':'pes'),date:p.date||'',time:p.time||'',q:p.q||2,tags,st:'todo',done:false,note:'',created:Date.now(),ord:Date.now()});
+  $('#faI').value='';setTimeout(()=>{const i=$('#faI');i&&i.focus({preventScroll:true})},0);
 });
 $('#fAct').addEventListener('keydown',e=>{if(e.target.id==='faI'&&e.key==='Escape'){faAdd=false;render()}});
 

@@ -1443,6 +1443,21 @@ nav a.on svg{background:color-mix(in srgb,var(--pri) 14%,transparent);color:var(
 .rs-ok{color:light-dark(#13804c,#4ade80)}.rs-mid{color:light-dark(#a16207,#fcd34d)}.rs-low{color:light-dark(#b42318,#fca5a5)}
 .late{color:light-dark(#c8341c,#fca5a5)}
 </style>
+<style>
+/* status nos cartões: em espera x em andamento */
+.kc.s-wait{background:repeating-linear-gradient(135deg,color-mix(in srgb,#f5a524 10%,var(--bg)) 0 10px,color-mix(in srgb,#f5a524 4%,var(--bg)) 10px 20px)!important;border:1.5px dashed color-mix(in srgb,#f5a524 75%,transparent)!important;border-left-width:1.5px!important}
+.kc.s-wait b span{color:var(--mute)}
+.kc.s-doing{border-left:4px solid #38bdf8!important;box-shadow:0 0 0 1px color-mix(in srgb,#38bdf8 25%,transparent),0 4px 14px color-mix(in srgb,#38bdf8 14%,transparent)}
+.kst{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-2px 0 8px;font-size:12px;font-weight:700}
+.kst-wait>span{color:light-dark(#92400e,#fcd34d);display:inline-flex;align-items:center;gap:6px}
+.kst-wait>span::before{content:"";width:8px;height:8px;border-radius:50%;background:#f5a524}
+.kst-doing span{color:light-dark(#0369a1,#7dd3fc);display:inline-flex;align-items:center;gap:6px}
+.kst-doing span::before{content:"";width:8px;height:8px;border-radius:50%;background:#38bdf8;animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.kres{min-height:28px;padding:0 10px;border-radius:999px;border:1px solid color-mix(in srgb,#f5a524 60%,transparent);background:var(--bg);color:light-dark(#92400e,#fcd34d);font-size:12px;font-weight:700;margin-right:22px}
+.kres:hover{background:#f5a524;color:#3a2600}
+.kst .late{font-weight:700}
+</style>
 <nav aria-label="Seções"><div class="wrap"><div class="brand nb"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect class="bl" x="2" y="9" width="21" height="21" rx="6"/><rect class="cy" x="15" y="2" width="15" height="15" rx="4.5"/></svg><span>Meu <b>hub</b></span></div>
   <a href="#hoje" data-v="hoje"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Hoje</a>
   <a href="#atividades" data-v="atividades"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7 5M3.5 12l1.5 1.5L7 11M3.5 18l1.5 1.5L7 17"/></svg>Atividades</a>
@@ -1896,6 +1911,7 @@ document.addEventListener('click',e=>{
   else if(act==='nowfocus'||act==='nowskip'){nowAct(act,id)}
   else if(act==='tagcolors'){openTags()}
   else if(act==='del'&&S.tasks[id]){delTask(id)}
+  else if(act==='kresume'&&S.tasks[id]){put('tasks',setKey(S.tasks[id],'st','doing'));toast('Retomada: '+S.tasks[id].title)}
   else if(act==='arch'&&S.tasks[id]){const t=S.tasks[id];put('tasks',{...t,arch:true,archAt:Date.now()});toast('"'+t.title+'" finalizada e tirada do quadro',()=>put('tasks',{...S.tasks[id],arch:false}))}
   else if(act==='archall'){const ls=Object.values(S.tasks).filter(t=>t.done&&!t.arch);ls.forEach(t=>put('tasks',{...t,arch:true,archAt:Date.now()}));toast(ls.length+(ls.length===1?' atividade finalizada':' atividades finalizadas'),()=>ls.forEach(t=>put('tasks',{...S.tasks[t.id],arch:false})))}
   else if(act==='edit'&&S.tasks[id]){openTask(S.tasks[id])}
@@ -2164,17 +2180,19 @@ function setKey(t,g,k){
   else{o.st=k;const d=k==='done';o.doneAt=d?(t.done&&t.doneAt?t.doneAt:today()):'';o.done=d}
   return o;
 }
+const G2=()=>gEff();
 function kcard(t){
   const cl=t.cl||[],dn=cl.filter(x=>x.d).length,q=effQ(t),byQ=kColor==='q'&&aView==='board'&&!t.done;
   const mt=[t.date||!t.done?dueLabel(t):''];
   if(cl.length)mt.push(`<span class="${dn===cl.length?'ok':''}">${dn}/${cl.length} itens</span>`);
   const sp=spentOn(t.id);if(sp)mt.push('⏱ '+fmtMin(sp));
   if((t.log||[]).length)mt.push('⚡ '+t.log.length);
-  if(stOf(t)==='wait')mt.push(waitTxt(t));
+  const sst=stOf(t);
   if(gEff()!=='area')mt.push(esc(AN[t.area]||'Pessoal'));
   if(t.note)mt.push('com notas');
   const tc=byQ?QC[q]:cardColor(t);
-  return `<div class="kc${t.done?' done':''}${tc?' hc':''}${fresh.has(t.id)?' enter':''}${popId===t.id?' pop':''}" data-id="${esc(t.id)}"${tc?` style="--tc:${tc}"`:''} tabindex="0" role="button">${t.done?`<button class="dl kar" data-act="arch" aria-label="Finalizar" title="Finalizar (tirar do quadro)">${ARCH}</button>`:'<button class="dl" data-act="del" aria-label="Excluir" title="Excluir"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>'}${aView==='board'&&!t.done?`<span class="qt q${q} kqt">${QSH[q]}${q!==baseQ(t)?' · pelo prazo':''}</span>`:''}${tagHtml(t.tags)}<b><button class="kck" type="button" data-act="toggle" aria-label="${t.done?'Reabrir':'Concluir'}" title="${t.done?'Reabrir':'Concluir'}" style="--qc:${QC[effQ(t)]}"></button><span>${esc(t.title)}</span></b><div class="mt">${mt.filter(Boolean).map(x=>`<span>${x}</span>`).join('')}${t.done?'':`<button class="fx kfx" type="button" data-act="ftask" aria-label="Focar com Pomodoro" title="Focar com Pomodoro">${PLAY}</button>`}</div></div>`;
+  const stb=sst==='wait'?`<div class="kst kst-wait"><span>${waitTxt(t).replace('em espera','Em espera')}</span><button type="button" class="kres" data-act="kresume">▶ Retomar</button></div>`:sst==='doing'&&G2()!=='st'?'<div class="kst kst-doing"><span>Em andamento</span></div>':'';
+  return `<div class="kc${t.done?' done':''}${tc?' hc':''}${!t.done?' s-'+sst:''}${fresh.has(t.id)?' enter':''}${popId===t.id?' pop':''}" data-id="${esc(t.id)}"${tc?` style="--tc:${tc}"`:''} tabindex="0" role="button">${stb}${t.done?`<button class="dl kar" data-act="arch" aria-label="Finalizar" title="Finalizar (tirar do quadro)">${ARCH}</button>`:'<button class="dl" data-act="del" aria-label="Excluir" title="Excluir"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>'}${aView==='board'&&!t.done?`<span class="qt q${q} kqt">${QSH[q]}${q!==baseQ(t)?' · pelo prazo':''}</span>`:''}${tagHtml(t.tags)}<b><button class="kck" type="button" data-act="toggle" aria-label="${t.done?'Reabrir':'Concluir'}" title="${t.done?'Reabrir':'Concluir'}" style="--qc:${QC[effQ(t)]}"></button><span>${esc(t.title)}</span></b><div class="mt">${mt.filter(Boolean).map(x=>`<span>${x}</span>`).join('')}${t.done?'':`<button class="fx kfx" type="button" data-act="ftask" aria-label="Focar com Pomodoro" title="Focar com Pomodoro">${PLAY}</button>`}</div></div>`;
 }
 function renderBoard(all,fa,fq){
   const board=$('#aBoard');

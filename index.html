@@ -221,6 +221,7 @@ ul.tasks{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 <section class="view" id="hoje">
   <div class="hhead"><div><p class="sub" id="greet" style="margin:0 0 4px"></p>
   <h1 class="big" id="hojeDate"></h1></div><div class="hbtns"><button class="btn ghost" data-act="plan">Planejar o dia</button><button class="btn y" data-act="new">+ Nova atividade</button></div></div>
+  <div id="dayw"></div>
   <div id="now"></div>
   <div id="rocks"></div>
   <div id="scan"></div>
@@ -472,6 +473,7 @@ body.dragging{cursor:grabbing;user-select:none}
 <section class="view" id="relatorio">
   <div class="hhead"><h1 class="big">Relatório</h1><div class="seg" id="rPer"><button type="button" data-p="7" class="on">7 dias</button><button type="button" data-p="30">30 dias</button></div></div>
   <div class="rtop" id="rToday"></div>
+  <div class="block kpi" id="rKpi"></div>
   <div id="rWeek"></div>
   <div class="ast" id="rStats"></div>
   <div class="block"><div class="hhead"><h2 style="font-size:18px">O que eu fiz</h2><div class="wnav"><button class="ib" type="button" id="rdPrev" aria-label="Dia anterior"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button class="wtoday" type="button" id="rdToday"><b id="rdLabel">Hoje</b></button><button class="ib" type="button" id="rdNext" aria-label="Próximo dia"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
@@ -707,6 +709,27 @@ nav .nb{display:none}
         <label class="tg2"><input type="checkbox" id="pVib"><span></span>Vibrar o celular</label>
         <p class="sub" style="font-size:13px">No celular, o alarme só toca com o hub aberto na tela. Com a tela apagada, o sistema pausa o site.</p>
       </div>
+  </div>
+</div>
+<div class="ov" id="kpiSheet" role="dialog" aria-modal="true" aria-labelledby="kpiH">
+  <div class="sheet plw">
+    <div class="plhead"><h2 id="kpiH">Parâmetros da avaliação</h2><button class="ib" type="button" data-close aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="sub">Escolha como você quer ser avaliado. Cada perfil segue a lógica de um tipo de empresa e muda o peso de cada grupo e algumas metas.</p>
+    <div class="kpro" id="kpiPro"></div>
+    <h3 class="rsub">Pesos deste perfil</h3>
+    <div class="kpw" id="kpiW"></div>
+    <h3 class="rsub">Metas <small>ajuste ao seu trabalho</small></h3>
+    <div class="kpt2" id="kpiT"></div>
+    <button class="link" type="button" id="kpiReset">Voltar às metas do perfil</button>
+  </div>
+</div>
+<div class="ov" id="dwSheet" role="dialog" aria-modal="true" aria-labelledby="dwH">
+  <div class="sheet plw">
+    <div class="plhead"><div><h2 id="dwH">Iniciar o dia</h2><small class="dwsub" id="dwSub"></small></div><button class="ib" type="button" data-close aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="dwprog"><div id="dwBar"></div></div>
+    <ol class="dwl" id="dwList"></ol>
+    <div class="dwed" id="dwEd" hidden><label class="f" for="dwTxt">Itens da rotina (um por linha)</label><textarea id="dwTxt" rows="6"></textarea><small class="sub">Os itens automáticos (planejamento, atividades em andamento e primeira tarefa de amanhã) são verificados pelo hub e não podem ser removidos.</small><div class="hbtns"><button class="btn ghost sm" type="button" id="dwEdC">Cancelar</button><button class="btn y sm" type="button" id="dwEdS">Salvar rotina</button></div></div>
+    <div class="dwf"><button class="link" type="button" id="dwEdit">Editar rotina</button><button class="btn y" type="button" id="dwGo" disabled>Iniciar o dia</button></div>
   </div>
 </div>
 <div class="ov" id="sSheet" role="dialog" aria-modal="true" aria-labelledby="ssH">
@@ -1597,6 +1620,86 @@ nav a.on svg{background:color-mix(in srgb,var(--pri) 14%,transparent);color:var(
 .kres:active{transform:scale(.94)}
 .mxv .kc.s-wait{order:9}
 </style>
+<style>
+/* ===== Produtividade real ===== */
+.kpi{padding:18px}
+.kh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.kh h2{margin:0;font-size:20px}.kh small{color:var(--mute);font-size:12.5px}
+.kprob{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--head);font-weight:600;font-size:13px}
+.kprob svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.kprob:hover{border-color:var(--pri);color:var(--pri)}
+.kv{--vc:var(--mute);display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;margin-top:16px;padding:16px;border-radius:20px;background:color-mix(in srgb,var(--vc) 7%,var(--bg));border:1px solid color-mix(in srgb,var(--vc) 22%,var(--line))}
+.kv-ok{--vc:#10b981}.kv-mid{--vc:#f5a524}.kv-low{--vc:#ef4444}
+.kring{--p:0;width:108px;height:108px;border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,var(--bg) 79%,transparent 80% 100%),conic-gradient(var(--vc) calc(var(--p)*1%),color-mix(in srgb,var(--vc) 14%,var(--plane)) 0)}
+.kring b{font-family:var(--fd);font-size:34px;font-weight:600;color:var(--head);line-height:1}.kring span{font-size:11px;color:var(--mute)}
+.kvt>b{font-family:var(--fd);font-size:20px;color:var(--head)}.kvt p{margin:4px 0 10px;color:var(--ink);font-size:14px;line-height:1.5}
+.kgb{display:flex;flex-wrap:wrap;gap:6px}
+.kgc{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:12.5px;color:var(--ink)}
+.kgc b{color:var(--head)}.kgc small{color:var(--mute);font-size:11px}
+.kgc i,.ktn i{width:8px;height:8px;border-radius:50%;background:var(--kc,#94a3b8);flex:none}
+.k-ok{--kc:#10b981}.k-mid{--kc:#f5a524}.k-low{--kc:#ef4444}.k-na{--kc:#94a3b8}
+.krec{margin-top:14px;padding:14px;border-radius:16px;background:var(--plane)}
+.krec h3{margin:0 0 8px;font-size:14px;color:var(--head)}
+.kri{display:flex;gap:10px;align-items:flex-start;padding:6px 0}
+.kri>span{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--pri);color:#fff;font-size:12px;font-weight:700}
+.kri b{display:block;color:var(--head);font-size:14px}.kri small{color:var(--mute);font-size:13px;line-height:1.45}
+.kgrp{margin-top:18px}
+.kgrp h3{margin:0 0 8px;font-size:15px;color:var(--head)}.kgrp h3 small{display:block;font-weight:500;color:var(--mute);font-size:12px;margin-top:2px}
+.kgrid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));align-items:start}
+.kt{border:1px solid var(--line);border-radius:16px;background:var(--bg);transition:border-color .2s,box-shadow .2s}
+.kt[open]{grid-column:1/-1;border-color:color-mix(in srgb,var(--kc) 45%,var(--line));box-shadow:var(--sh)}
+.kt summary{list-style:none;cursor:pointer;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:baseline}
+.kt summary::-webkit-details-marker{display:none}
+.ktn{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--ink);grid-column:1/-1}
+.ktv{font-family:var(--fd);font-size:24px;font-weight:600;color:var(--head);line-height:1.2}.ktv small{font-size:13px;color:var(--mute);font-weight:500;margin-left:2px}
+.ktg{font-size:12px;color:var(--mute);text-align:right}
+.ktb{grid-column:1/-1;height:5px;border-radius:999px;background:var(--plane);overflow:hidden;margin-top:6px}
+.ktb>span{display:block;height:100%;border-radius:999px;background:var(--kc,var(--pri));transition:width .6s var(--ease)}
+.ktx{padding:0 14px 14px;font-size:13.5px;line-height:1.55;color:var(--ink)}.ktx p{margin:0 0 8px}
+.ktip{padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--kc) 8%,var(--plane))}
+.ktx small{color:var(--mute);font-size:12px}
+.ksrc{margin:14px 0 0;font-size:12px;color:var(--mute)}
+.kpro{display:grid;gap:8px;margin:12px 0}
+.kpc{text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.kpc b{display:block;color:var(--head)}.kpc small{color:var(--mute);font-size:12.5px}
+.kpc.on{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 18%,transparent)}
+.kpw{display:grid;gap:6px}.kpw>div{display:grid;grid-template-columns:150px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:13px}.kpw .ktb{margin:0;grid-column:auto}.kpw .ktb>span{background:var(--pri)}.kpw b{text-align:right;color:var(--head)}
+.kpt2{display:grid;gap:6px}
+.kti{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.ktin{display:inline-flex;align-items:center;gap:6px}.ktin input{width:84px;min-height:38px;text-align:right}.ktin small{color:var(--mute);width:14px}
+@media(max-width:560px){.kv{grid-template-columns:1fr;justify-items:center;text-align:center}.kgb{justify-content:center}.kgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.ktv{font-size:20px}.kt summary{grid-template-columns:1fr;padding:11px 12px}.ktg{text-align:left;font-size:11.5px}.ktn{font-size:12.5px}.kpw>div{grid-template-columns:110px minmax(0,1fr) 40px}}
+</style>
+<style>
+/* ===== Iniciar / finalizar dia ===== */
+.dww{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px;border-radius:var(--r);border:1px solid var(--line);background:var(--bg);box-shadow:var(--sh);margin:0 0 14px}
+.dww b{display:block;color:var(--head);font-size:15.5px}.dww small{color:var(--mute);font-size:13px}
+.dwi{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--dc) 14%,transparent);color:var(--dc)}
+.dwi svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.dww-0{--dc:#f5a524;background:linear-gradient(100deg,color-mix(in srgb,#f5a524 8%,var(--bg)),var(--bg) 60%)}
+.dww-1{--dc:#10b981}.dww-1 .dwi i{width:12px;height:12px;border-radius:50%;background:#10b981;box-shadow:0 0 0 0 #10b98155;animation:dwp 2s infinite}
+@keyframes dwp{70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.dww-2{--dc:var(--pri);opacity:.92}
+@media(max-width:560px){.dww{grid-template-columns:auto minmax(0,1fr)}.dww>.btn,.dww>.link{grid-column:1/-1;width:100%}}
+.dwsub{color:var(--mute);font-size:13px}
+.dwprog{height:6px;border-radius:999px;background:var(--plane);margin:12px 0 6px;overflow:hidden}.dwprog div{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--pri),#10b981);transition:width .4s var(--ease)}
+.dwl{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.dwl li{padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);display:grid;gap:6px;transition:background .2s,border-color .2s}
+.dwl li.d{background:color-mix(in srgb,#10b981 7%,var(--bg));border-color:color-mix(in srgb,#10b981 35%,var(--line))}
+.dwl label{display:flex;gap:10px;align-items:center;cursor:pointer;font-weight:600;color:var(--head)}
+.dwl input[type=checkbox]{width:22px;height:22px;accent-color:#10b981;flex:none}
+.dwl li.d label span{color:var(--mute);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mute) 50%,transparent)}
+.dwa{display:flex;gap:10px;align-items:center;font-weight:600;color:var(--head)}
+.dwa i{width:22px;height:22px;border-radius:7px;border:2px dashed var(--line);display:grid;place-items:center;font-style:normal;font-size:13px;color:#fff;flex:none}
+.dwl li.d .dwa i{background:#10b981;border:0}
+.dwa em{font-style:normal;font-size:11px;font-weight:600;color:var(--pri);background:color-mix(in srgb,var(--pri) 10%,transparent);padding:2px 7px;border-radius:999px;margin-left:8px}
+.dwl small{color:var(--mute);font-size:12.5px;padding-left:32px}
+.dwl li>.btn{justify-self:start;margin-left:32px}
+.dwt{display:flex;gap:6px;align-items:center;margin-left:32px;flex-wrap:wrap}.dwt span{flex:1;min-width:140px;font-size:14px;color:var(--ink)}
+.dwsel{margin-left:32px;width:calc(100% - 32px)}
+.dwf{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;position:sticky;bottom:0;background:var(--bg);padding-top:10px}
+.dwf .btn{min-width:170px}.dwf .btn:disabled{opacity:.55;cursor:not-allowed}
+.dwed textarea{width:100%;font:inherit}
+</style>
 <nav aria-label="Seções"><div class="wrap"><div class="brand nb"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect class="bl" x="2" y="9" width="21" height="21" rx="6"/><rect class="cy" x="15" y="2" width="15" height="15" rx="4.5"/></svg><span>Meu <b>hub</b></span></div>
   <a href="#hoje" data-v="hoje"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Hoje</a>
   <a href="#atividades" data-v="atividades"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7 5M3.5 12l1.5 1.5L7 11M3.5 18l1.5 1.5L7 17"/></svg>Atividades</a>
@@ -1726,7 +1829,7 @@ function put(col,obj){
     if(b==='done'&&a!=='done'&&!obj._nolog){obj={...obj,doneTs:Date.now()};fin=!!prev}
     if(prev&&a==='done'&&b!=='done')obj={...obj,doneTs:null};
     if(b==='wait'&&a!=='wait'&&!obj._nolog)obj={...obj,waitSince:Date.now()};
-    if(b!=='wait'&&obj.waitSince)obj={...obj,waitSince:null};
+    if(b!=='wait'&&obj.waitSince){if(a==='wait'&&!obj._nolog)obj={...obj,waitMs:(obj.waitMs||0)+Math.max(0,Date.now()-obj.waitSince)};obj={...obj,waitSince:null}}
     if(prev&&!obj._nolog&&a==='doing'&&(b==='wait'||b==='done')){step={id:uid(),t:'',at:Date.now(),d:today(),k:b};obj={...obj,log:[...(obj.log||[]),step]}}
   }
   if(obj._nolog){obj={...obj};delete obj._nolog}
@@ -1857,7 +1960,7 @@ function renderInner(){
   const EMP=[null,'Nada urgente e importante. Ótimo sinal.','Nada agendado. Coloque aqui o que faz você avançar.','Nada aqui.','Nada aqui.'];
   $('#mx').innerHTML=[1,2,3,4].map(q=>`<div class="qb" style="--qc:${QC[q]};--i:${q}"><h2>${QS[q].n}<span>${by[q].length+(q===2?st.length:0)}</span></h2><p>${QS[q].d}</p>${q===2?studyRows:''}${by[q].length||(q===2&&st.length)?(by[q].length?list(by[q],'',{noTag:true}):''):`<div class="empty">${EMP[q]}</div>`}</div>`).join('');
   $('#doneHint').textContent=doneT.length?'bom trabalho':'';
-  drawNow(all,td);drawRocks();drawScan(td);drawReport();drawWeekCard();
+  drawNow(all,td);drawRocks();drawScan(td);drawDayW();drawReport();drawWeekCard();
   $('#doneToday').innerHTML=list(doneT,'Nada concluído ainda hoje.',{noTag:true});
 
   // atividades
@@ -2854,7 +2957,7 @@ function drawReport(){
   const prod=rec.filter(d=>d.score>=70).length,fmin=days.reduce((a,d)=>a+d.focus,0),dn=days.reduce((a,d)=>a+d.doneDay.length,0);
   let streak=0;for(let i=days.length-1;i>=0;i--){const d=days[i];if(i===days.length-1&&d.score==null)continue;if(d.score!=null&&d.score>=70)streak++;else break}
   $('#rStats').innerHTML=`<div class="hl"><b>${avg}</b><span>nota média</span></div><div><b>${prod}/${rPer}</b><span>dias produtivos</span></div><div><b>${fmtMin(fmin)}</b><span>de foco</span></div><div><b>${dn}</b><span>atividades concluídas</span></div>`+(streak>1?`<div><b>${streak}</b><span>dias produtivos seguidos</span></div>`:'');
-  drawMacro(days);drawDid();
+  drawMacro(days);drawDid();drawKpi(days);
   $('#rChart').innerHTML=days.map(d=>{const[,c]=lvl(d.score);const dt=pd(d.k);return `<div class="rc" title="${esc(dt.toLocaleDateString('pt-BR'))}: ${d.score??'sem registro'}"><div class="rcb"><i class="rs-${c}" style="height:${d.score??0}%"></i></div><small>${rPer>7?dt.getDate():DN[dt.getDay()]}</small></div>`}).join('');
   const qc={1:0,2:0,3:0,4:0};for(const d of days)for(const x of d.doneDay)qc[baseQ(x)]++;
   const qt=qc[1]+qc[2]+qc[3]+qc[4];
@@ -3111,6 +3214,159 @@ function drawFToday(){
   const qs=ss.filter(s=>s.q),qa=qs.length?qs.reduce((a,s)=>a+s.q,0)/qs.length:0;
   $('#fToday').innerHTML=`<div class="ftd"><div><b>${pom}</b><span>${pom===1?'ciclo hoje':'ciclos hoje'}</span></div><div><b>${fmtMin(mins)}</b><span>de ${fmtMin(g)} da meta</span></div><div><b>${qa?['','Disperso','Ok','Focado'][Math.round(qa)]:'–'}</b><span>qualidade do foco</span></div></div><div class="ftbar"><div style="width:${Math.min(100,mins/g*100)}%"></div></div><div class="fdots">${ss.slice(-16).map(s=>`<i class="q${s.q||0}" title="${fmtMin(+s.min||0)}"></i>`).join('')}</div>`;
 }
+
+/* ---------- produtividade real (indicadores de operações) ---------- */
+const KGRP={out:['Entrega','Resultado: o que saiu pronto (Grove: meça saída, não atividade)'],inp:['Esforço controlável','Entradas que você controla e que geram o resultado (Amazon: input metrics)'],flow:['Fluxo','Como o trabalho anda: espera, tempo de ciclo, acúmulo (Toyota / Lean / Kanban)'],att:['Atenção','Qualidade do foco e fragmentação (Microsoft, Gloria Mark, Deep Work)']};
+const KPRO={
+  eq:{n:'Equilibrado',d:'Mistura das práticas abaixo. Bom ponto de partida.',w:{out:40,inp:25,flow:20,att:15},t:{}},
+  ops:{n:'Operações (Toyota / Lean)',d:'Prazo, fluxo e pouco acúmulo. Ideal para manutenção, produção e atendimento.',w:{out:35,inp:15,flow:40,att:10},t:{prazo:95,ciclo:24,flow:40}},
+  tech:{n:'Metas e resultado (Google / Intel)',d:'Cumprir o que planejou (meta de 60–70%, estilo OKR) e entregar o importante.',w:{out:45,inp:20,flow:15,att:20},t:{plano:70,imp:65}},
+  deep:{n:'Estudo e conhecimento (Deep Work)',d:'Blocos longos de foco sem interrupção. Ideal para faculdade e projetos.',w:{out:25,inp:35,flow:10,att:30},t:{blocos:70,trocas:4}}
+};
+const KDEF={ent:10,plano:70,prazo:90,imp:60,diasPl:80,blocos:60,qual:2.3,flow:30,ciclo:48,trocas:5};
+const KLBL={ent:['Entregas por semana','',1,100],plano:['Cumprimento do plano','%',10,100],prazo:['Entregas no prazo','%',10,100],imp:['Entregas importantes','%',10,100],diasPl:['Dias planejados','%',10,100],blocos:['Blocos de foco ≥ 25 min','%',10,100],qual:['Qualidade do foco (1 a 3)','',1,3],flow:['Eficiência de fluxo','%',5,90],ciclo:['Tempo de ciclo máximo','h',1,720],trocas:['Trocas de contexto por dia (máx.)','',1,20]};
+function kpiCfg(){const p=(S.prefs||{}).kpi||{};const pro=KPRO[p.pro]?p.pro:'eq';return {pro,w:KPRO[pro].w,t:{...KDEF,...KPRO[pro].t,...(p.t||{})},raw:p}}
+const kpiSave=o=>put('prefs',{...((S.prefs||{}).kpi||{}),...o,id:'kpi'});
+const med=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const fmtH=h=>h<1?Math.max(1,Math.round(h*60))+' min':h<48?(Math.round(h*10)/10).toString().replace('.',',')+' h':Math.round(h/24)+' dias';
+function kpiCalc(days){
+  const C=kpiCfg(),T=C.t,keys=new Set(days.map(d=>d.k)),td=today(),now=Date.now();
+  const tasks=Object.values(S.tasks),doneP=tasks.filter(t=>t.done&&keys.has(t.doneAt));
+  const sess=Object.values(S.sessions).filter(s=>keys.has(s.date)),rec=days.filter(d=>d.score!=null);
+  const hi=(v,t)=>v==null?null:Math.max(0,Math.min(1,v/t)),lo=(v,t)=>v==null?null:v<=t?1:Math.max(0,t/v);
+  const I=[];const add=(g,id,n,val,disp,goal,sc,why,tip,src)=>I.push({g,id,n,val,disp,goal,sc,why,tip,src});
+  // ENTREGA
+  const perW=doneP.length/(days.length/7);
+  add('out','ent','Entregas',perW,doneP.length?`${Math.round(perW*10)/10}`.replace('.',',')+'<small>/semana</small>':'0',`meta ≥ ${T.ent}/semana`,hi(perW,T.ent),'Atividades concluídas no período. É o resultado concreto, o que Andy Grove (Intel) chama de saída: o que importa é o que ficou pronto, não o quanto você se ocupou.','Quebre atividades grandes em entregas menores e conclua antes de começar outra.','Grove, High Output Management');
+  let pT=0,pD=0;for(const d of days)if(d.ids&&d.ids.length){pT+=d.ids.length;pD+=d.donePl.length}
+  const plano=pT?pD/pT*100:null;
+  add('out','plano','Cumprimento do plano',plano,plano==null?'–':Math.round(plano)+'%',`meta ${T.plano}%`,hi(plano,T.plano),`Do que você planejou, quanto concluiu. O Google considera 60–70% o ponto ideal em metas ousadas; bater 100% sempre indica que você está planejando pouco.${plano!=null&&plano>=95&&pT>=8?' <b>Você está acima de 95%: pode planejar um pouco mais.</b>':''}`,'Planeje 3 prioridades por dia e marque o "sapo" (a mais difícil) para fazer primeiro.','Google re:Work (OKRs)');
+  const wd=doneP.filter(t=>t.date),ot=wd.filter(t=>t.doneAt<=t.date).length,prazo=wd.length?ot/wd.length*100:null;
+  add('out','prazo','Entregas no prazo',prazo,prazo==null?'–':Math.round(prazo)+'%',`meta ≥ ${T.prazo}%`,hi(prazo,T.prazo),`Das concluídas que tinham prazo, quantas saíram até a data (${ot} de ${wd.length}). É o OTD (on-time delivery), indicador clássico de operações.`,'Coloque prazos realistas e revise na segunda-feira o que vence na semana.','Indicador OTD de operações');
+  const imp=doneP.length?doneP.filter(t=>baseQ(t)<=2).length/doneP.length*100:null,q2=doneP.length?doneP.filter(t=>baseQ(t)===2).length/doneP.length*100:0;
+  add('out','imp','Entregas importantes',imp,imp==null?'–':Math.round(imp)+'%',`meta ≥ ${T.imp}%`,hi(imp,T.imp),`Quanto do que você entregou era importante (quadrantes 1 e 2 da matriz). ${Math.round(q2)}% foi "Não urgente e importante", que é onde Covey diz que está o avanço de verdade. Grove pede para sempre parear quantidade com qualidade: este é o par de "Entregas".`,'Reserve um bloco fixo por dia para algo do quadrante "Não urgente e importante".','Covey; Grove (indicadores pareados)');
+  // ESFORÇO
+  const fAvg=rec.length?rec.reduce((a,d)=>a+d.focus,0)/rec.length:null;
+  add('inp','foco','Foco por dia',fAvg,fAvg==null?'–':fmtMin(Math.round(fAvg)),`meta ${fmtMin(getGoal())}`,hi(fAvg,getGoal()),'Média de minutos de foco registrados nos dias em que você trabalhou. É uma entrada controlável: você decide reservar o tempo. A Amazon acompanha principalmente esse tipo de métrica, porque é ela que move o resultado.','Agende os blocos de foco na agenda como se fossem reuniões.','Amazon, Working Backwards');
+  const dp=rec.length?rec.filter(d=>d.plan).length/rec.length*100:null;
+  add('inp','diasPl','Dias planejados',dp,dp==null?'–':Math.round(dp)+'%',`meta ≥ ${T.diasPl}%`,hi(dp,T.diasPl),'Dias com planejamento feito, entre os dias em que você trabalhou. Planejar é a entrada que mais protege o resultado contra urgências.','Faça o planejamento do dia antes de abrir e-mail e WhatsApp.','Amazon (input metrics); Covey');
+  // FLUXO
+  const fl=doneP.filter(t=>t.startedAt&&t.doneTs&&t.doneTs>t.startedAt).map(t=>{const c=t.doneTs-t.startedAt;return {c,a:Math.max(0,c-(t.waitMs||0))}});
+  const fe=fl.length?fl.reduce((a,x)=>a+x.a,0)/fl.reduce((a,x)=>a+x.c,0)*100:null;
+  const waitShare=fe==null?0:100-fe;
+  add('flow','flow','Eficiência de fluxo',fe,fe==null?'–':Math.round(fe)+'%',`meta ≥ ${T.flow}%`,hi(fe,T.flow),`Do tempo entre começar e concluir, quanto a atividade ficou em andamento em vez de parada esperando (${Math.round(waitShare)}% foi espera). No Lean, a maioria das organizações fica bem baixo disso e 40% ou mais é considerado nível de excelência.`,'Cobre retornos no mesmo dia e evite começar algo que depende de terceiros sem antes pedir o que falta.','Lean / Kanban (flow efficiency)');
+  const ct=med(fl.map(x=>x.c/3600000));
+  add('flow','ciclo','Tempo de ciclo',ct,ct==null?'–':fmtH(ct),`meta ≤ ${fmtH(T.ciclo)}`,lo(ct,T.ciclo),'Tempo mediano entre começar uma atividade e concluí-la. Pela Lei de Little, quanto mais coisas em andamento ao mesmo tempo, maior fica esse tempo.','Termine antes de começar: limite a 3 atividades em andamento.','Lei de Little; Kanban');
+  const wip=tasks.filter(t=>!t.done&&!t.arch&&stOf(t)==='doing').length;
+  add('flow','wip','Em andamento agora',wip,String(wip),`meta ≤ ${WIP}`,lo(wip,WIP),'Atividades abertas ao mesmo tempo. Acúmulo de trabalho em andamento é um dos desperdícios do Sistema Toyota: tudo anda devagar.','Escolha 1 para concluir e coloque as outras em espera ou de volta em "a fazer".','Sistema Toyota de Produção');
+  const stuck=tasks.filter(t=>!t.done&&!t.arch&&stOf(t)==='wait'&&t.waitSince&&now-t.waitSince>=172800000).length;
+  const late=tasks.filter(t=>!t.done&&!t.arch&&t.date&&t.date<td).length;
+  add('flow','parado','Paradas ou atrasadas',stuck+late,String(stuck+late),'meta 0',(stuck+late)===0?1:Math.max(0,1-(stuck+late)*.2),`${stuck} em espera há mais de 2 dias e ${late} com prazo vencido. Item envelhecendo no quadro é o primeiro sinal de gargalo.`,'Hoje: mande uma mensagem cobrando cada item parado e renegocie os prazos vencidos.','Kanban (work item age)');
+  // ATENÇÃO
+  const valid=sess.filter(s=>(+s.min||0)>=5),bl=valid.length?valid.filter(s=>(+s.min||0)>=25).length/valid.length*100:null;
+  add('att','blocos','Blocos de foco ≥ 25 min',bl,bl==null?'–':Math.round(bl)+'%',`meta ≥ ${T.blocos}%`,hi(bl,T.blocos),'Quanto dos seus focos durou pelo menos 25 minutos. A pesquisadora Gloria Mark (UC Irvine) mostrou que voltar para uma tarefa depois de uma interrupção pode levar perto de meia hora: blocos curtos rendem pouco.','Silencie notificações durante o foco e anote distrações no campo do Foco em vez de agir nelas.','Gloria Mark, Attention Span');
+  const rq=sess.filter(s=>s.q),qa=rq.length?rq.reduce((a,s)=>a+s.q,0)/rq.length:null;
+  add('att','qual','Qualidade do foco',qa,qa==null?'–':['','Disperso','Ok','Focado'][Math.round(qa)],`meta ≥ ${['','Disperso','Ok','Focado'][Math.round(T.qual)]}`,qa==null?null:hi(qa-1,T.qual-1),`Média da sua avaliação ao fim de cada foco (${rq.length} ${rq.length===1?'avaliação':'avaliações'}). Tempo não é tudo: 1 hora dispersa rende menos que 30 min focados.`,'Responda "Como foi este foco?" sempre: ajuda a ver em que horário você rende mais.','Deep Work (Newport)');
+  const sw=rec.map(d=>{const s=new Set();for(const t of tasks)if((t.log||[]).some(x=>x.d===d.k))s.add(t.id);for(const x of sess)if(x.date===d.k&&x.task)s.add(x.task);return s.size}).filter(n=>n>0);
+  const swA=sw.length?sw.reduce((a,b)=>a+b,0)/sw.length:null;
+  add('att','trocas','Trocas de contexto',swA,swA==null?'–':(Math.round(swA*10)/10).toString().replace('.',',')+'<small>/dia</small>',`meta ≤ ${T.trocas}/dia`,lo(swA,T.trocas),'Quantas atividades diferentes você tocou por dia. A Microsoft mediu que profissionais são interrompidos em média a cada 2 minutos; cada troca custa tempo de reorientação.','Agrupe tarefas parecidas (e-mails, ligações, varredura) em blocos nos horários fixos.','Microsoft Work Trend Index 2025');
+  // notas
+  const G={};for(const g of Object.keys(KGRP)){const v=I.filter(x=>x.g===g&&x.sc!=null);G[g]=v.length?v.reduce((a,x)=>a+x.sc,0)/v.length:null}
+  let ws=0,wt=0;for(const g in G)if(G[g]!=null){ws+=G[g]*C.w[g];wt+=C.w[g]}
+  const idx=wt?Math.round(ws/wt*100):null;
+  const enough=doneP.length+valid.length>=3;
+  const eff=[G.inp,G.att].filter(x=>x!=null),effS=eff.length?eff.reduce((a,b)=>a+b,0)/eff.length:null,outS=G.out;
+  let v;
+  if(!enough)v=['Poucos dados ainda','Use o hub por alguns dias (conclua atividades e use o Foco) para o diagnóstico ficar confiável.','none'];
+  else if(outS>=.7&&(effS==null||effS>=.6))v=['Produtivo de verdade','Você entrega e o esforço está bem direcionado. Mantenha o ritmo e proteja os blocos de foco.','ok'];
+  else if(outS>=.7)v=['Entregando, mas no limite','As entregas estão boas, mas com pouco foco registrado ou muito fragmentado. Isso costuma esconder sobrecarga ou tarefas importantes ficando para trás.','mid'];
+  else if(effS!=null&&effS>=.6)v=['Ocupado, mas entregando pouco','Tem esforço, mas pouco vira entrega. Grove alerta: atividade não é resultado. Termine o que começou antes de abrir novas frentes.','mid'];
+  else v=['Abaixo do potencial','Pouca entrega e pouco foco no período. Comece pequeno: planeje 3 prioridades e faça 2 blocos de foco por dia.','low'];
+  if(enough&&doneP.length>=4){const q1=doneP.filter(t=>baseQ(t)===1).length/doneP.length;if(q1>=.5)v[1]+=' Atenção: mais da metade das entregas foi urgente; muito tempo apagando incêndio.'}
+  const recs=I.filter(x=>x.sc!=null&&x.sc<.8).sort((a,b)=>a.sc*C.w[a.g]/100-b.sc*C.w[b.g]/100||a.sc-b.sc).slice(0,3);
+  return {C,I,G,idx,v,recs};
+}
+const kst=s=>s==null?'na':s>=.85?'ok':s>=.55?'mid':'low';
+function drawKpi(days){
+  const box=$('#rKpi');if(!box)return;
+  const R=kpiCalc(days),C=R.C,open=new Set([...box.querySelectorAll('details[open]')].map(d=>d.dataset.k));
+  const ring=R.idx==null?0:R.idx;
+  box.innerHTML=`<div class="kh"><div><h2>Produtividade real</h2><small>Indicadores que grandes empresas usam para avaliar desempenho · ${rPer} dias</small></div><button class="kprob" type="button" id="kpiOpen">${esc(KPRO[C.pro].n)}<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
+  <div class="kv kv-${R.v[2]}"><div class="kring" style="--p:${ring}"><b>${R.idx??'–'}</b><span>de 100</span></div><div class="kvt"><b>${R.v[0]}</b><p>${R.v[1]}</p><div class="kgb">${Object.keys(KGRP).map(g=>`<span class="kgc k-${kst(R.G[g])}" title="${esc(KGRP[g][1])}"><i></i>${KGRP[g][0]} <b>${R.G[g]==null?'–':Math.round(R.G[g]*100)}</b><small>peso ${C.w[g]}%</small></span>`).join('')}</div></div></div>
+  ${R.recs.length?`<div class="krec"><h3>O que mais melhora seu resultado agora</h3>${R.recs.map((x,i)=>`<div class="kri"><span>${i+1}</span><div><b>${x.n}</b><small>${x.tip}</small></div></div>`).join('')}</div>`:''}
+  ${Object.keys(KGRP).map(g=>`<div class="kgrp"><h3>${KGRP[g][0]} <small>${KGRP[g][1]}</small></h3><div class="kgrid">${R.I.filter(x=>x.g===g).map(x=>`<details class="kt k-${kst(x.sc)}" data-k="${x.id}"${open.has(x.id)?' open':''}><summary><span class="ktn"><i></i>${x.n}</span><b class="ktv">${x.disp}</b><span class="ktg">${x.goal}</span><span class="ktb"><span style="width:${x.sc==null?0:Math.round(x.sc*100)}%"></span></span></summary><div class="ktx"><p>${x.why}</p><p class="ktip"><b>Como melhorar:</b> ${x.tip}</p><small>Base: ${x.src}</small></div></details>`).join('')}</div></div>`).join('')}
+  <p class="ksrc">Toque em um indicador para ver o que ele mede e de onde vem. Metas e pesos podem ser ajustados em “${esc(KPRO[C.pro].n)}”. Indicadores sem dados no período ficam cinza e não entram na nota.</p>`;
+}
+document.addEventListener('click',e=>{if(e.target.closest('#kpiOpen')){drawKpiSheet();$('#kpiSheet').classList.add('on')}});
+function drawKpiSheet(){
+  const C=kpiCfg();
+  $('#kpiPro').innerHTML=Object.entries(KPRO).map(([k,p])=>`<button type="button" class="kpc${k===C.pro?' on':''}" data-pro="${k}"><b>${p.n}</b><small>${p.d}</small></button>`).join('');
+  $('#kpiW').innerHTML=Object.keys(KGRP).map(g=>`<div><span>${KGRP[g][0]}</span><div class="ktb"><span style="width:${C.w[g]}%"></span></div><b>${C.w[g]}%</b></div>`).join('');
+  $('#kpiT').innerHTML=Object.entries(KLBL).map(([k,[n,u,mn,mx]])=>`<label class="kti"><span>${n}</span><span class="ktin"><input type="number" inputmode="decimal" data-kt="${k}" min="${mn}" max="${mx}" step="${k==='qual'?0.1:1}" value="${C.t[k]}">${u?`<small>${u}</small>`:''}</span></label>`).join('');
+}
+$('#kpiPro').addEventListener('click',e=>{const b=e.target.closest('[data-pro]');if(!b)return;kpiSave({pro:b.dataset.pro,t:{}});drawKpiSheet()});
+$('#kpiT').addEventListener('change',e=>{const i=e.target.closest('[data-kt]');if(!i)return;const k=i.dataset.kt,[,,mn,mx]=KLBL[k];const v=Math.min(mx,Math.max(mn,+String(i.value).replace(',','.')||KDEF[k]));const C=kpiCfg();kpiSave({t:{...(C.raw.t||{}),[k]:v}});drawKpiSheet()});
+$('#kpiReset').addEventListener('click',()=>{kpiSave({t:{}});drawKpiSheet();toast('Metas do perfil restauradas.')});
+
+/* ---------- iniciar / finalizar o dia (rotinas obrigatórias) ---------- */
+const DW_DEF={start:['Conferir agenda e reuniões de hoje','Varredura: Agendor, e-mail e WhatsApp','Cobrar retornos do que está em espera','Reservar o primeiro bloco de foco'],end:['Responder ou anotar as pendências do e-mail e WhatsApp','Conferir prazos de amanhã','Organizar mesa e arquivos']};
+const dwRot=()=>{const p=(S.prefs||{}).rot||{};return {start:p.start||DW_DEF.start,end:p.end||DW_DEF.end}};
+const dwDay=k=>S.plans['day:'+(k||today())]||{id:'day:'+(k||today())};
+const dwSet=o=>put('plans',{...dwDay(),...o});
+let dwMode='start',dwSel=null;
+const dwDur=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<60?m+' min':Math.floor(m/60)+'h'+(m%60?pad(m%60):'')};
+function dwItems(){
+  const td=today(),d=dwDay(),R=dwRot(),open=Object.values(S.tasks).filter(t=>!t.done&&!t.arch);
+  if(dwMode==='start'){
+    const prev=Object.values(S.plans).filter(p=>p.id&&p.id.startsWith('day:')&&p.id<'day:'+td&&p.next).sort((a,b)=>b.id.localeCompare(a.id))[0];
+    const nx=prev&&S.tasks[prev.next]&&!S.tasks[prev.next].done?S.tasks[prev.next]:null;
+    const wt=open.filter(t=>stOf(t)==='wait').length;
+    const it=R.start.map((n,i)=>({k:'s'+i,n,ok:(d.sc||[]).includes('s'+i),man:1,sub:/espera/i.test(n)&&wt?`${wt} em espera agora`:''}));
+    it.push({k:'plan',n:'Planejar o dia: prioridades e o "sapo"',ok:!!S.plans[td],auto:1,sub:S.plans[td]?'Plano feito ✓':'Obrigatório: abra o planejador',btn:S.plans[td]?'':'<button class="btn sm y" type="button" data-act="plan">Planejar agora</button>'});
+    if(nx)it.unshift({k:'nx',n:'Começar pela tarefa que você escolheu ontem',ok:(d.sc||[]).includes('nx'),man:1,sub:esc(nx.title)});
+    return it;
+  }
+  const doing=open.filter(t=>stOf(t)==='doing');
+  const it=[{k:'wip',n:'Nada esquecido em andamento',ok:!doing.length,auto:1,sub:doing.length?'Defina o que aconteceu com cada uma:':'Tudo resolvido ✓',extra:doing.map(t=>`<div class="dwt"><span>${esc(t.title)}</span><button class="btn sm ghost" type="button" data-dwt="wait" data-id="${esc(t.id)}">Em espera</button><button class="btn sm ok" type="button" data-dwt="done" data-id="${esc(t.id)}">✓ Concluir</button></div>`).join('')}];
+  R.end.forEach((n,i)=>it.push({k:'e'+i,n,ok:(d.ec||[]).includes('e'+i),man:1}));
+  const cand=open.filter(t=>stOf(t)!=='wait').sort((a,b)=>effQ(a)-effQ(b)||(a.date||'9').localeCompare(b.date||'9')).slice(0,30);
+  it.push({k:'next',n:'Escolher a primeira atividade de amanhã',ok:!!(d.next&&S.tasks[d.next]),auto:1,sub:'Amanhã o hub abre o dia com ela.',extra:`<select id="dwNext" class="dwsel"><option value="">Escolha…</option>${cand.map(t=>`<option value="${esc(t.id)}"${d.next===t.id?' selected':''}>${esc(t.title)}</option>`).join('')}</select>`});
+  return it;
+}
+function drawDw(){
+  const it=dwItems(),ok=it.filter(x=>x.ok).length,all=ok===it.length,d=dwDay();
+  $('#dwH').textContent=dwMode==='start'?'Iniciar o dia':'Finalizar o dia';
+  $('#dwSub').textContent=dwMode==='start'?'Rotina obrigatória: conclua todos os itens para começar.':`Rotina obrigatória de encerramento${d.start?' · trabalhando desde '+hm(d.start)+' ('+dwDur(Date.now()-d.start)+')':''}`;
+  $('#dwBar').style.width=(ok/it.length*100)+'%';
+  $('#dwList').innerHTML=it.map(x=>`<li class="${x.ok?'d':''}${x.auto?' au':''}">${x.man?`<label><input type="checkbox" data-dwk="${x.k}" ${x.ok?'checked':''}><span>${esc(x.n)}</span></label>`:`<div class="dwa"><i>${x.ok?'✓':''}</i><span>${esc(x.n)}<em>automático</em></span></div>`}${x.sub?`<small>${x.sub}</small>`:''}${x.btn||''}${x.extra||''}</li>`).join('');
+  const go=$('#dwGo');go.disabled=!all;go.textContent=all?(dwMode==='start'?'Iniciar o dia':'Encerrar o dia'):`Faltam ${it.length-ok} ${it.length-ok===1?'item':'itens'}`;
+}
+function openDw(m){dwMode=m;$('#dwEd').hidden=true;$('#dwList').hidden=false;drawDw();$('#dwSheet').classList.add('on')}
+$('#dwList').addEventListener('change',e=>{
+  const c=e.target.closest('[data-dwk]');if(c){const k=c.dataset.dwk,f=dwMode==='start'?'sc':'ec',d=dwDay(),a=new Set(d[f]||[]);c.checked?a.add(k):a.delete(k);dwSet({[f]:[...a]});if(c.checked)uiSound&&uiSound('done');drawDw();return}
+  if(e.target.id==='dwNext'){dwSet({next:e.target.value||null});drawDw()}
+});
+$('#dwList').addEventListener('click',e=>{const b=e.target.closest('[data-dwt]');if(!b)return;const t=S.tasks[b.dataset.id];if(!t)return;
+  if(b.dataset.dwt==='wait')put('tasks',{...t,st:'wait'});else put('tasks',{...t,st:'done',done:true,doneAt:today()});drawDw()});
+$('#dwGo').addEventListener('click',()=>{
+  if($('#dwGo').disabled)return;
+  if(dwMode==='start'){dwSet({start:Date.now(),end:null});$('#dwSheet').classList.remove('on');toast('Dia iniciado às '+hm(Date.now())+'. Bom trabalho!')}
+  else{const d=dwDay();dwSet({end:Date.now()});$('#dwSheet').classList.remove('on');toast('Dia encerrado'+(d.start?' · '+dwDur(Date.now()-d.start)+' de trabalho':'')+'. Pode desligar a cabeça.')}
+  uiSound&&uiSound('done');
+});
+$('#dwEdit').addEventListener('click',()=>{$('#dwTxt').value=dwRot()[dwMode].join('\n');$('#dwEd').hidden=false;$('#dwList').hidden=true;$('#dwTxt').focus()});
+$('#dwEdC').addEventListener('click',()=>{$('#dwEd').hidden=true;$('#dwList').hidden=false});
+$('#dwEdS').addEventListener('click',()=>{const L=$('#dwTxt').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,12);const p=(S.prefs||{}).rot||{};put('prefs',{...p,id:'rot',[dwMode]:L.length?L:DW_DEF[dwMode]});$('#dwEd').hidden=true;$('#dwList').hidden=false;drawDw();toast('Rotina salva.')});
+function drawDayW(){
+  const box=$('#dayw');if(!box)return;const d=dwDay();
+  if($('#dwSheet').classList.contains('on')&&!$('#dwList').hidden&&!document.activeElement?.closest?.('#dwList'))drawDw();
+  if(!d.start){box.innerHTML=`<div class="dww dww-0"><div class="dwi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></div><div><b>Dia de trabalho não iniciado</b><small>Comece pela rotina de abertura: agenda, varredura, retornos e planejamento.</small></div><button class="btn y" type="button" data-act="dwstart">Iniciar dia</button></div>`;return}
+  if(!d.end){box.innerHTML=`<div class="dww dww-1"><div class="dwi"><i></i></div><div><b>Trabalhando desde ${hm(d.start)}</b><small>${dwDur(Date.now()-d.start)} de dia · finalize com a rotina de encerramento</small></div><button class="btn ghost" type="button" data-act="dwend">Finalizar dia</button></div>`;return}
+  box.innerHTML=`<div class="dww dww-2"><div class="dwi"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><b>Dia encerrado</b><small>${hm(d.start)} às ${hm(d.end)} · ${dwDur(d.end-d.start)} de trabalho${d.next&&S.tasks[d.next]?' · amanhã começa por: '+esc(S.tasks[d.next].title):''}</small></div><button class="link" type="button" data-act="dwreopen">Reabrir</button></div>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act="dwstart"],[data-act="dwend"],[data-act="dwreopen"]');if(!b)return;const a=b.dataset.act;
+  if(a==='dwstart')openDw('start');else if(a==='dwend')openDw('end');else{dwSet({end:null});toast('Dia reaberto.')}});
+setInterval(()=>{if(document.visibilityState==='visible'&&dwDay().start&&!dwDay().end)drawDayW()},60000);
 
 /* ---------- registro de ações ---------- */
 const stepTxt=x=>x.t||(x.k==='wait'?'Etapa feita · foi para Em espera':x.k==='done'?'Etapa final · Concluído':'Ação');

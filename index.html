@@ -470,6 +470,43 @@ body.dragging{cursor:grabbing;user-select:none}
   <p class="sub" style="font-size:14px">Para apagar uma conta de vez (login e dados), use o Supabase em Authentication → Users.</p>
 </section>
 
+<section class="view" id="fila">
+  <div class="hhead"><div><h1 class="big">Fila</h1><p class="sub" id="flSub" style="margin:4px 0 0"></p></div><div class="hbtns"><button class="btn ghost" type="button" id="flOpenB"></button></div></div>
+  <div class="flsetup" id="flSetup" hidden></div>
+  <div class="flgrid">
+    <div class="flmain">
+      <div class="flnow" id="flNow"></div>
+      <div class="flq"><div class="flqh"><h2>Na fila <small id="flCount"></small></h2><span class="flleg"><i class="tg-ouro"></i>Ouro fura a fila</span></div><div id="flList"></div></div>
+    </div>
+    <div class="flside">
+      <form class="fladd" id="flAdd" autocomplete="off">
+        <h2>Nova senha</h2>
+        <label class="f" for="flMsg">Mensagem do cliente <small>cole do WhatsApp</small></label>
+        <textarea id="flMsg" rows="3" placeholder="Cole aqui a mensagem que o cliente mandou"></textarea>
+        <div class="flrow"><div><label class="f" for="flName">Cliente</label><input id="flName" list="flCli" placeholder="Nome ou empresa" required></div><div><label class="f" for="flPhone">WhatsApp <small>opcional</small></label><input id="flPhone" inputmode="tel" placeholder="(85) 9 9999-9999"></div></div>
+        <datalist id="flCli"></datalist>
+        <label class="f">Categoria do cliente</label>
+        <div class="fltier" id="flTier"><button type="button" data-tier="novo">Novo</button><button type="button" data-tier="bronze">Bronze</button><button type="button" data-tier="prata">Prata</button><button type="button" data-tier="ouro">Ouro ★</button></div>
+        <label class="flurg"><input type="checkbox" id="flUrg"> Urgente (ex.: avaria parando a produção) · passa na frente de todos</label>
+        <button class="btn y" type="submit" id="flGo">Gerar senha</button>
+      </form>
+      <div class="flstats" id="flStats"></div>
+      <details class="flcfg"><summary>Ajustes da fila</summary>
+        <label class="f" for="flTitle">Nome que o cliente vê no link</label><input id="flTitle" placeholder="Ex.: Júlio · Atendimento">
+        <label class="f" for="flAvg">Tempo médio por atendimento quando ainda não há histórico (min)</label><input id="flAvg" type="number" min="1" max="120" inputmode="numeric" style="max-width:140px">
+        <p class="sub">Depois de alguns atendimentos, o hub usa a sua média real.</p>
+      </details>
+    </div>
+  </div>
+</section>
+<div class="ov" id="flMsgSheet" role="dialog" aria-modal="true" aria-labelledby="flmH">
+  <div class="sheet plw">
+    <div class="plhead"><div><h2 id="flmH">Mensagem para o cliente</h2><small class="dwsub" id="flmSub"></small></div><button class="ib" type="button" data-close aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <textarea id="flmTxt" rows="7"></textarea>
+    <div class="flmb"><button class="btn ghost" type="button" id="flmCopy">Copiar</button><a class="btn y" id="flmWa" target="_blank" rel="noopener">Abrir no WhatsApp</a></div>
+    <p class="sub" id="flmHint">Copie e cole na conversa do cliente. Com o número salvo, o botão do WhatsApp já abre a conversa com o texto pronto.</p>
+  </div>
+</div>
 <section class="view" id="relatorio">
   <div class="hhead"><h1 class="big">Relatório</h1><div class="seg" id="rPer"><button type="button" data-p="7" class="on">7 dias</button><button type="button" data-p="30">30 dias</button></div></div>
   <div class="rtop" id="rToday"></div>
@@ -1700,15 +1737,73 @@ nav a.on svg{background:color-mix(in srgb,var(--pri) 14%,transparent);color:var(
 .dwf .btn{min-width:170px}.dwf .btn:disabled{opacity:.55;cursor:not-allowed}
 .dwed textarea{width:100%;font:inherit}
 </style>
+<style>
+/* ===== Fila ===== */
+nav a{position:relative}
+nav a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.nbdg{position:absolute;top:6px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#ef4444;color:#fff;font-style:normal;font-size:11px;font-weight:700;display:grid;place-items:center;line-height:1}
+@media(min-width:1024px){.nbdg{position:static;margin-left:auto}}
+@media(max-width:1023px){nav .wrap{display:flex!important}nav .wrap>a{flex:1 1 0;min-width:0;padding-left:2px;padding-right:2px}nav a span{font-size:10.5px}}
+@media(max-width:480px){nav .wrap>a:not(.on) span{display:none}nav .wrap>a{min-height:56px}}
+.flgrid{display:grid;gap:16px;margin-top:14px}
+@media(min-width:960px){.flgrid{grid-template-columns:minmax(0,1.25fr) minmax(320px,.75fr);align-items:start}.flside{position:sticky;top:16px}}
+.flmain,.flside{display:grid;gap:14px}
+.flsetup{margin-top:12px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,#f5a524 10%,var(--bg));border:1px solid color-mix(in srgb,#f5a524 40%,var(--line))}
+.flsetup b{display:block;color:var(--head)}.flsetup small{color:var(--ink);font-size:13px}
+#flOpenB.on{border-color:color-mix(in srgb,#10b981 50%,var(--line))}
+.flcur{--tc:var(--pri);padding:18px;border-radius:24px;border:1px solid color-mix(in srgb,#10b981 35%,var(--line));background:radial-gradient(120% 100% at 0% 0%,color-mix(in srgb,#10b981 10%,var(--bg)),var(--bg) 60%);box-shadow:var(--sh)}
+.flcur.idle{border-color:var(--line);background:var(--bg);text-align:center}
+.flch{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:light-dark(#047857,#6ee7b7)}.flcur.idle .flch{justify-content:center;color:var(--mute)}
+.flpulse{width:9px;height:9px;border-radius:50%;background:#10b981;animation:dwp 2s infinite;box-shadow:0 0 0 0 #10b98155}
+.flcode{font-family:var(--fd);font-size:46px;font-weight:700;color:var(--head);line-height:1.1;margin-top:6px}
+.flcn{font-size:16px;font-weight:600;color:var(--head);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.flm{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--plane);font-size:14px;color:var(--ink);white-space:pre-wrap;max-height:9.5em;overflow:auto}
+.flcb{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.flcall{margin-top:12px;min-height:52px;font-size:16px;width:100%;max-width:420px}
+.tgb{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:color-mix(in srgb,var(--tc) 16%,transparent);color:color-mix(in srgb,var(--tc) 75%,var(--head))}
+.flq{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:14px}
+.flqh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.flqh h2{margin:0;font-size:18px}.flqh small{color:var(--mute);font-weight:600}
+.flleg{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}.flleg i{width:8px;height:8px;border-radius:50%;background:#d4a017}
+.flit{--tc:#64748b;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px;border-radius:16px;border:1px solid var(--line);border-left:4px solid var(--tc);margin-top:8px;background:var(--bg);animation:cardIn .3s var(--spring) both}
+.flit.urg{--tc:#ef4444;background:color-mix(in srgb,#ef4444 5%,var(--bg))}
+.flpos{font-family:var(--fd);font-size:20px;font-weight:700;color:var(--mute);min-width:34px;text-align:center}
+.flit:first-child .flpos{color:var(--pri)}
+.flt{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.flt b{font-family:var(--fd);font-size:17px;color:var(--head)}.flname{font-weight:600;color:var(--ink)}
+.flb .flm{max-height:3.2em;padding:6px 10px;font-size:13px;margin-top:6px}
+.flb small{display:block;margin-top:5px;color:var(--mute);font-size:12px}
+.fla{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.ib.sm{width:34px;height:34px}.ib.sm svg{fill:currentColor;stroke:none}
+.flx{grid-column:1/-1;display:none;gap:14px;padding:6px 0 0 46px;flex-wrap:wrap}.flit.open .flx{display:flex}
+.link.danger{color:light-dark(#b42318,#fca5a5)}
+@media(max-width:600px){.flit{grid-template-columns:auto minmax(0,1fr)}.fla{grid-column:1/-1;justify-content:flex-start;padding-left:46px}}
+.fladd{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:16px}
+.fladd h2{margin:0 0 6px;font-size:18px}.fladd textarea{width:100%;font:inherit;resize:vertical}
+.flrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:420px){.flrow{grid-template-columns:1fr}}
+.fltier{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.fltier button{min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;color:var(--ink);font-size:13.5px}
+.fltier [data-tier=novo].on{--c:#64748b}.fltier [data-tier=bronze]{--c:#b86b3a}.fltier [data-tier=prata]{--c:#8b9bb0}.fltier [data-tier=ouro]{--c:#d4a017}
+.fltier button.on{background:color-mix(in srgb,var(--c,#64748b) 16%,var(--bg));border-color:var(--c,#64748b);color:var(--head);box-shadow:0 0 0 3px color-mix(in srgb,var(--c,#64748b) 18%,transparent)}
+.flurg{display:flex;gap:10px;align-items:center;margin:12px 0;font-size:13px;color:var(--mute);cursor:pointer;line-height:1.4}.flurg input{appearance:auto!important;-webkit-appearance:checkbox!important;width:18px!important;height:18px!important;min-height:0!important;min-width:0!important;padding:0!important;margin:0!important;flex:none;accent-color:#ef4444;border:0!important;box-shadow:none!important;background:none!important}
+.flstats .ast{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}.flstats .ast>div{padding:10px 12px;min-height:0}.flstats .ast b{font-size:20px}.flstats .ast span{font-size:11.5px;line-height:1.3}
+@media(max-width:959px){.flgrid{display:flex;flex-direction:column}.flmain,.flside{display:contents}#flNow{order:1}.fladd{order:2}.flq{order:3}.flstats{order:4}.flcfg{order:5}}
+#flGo{width:100%;min-height:48px}
+.flstats{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}.flstats h2{margin:0 0 8px;font-size:16px}
+.fltb{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.fltb span{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:4px 10px;border-radius:999px;background:var(--plane)}.fltb i{width:8px;height:8px;border-radius:50%;background:var(--tc)}
+.flcfg{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px}.flcfg summary{cursor:pointer;font-weight:600;color:var(--head)}
+#flmTxt{width:100%;font:inherit;margin-top:12px;resize:vertical}
+.flmb{display:flex;gap:8px;margin-top:10px}.flmb>*{flex:1;min-height:46px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.flmb a[hidden]{display:none}
+</style>
 <nav aria-label="Seções"><div class="wrap"><div class="brand nb"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect class="bl" x="2" y="9" width="21" height="21" rx="6"/><rect class="cy" x="15" y="2" width="15" height="15" rx="4.5"/></svg><span>Meu <b>hub</b></span></div>
-  <a href="#hoje" data-v="hoje"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Hoje</a>
-  <a href="#atividades" data-v="atividades"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7 5M3.5 12l1.5 1.5L7 11M3.5 18l1.5 1.5L7 17"/></svg>Atividades</a>
-  <a href="#relatorio" data-v="relatorio"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Relatório</a>
-  <a href="#semana" data-v="semana"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Semana</a>
-  <a href="#foco" data-v="foco"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Foco</a>
-  <a href="#materias" data-v="materias"><svg viewBox="0 0 24 24"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-5a1 1 0 0 0-1 1"/><path d="M14 7a3 3 0 0 1 3-3h3v14h-6"/></svg>Matérias</a>
-  <a href="#admin" data-v="admin" id="navAdm"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Admin</a>
-  <a href="#notas" data-v="notas"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 12h8M8 16h6"/></svg>Notas</a>
+  <a href="#hoje" data-v="hoje"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Hoje</span></a>
+  <a href="#atividades" data-v="atividades"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7 5M3.5 12l1.5 1.5L7 11M3.5 18l1.5 1.5L7 17"/></svg><span>Atividades</span></a>
+  <a href="#fila" data-v="fila" id="navFila"><svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="7" r="2.5"/><path d="M2.5 19c0-2.8 2-4.5 4.5-4.5s4.5 1.7 4.5 4.5M12.5 19c0-2.8 2-4.5 4.5-4.5s4.5 1.7 4.5 4.5"/></svg><span>Fila</span><em class="nbdg" id="filaBdg" hidden></em></a>
+  <a href="#relatorio" data-v="relatorio"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Relatório</span></a>
+  <a href="#semana" data-v="semana"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Semana</span></a>
+  <a href="#foco" data-v="foco"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span>Foco</span></a>
+  <a href="#materias" data-v="materias"><svg viewBox="0 0 24 24"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-5a1 1 0 0 0-1 1"/><path d="M14 7a3 3 0 0 1 3-3h3v14h-6"/></svg><span>Matérias</span></a>
+  <a href="#admin" data-v="admin" id="navAdm"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Admin</span></a>
+  <a href="#notas" data-v="notas"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 12h8M8 16h6"/></svg><span>Notas</span></a>
 </div></nav>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -1732,7 +1827,7 @@ const COLORS=['#2b6cff','#e8452c','#12a150','#9b4dff','#ff8a00','#0aa5b5','#d612
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg>';
 
 /* ---------- dados ---------- */
-const S={tasks:{},subjects:{},sessions:{},notes:{},tags:{},prefs:{},plans:{}};
+const S={tasks:{},subjects:{},sessions:{},notes:{},tags:{},prefs:{},plans:{},fila:{},clients:{}};
 const COLS=Object.keys(S);
 let sb=null,user=null,flushing=false,pulling=false,lastErr='';
 let queue=[],cacheOwner='';
@@ -1873,7 +1968,7 @@ $('#acOut').addEventListener('click',async()=>{
 });
 
 /* ---------- navegação ---------- */
-const VIEWS=['hoje','atividades','relatorio','semana','foco','materias','notas','admin'];
+const VIEWS=['hoje','atividades','fila','relatorio','semana','foco','materias','notas','admin'];
 function route(){
   let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'hoje';
   if(v==='admin'&&!isAdmin)v='hoje';
@@ -1960,7 +2055,7 @@ function renderInner(){
   const EMP=[null,'Nada urgente e importante. Ótimo sinal.','Nada agendado. Coloque aqui o que faz você avançar.','Nada aqui.','Nada aqui.'];
   $('#mx').innerHTML=[1,2,3,4].map(q=>`<div class="qb" style="--qc:${QC[q]};--i:${q}"><h2>${QS[q].n}<span>${by[q].length+(q===2?st.length:0)}</span></h2><p>${QS[q].d}</p>${q===2?studyRows:''}${by[q].length||(q===2&&st.length)?(by[q].length?list(by[q],'',{noTag:true}):''):`<div class="empty">${EMP[q]}</div>`}</div>`).join('');
   $('#doneHint').textContent=doneT.length?'bom trabalho':'';
-  drawNow(all,td);drawRocks();drawScan(td);drawDayW();drawReport();drawWeekCard();
+  drawNow(all,td);drawRocks();drawScan(td);drawDayW();drawFila();drawReport();drawWeekCard();
   $('#doneToday').innerHTML=list(doneT,'Nada concluído ainda hoje.',{noTag:true});
 
   // atividades
@@ -3308,6 +3403,139 @@ $('#kpiPro').addEventListener('click',e=>{const b=e.target.closest('[data-pro]')
 $('#kpiT').addEventListener('change',e=>{const i=e.target.closest('[data-kt]');if(!i)return;const k=i.dataset.kt,[,,mn,mx]=KLBL[k];const v=Math.min(mx,Math.max(mn,+String(i.value).replace(',','.')||KDEF[k]));const C=kpiCfg();kpiSave({t:{...(C.raw.t||{}),[k]:v}});drawKpiSheet()});
 $('#kpiReset').addEventListener('click',()=>{kpiSave({t:{}});drawKpiSheet();toast('Metas do perfil restauradas.')});
 
+/* ---------- fila de atendimento (WhatsApp) ---------- */
+const TIERS={novo:['Novo','#64748b'],bronze:['Bronze','#b86b3a'],prata:['Prata','#8b9bb0'],ouro:['Ouro','#d4a017']};
+const flCfg=()=>({open:false,title:'Atendimento',avg:8,...((S.prefs||{}).fila||{})});
+const flSave=o=>{put('prefs',{...((S.prefs||{}).fila||{}),...o,id:'fila'});flPubCfg()};
+let flTierSel='novo',flPubErr='',flPubWarned=false;
+const flPrio=t=>t.urg?2:t.tier==='ouro'?1:0;
+const flWaiting=()=>Object.values(S.fila).filter(t=>t.st==='wait').sort((a,b)=>flPrio(b)-flPrio(a)||a.created-b.created);
+const flServing=()=>Object.values(S.fila).filter(t=>t.st==='serving').sort((a,b)=>b.calledAt-a.calledAt)[0]||null;
+function flAvg(){const d=Object.values(S.fila).filter(t=>t.st==='done'&&t.calledAt&&t.doneAt).sort((a,b)=>b.doneAt-a.doneAt).slice(0,20).map(t=>(t.doneAt-t.calledAt)/60000).filter(m=>m>0.3&&m<240);return d.length>=3?Math.max(1,Math.round(d.reduce((a,b)=>a+b,0)/d.length)):+flCfg().avg||8}
+function flEta(pos){const s=flServing(),avg=flAvg(),el=s?(Date.now()-s.calledAt)/60000:0;return Math.max(1,Math.round((pos-1)*avg+(s?Math.max(1,avg-el):0)))}
+const flFirst=t=>(t.name||'').trim().split(/\s+/)[0]||'';
+const flLink=t=>location.origin+location.pathname.replace(/[^/]*$/,'')+'fila.html?t='+t.id;
+const flPhone=p=>{let d=String(p||'').replace(/\D/g,'');if(!d)return '';if(d.length<=11)d='55'+d;return d};
+const flUuid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+function flPos(t){return flWaiting().findIndex(x=>x.id===t.id)+1}
+function flText(kind,t){
+  const n=flFirst(t),hi=n?`${n}`:'';
+  if(kind==='in'){const p=flPos(t),eta=flEta(p),srv=flServing();
+    const pos=p<=1?(srv?`Você é o próximo da fila · previsão de *~${eta} min*.`:'Você é o primeiro da fila, já vou te atender!'):`Há *${p-1}* ${p-1===1?'atendimento':'atendimentos'} na sua frente · previsão de *~${eta} min*.`;
+    const link=sb&&user&&!flPubErr?`\n\nAcompanhe sua vez em tempo real:\n${flLink(t)}`:'';
+    return `Olá${hi?', '+hi:''}! Recebi sua mensagem ✅\nSua senha é *${t.code}*.${t.tier==='ouro'?' Como cliente Ouro, seu atendimento é prioritário.':''}\n${pos}${link}`}
+  if(kind==='next')return `${hi?hi+', v':'V'}ocê é o próximo da fila (senha *${t.code}*). Já já falo com você!`;
+  if(kind==='serve')return `${hi?hi+', e':'E'}stou com o seu atendimento agora (senha *${t.code}*) 👍`;
+  if(kind==='done')return `Atendimento concluído ✅${hi?' Obrigado, '+hi+'!':''} Se precisar de algo novo, é só chamar.`;
+  if(kind==='tom'){const p=flPos(t);return `${hi?hi+', e':'E'}ncerrei os atendimentos por hoje. Amanhã você é o *${p}º* da fila (senha *${t.code}*) e falo com você logo cedo.`}
+  return '';
+}
+let flMsgT=null;
+function flOpenMsg(kind,t,sub){
+  flMsgT=t;const txt=flText(kind,t);$('#flmTxt').value=txt;
+  $('#flmH').textContent={in:'Senha '+t.code+' gerada',next:'Avisar que é o próximo',serve:'Avisar que começou',done:'Mensagem de conclusão',tom:'Avisar que fica para amanhã'}[kind];
+  $('#flmSub').textContent=sub||(t.name+(t.phone?' · '+t.phone:''));
+  const ph=flPhone(t.phone),wa=$('#flmWa');wa.hidden=!ph;if(ph)wa.href=`https://wa.me/${ph}?text=${encodeURIComponent(txt)}`;
+  $('#flMsgSheet').classList.add('on');
+}
+$('#flmTxt').addEventListener('input',()=>{const ph=flMsgT&&flPhone(flMsgT.phone);if(ph)$('#flmWa').href=`https://wa.me/${ph}?text=${encodeURIComponent($('#flmTxt').value)}`});
+async function flCopy(txt){try{await navigator.clipboard.writeText(txt);return true}catch(e){const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}ta.remove();return ok}}
+$('#flmCopy').addEventListener('click',async()=>{const ok=await flCopy($('#flmTxt').value);toast(ok?'Mensagem copiada. Cole na conversa do cliente.':'Não consegui copiar: selecione o texto e copie.')});
+$('#flmWa').addEventListener('click',()=>setTimeout(()=>$('#flMsgSheet').classList.remove('on'),300));
+/* sincronização pública (só senha, posição e horário) */
+async function flPub(t){
+  if(!sb||!user)return;
+  try{const {error}=await sb.from('fila').upsert({id:t.id,code:t.code,prio:flPrio(t),status:t.st,created_at:new Date(t.created).toISOString(),called_at:t.calledAt?new Date(t.calledAt).toISOString():null,done_at:t.doneAt?new Date(t.doneAt).toISOString():null});
+    if(error)throw error;if(flPubErr){flPubErr='';drawFila()}}
+  catch(e){const m=String(e.message||e.code||e);flPubErr=/relation|does not exist|schema cache|PGRST205|42P01/i.test(m)?'setup':'net';drawFila()}
+}
+async function flPubCfg(){if(!sb||!user)return;const c=flCfg();try{const {error}=await sb.from('fila_cfg').upsert({owner:user.id,open:!!c.open,avg_min:flAvg(),title:c.title||'Atendimento',updated_at:new Date().toISOString()});if(error)throw error}catch(e){const m=String(e.message||e);if(/relation|does not exist|schema cache|PGRST205|42P01/i.test(m)){flPubErr='setup'}}}
+function flPutT(t){put('fila',t);flPub(t)}
+function flParse(raw){
+  let msg=String(raw||'').trim(),name='',phone='';
+  const m=msg.match(/^\[[^\]]*\]\s*([^:\n]{1,60}):\s*([\s\S]*)$/);
+  if(m){name=m[1].trim();msg=m[2].trim()}
+  const lines=msg.split('\n').map(l=>l.replace(/^\[[^\]]*\]\s*[^:\n]{1,60}:\s*/,'')).join('\n');
+  if(/^\+?[\d\s().-]{10,}$/.test(name)){phone=name;name=''}
+  return {msg:lines,name,phone};
+}
+$('#flMsg').addEventListener('paste',()=>setTimeout(()=>{const p=flParse($('#flMsg').value);if(p.name||p.phone){$('#flMsg').value=p.msg;if(p.name&&!$('#flName').value){$('#flName').value=p.name;flFillCli()}if(p.phone&&!$('#flPhone').value)$('#flPhone').value=p.phone}},0));
+function flFillCli(){const n=$('#flName').value.trim().toLowerCase();const c=Object.values(S.clients).find(x=>(x.name||'').toLowerCase()===n);if(c){if(!$('#flPhone').value)$('#flPhone').value=c.phone||'';flTierSel=c.tier||'novo';drawTierSel()}}
+$('#flName').addEventListener('change',flFillCli);
+function drawTierSel(){$('#flTier').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.tier===flTierSel))}
+$('#flTier').addEventListener('click',e=>{const b=e.target.closest('[data-tier]');if(!b)return;flTierSel=b.dataset.tier;drawTierSel()});
+$('#flAdd').addEventListener('submit',e=>{
+  e.preventDefault();const name=$('#flName').value.trim();if(!name){$('#flName').focus();return}
+  const td=today(),n=Object.values(S.fila).filter(t=>t.day===td).length+1;
+  const phone=$('#flPhone').value.trim(),tier=flTierSel;
+  const t={id:flUuid(),code:'A-'+pad(n),n,day:td,name,phone,tier,urg:$('#flUrg').checked,msg:$('#flMsg').value.trim(),st:'wait',created:Date.now()};
+  const ex=Object.values(S.clients).find(x=>(x.name||'').toLowerCase()===name.toLowerCase());
+  put('clients',{...(ex||{id:uid(),created:Date.now()}),name,phone:phone||(ex&&ex.phone)||'',tier,last:Date.now()});
+  flPutT(t);if(!flCfg().open)flSave({open:true});
+  $('#flAdd').reset();flTierSel='novo';drawTierSel();
+  setTimeout(()=>flOpenMsg('in',S.fila[t.id]||t),60);
+});
+function flCall(t){
+  const cur=flServing();if(cur&&cur.id!==t.id){flPutT({...cur,st:'wait',calledAt:null});}
+  flPutT({...t,st:'serving',calledAt:Date.now()});uiSound&&uiSound('start');
+  setTimeout(()=>{const nx=flWaiting()[0];flOpenMsg('serve',S.fila[t.id],nx?`Depois: ${nx.code} · ${nx.name}`:'')},60);
+}
+function flDone(t){flPutT({...t,st:'done',doneAt:Date.now()});uiSound&&uiSound('done');flPubCfg();
+  const nx=flWaiting()[0];toast(`${t.code} concluída${nx?' · próxima: '+nx.code:''}`,()=>flOpenMsg('done',S.fila[t.id]),'Mensagem final')}
+$('#fila').addEventListener('click',e=>{
+  const b=e.target.closest('[data-fl]');if(!b)return;const a=b.dataset.fl,t=S.fila[b.dataset.id];
+  if(a==='next'){const nx=flWaiting()[0];if(nx)flCall(nx);return}
+  if(!t)return;
+  if(a==='call')flCall(t);
+  else if(a==='done')flDone(t);
+  else if(a==='back'){flPutT({...t,st:'wait',calledAt:null});toast(t.code+' voltou para a fila')}
+  else if(a==='msg')flOpenMsg(b.dataset.k,t);
+  else if(a==='warn'){flPutT({...t,warned:Date.now()});flOpenMsg('next',t)}
+  else if(a==='cancel'){flPutT({...t,st:'canceled',doneAt:Date.now()});toast(t.code+' removida da fila',()=>flPutT({...t}),'Desfazer')}
+  else if(a==='task'){const id=uid();put('tasks',{id,title:`${t.name}: ${(t.msg||'atendimento').split('\n')[0].slice(0,80)}`,area:'trab',q:t.urg||t.tier==='ouro'?1:2,st:'todo',note:t.msg||'',created:Date.now()});flPutT({...t,taskId:id});toast('Virou atividade em Atividades.')}
+  else if(a==='tom'){flPutT({...t,tom:today()});flOpenMsg('tom',t)}
+  else if(a==='more'){const r=b.closest('.flit');r.classList.toggle('open')}
+});
+$('#flOpenB').addEventListener('click',()=>{const o=!flCfg().open;flSave({open:o});toast(o?'Fila aberta.':'Fila pausada. Os clientes veem que o atendimento está pausado.')});
+$('#flTitle').addEventListener('change',e=>flSave({title:e.target.value.trim()||'Atendimento'}));
+$('#flAvg').addEventListener('change',e=>flSave({avg:Math.max(1,Math.min(120,+e.target.value||8))}));
+const flAge=ts=>{const m=Math.max(0,Math.round((Date.now()-ts)/60000));return m<60?m+' min':Math.floor(m/60)+'h'+(m%60?pad(m%60):'')};
+function flItem(t,i){
+  const tr=TIERS[t.tier]||TIERS.novo,p=i+1;
+  return `<div class="flit${t.urg?' urg':''}" style="--tc:${tr[1]}"><div class="flpos">${p}º</div><div class="flb"><div class="flt"><b>${esc(t.code)}</b><span class="tgb">${t.urg?'Urgente':tr[0]+(t.tier==='ouro'?' ★':'')}</span><span class="flname">${esc(t.name)}</span></div>${t.msg?`<p class="flm">${esc(t.msg)}</p>`:''}<small>esperando há ${flAge(t.created)} · previsão ~${flEta(p)} min${t.warned?' · avisado que é o próximo':''}${t.tom===today()?' · avisado: fica para amanhã':''}</small></div>
+  <div class="fla">${p===1&&!t.warned&&flServing()?`<button class="btn sm ghost" type="button" data-fl="warn" data-id="${esc(t.id)}">Avisar: é o próximo</button>`:''}<button class="btn sm${p===1?' y':' ghost'}" type="button" data-fl="call" data-id="${esc(t.id)}">Atender</button><button class="ib sm" type="button" data-fl="more" aria-label="Mais opções"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button></div>
+  <div class="flx"><button class="link" type="button" data-fl="msg" data-k="in" data-id="${esc(t.id)}">Reenviar senha</button><button class="link" type="button" data-fl="task" data-id="${esc(t.id)}">Virar atividade</button><button class="link danger" type="button" data-fl="cancel" data-id="${esc(t.id)}">Tirar da fila</button></div></div>`;
+}
+function drawFila(){
+  const box=$('#flList');if(!box)return;
+  const c=flCfg(),w=flWaiting(),s=flServing(),td=today();
+  const bd=$('#filaBdg');bd.hidden=!w.length;bd.textContent=w.length;
+  $('#flSub').textContent=(c.open?'Aberta':'Pausada')+' · '+(w.length?`${w.length} ${w.length===1?'pessoa':'pessoas'} esperando`:'ninguém esperando')+` · média ${flAvg()} min por atendimento`;
+  $('#flOpenB').textContent=c.open?'Pausar fila':'Abrir fila';$('#flOpenB').classList.toggle('on',!!c.open);
+  if(document.activeElement!==$('#flTitle'))$('#flTitle').value=c.title||'';
+  if(document.activeElement!==$('#flAvg'))$('#flAvg').value=c.avg||8;
+  const su=$('#flSetup');
+  if(flPubErr==='setup'){su.hidden=false;su.innerHTML=`<b>Falta 1 passo para o link de acompanhamento funcionar</b><small>Rode o arquivo <code>fila.sql</code> no Supabase (SQL Editor → New query → colar → Run). Enquanto isso, a fila funciona normalmente, só que a mensagem vai sem o link.</small>`}
+  else if(!user&&sb){su.hidden=false;su.innerHTML='<b>Entre na sua conta</b><small>O link de acompanhamento para o cliente só funciona com a conta conectada.</small>'}
+  else su.hidden=true;
+  $('#flNow').innerHTML=s?`<div class="flcur" style="--tc:${(TIERS[s.tier]||TIERS.novo)[1]}"><div class="flch"><span class="flpulse"></span>Atendendo agora · há ${flAge(s.calledAt)}</div><div class="flcode">${esc(s.code)}</div><div class="flcn">${esc(s.name)} <span class="tgb">${s.urg?'Urgente':(TIERS[s.tier]||TIERS.novo)[0]}</span></div>${s.msg?`<p class="flm">${esc(s.msg)}</p>`:''}
+    <div class="flcb"><button class="btn y" type="button" data-fl="done" data-id="${esc(s.id)}">✓ Concluir</button>${w.length?`<button class="btn ghost" type="button" data-fl="next">Concluir e chamar ${esc(w[0].code)}</button>`:''}<button class="link" type="button" data-fl="task" data-id="${esc(s.id)}">${s.taskId?'Já virou atividade':'Virar atividade'}</button><button class="link" type="button" data-fl="back" data-id="${esc(s.id)}">Devolver à fila</button></div></div>`
+    :`<div class="flcur idle"><div class="flch">Ninguém sendo atendido</div>${w.length?`<button class="btn y flcall" type="button" data-fl="next">Chamar ${esc(w[0].code)} · ${esc(w[0].name)}</button>`:'<p class="sub">Quando um cliente chamar no WhatsApp, cole a mensagem em “Nova senha”.</p>'}</div>`;
+  // "Concluir e chamar": concluir atual antes de chamar o próximo
+  box.innerHTML=w.length?w.map(flItem).join(''):'<div class="empty">Fila vazia. 🎉</div>';
+  $('#flCount').textContent=w.length?`${w.length}`:'';
+  const dn=Object.values(S.fila).filter(t=>t.st==='done'&&t.day===td);
+  const wt=dn.filter(t=>t.calledAt).map(t=>(t.calledAt-t.created)/60000),at=dn.filter(t=>t.calledAt&&t.doneAt).map(t=>(t.doneAt-t.calledAt)/60000);
+  const av=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
+  const byT=Object.keys(TIERS).map(k=>[k,dn.filter(t=>t.tier===k).length]).filter(x=>x[1]);
+  $('#flStats').innerHTML=`<h2>Hoje</h2><div class="ast"><div class="hl"><b>${dn.length}</b><span>atendidos</span></div><div><b>${av(wt)==null?'–':fmtMin(av(wt))}</b><span>espera média</span></div><div><b>${av(at)==null?'–':fmtMin(av(at))}</b><span>por atendimento</span></div></div>${byT.length?`<div class="fltb">${byT.map(([k,n])=>`<span style="--tc:${TIERS[k][1]}"><i></i>${TIERS[k][0]} ${n}</span>`).join('')}</div>`:''}`;
+  $('#flCli').innerHTML=Object.values(S.clients).sort((a,b)=>(b.last||0)-(a.last||0)).slice(0,200).map(c=>`<option value="${esc(c.name)}">`).join('');
+  drawTierSel();
+}
+// "Concluir e chamar próximo" quando alguém está em atendimento
+document.addEventListener('click',e=>{const b=e.target.closest('#flNow [data-fl="next"]');if(!b)return;const s=flServing();if(s){e.stopImmediatePropagation();flPutT({...s,st:'done',doneAt:Date.now()});const nx=flWaiting()[0];if(nx)flCall(nx)}},true);
+setInterval(()=>{if(document.visibilityState==='visible'&&$('#fila').classList.contains('on'))drawFila()},30000);
+
 /* ---------- iniciar / finalizar o dia (rotinas obrigatórias) ---------- */
 const DW_DEF={start:['Conferir agenda e reuniões de hoje','Varredura: Agendor, e-mail e WhatsApp','Cobrar retornos do que está em espera','Reservar o primeiro bloco de foco'],end:['Responder ou anotar as pendências do e-mail e WhatsApp','Conferir prazos de amanhã','Organizar mesa e arquivos']};
 const dwRot=()=>{const p=(S.prefs||{}).rot||{};return {start:p.start||DW_DEF.start,end:p.end||DW_DEF.end}};
@@ -3328,6 +3556,8 @@ function dwItems(){
   }
   const doing=open.filter(t=>stOf(t)==='doing');
   const it=[{k:'wip',n:'Nada esquecido em andamento',ok:!doing.length,auto:1,sub:doing.length?'Defina o que aconteceu com cada uma:':'Tudo resolvido ✓',extra:doing.map(t=>`<div class="dwt"><span>${esc(t.title)}</span><button class="btn sm ghost" type="button" data-dwt="wait" data-id="${esc(t.id)}">Em espera</button><button class="btn sm ok" type="button" data-dwt="done" data-id="${esc(t.id)}">✓ Concluir</button></div>`).join('')}];
+  const fw=flWaiting(),fs=flServing(),pend=fw.filter(t=>t.tom!==today());
+  if(fw.length||fs)it.push({k:'fila',n:'Fila: ninguém fica sem resposta',ok:!fs&&!pend.length,auto:1,sub:fs?`Ainda atendendo ${esc(fs.code)}: conclua ou devolva à fila.`:pend.length?'Avise quem fica para amanhã (a posição é mantida):':'Todos avisados ✓',extra:(fs?`<div class="dwt"><span>${esc(fs.code)} · ${esc(fs.name)}</span><button class="btn sm ok" type="button" data-dwf="done" data-id="${esc(fs.id)}">✓ Concluir</button><button class="btn sm ghost" type="button" data-dwf="back" data-id="${esc(fs.id)}">Devolver</button></div>`:'')+pend.map(t=>`<div class="dwt"><span>${esc(t.code)} · ${esc(t.name)}</span><button class="btn sm ghost" type="button" data-dwf="tom" data-id="${esc(t.id)}">Avisar: fica para amanhã</button></div>`).join('')});
   R.end.forEach((n,i)=>it.push({k:'e'+i,n,ok:(d.ec||[]).includes('e'+i),man:1}));
   const cand=open.filter(t=>stOf(t)!=='wait').sort((a,b)=>effQ(a)-effQ(b)||(a.date||'9').localeCompare(b.date||'9')).slice(0,30);
   it.push({k:'next',n:'Escolher a primeira atividade de amanhã',ok:!!(d.next&&S.tasks[d.next]),auto:1,sub:'Amanhã o hub abre o dia com ela.',extra:`<select id="dwNext" class="dwsel"><option value="">Escolha…</option>${cand.map(t=>`<option value="${esc(t.id)}"${d.next===t.id?' selected':''}>${esc(t.title)}</option>`).join('')}</select>`});
@@ -3346,12 +3576,13 @@ $('#dwList').addEventListener('change',e=>{
   const c=e.target.closest('[data-dwk]');if(c){const k=c.dataset.dwk,f=dwMode==='start'?'sc':'ec',d=dwDay(),a=new Set(d[f]||[]);c.checked?a.add(k):a.delete(k);dwSet({[f]:[...a]});if(c.checked)uiSound&&uiSound('done');drawDw();return}
   if(e.target.id==='dwNext'){dwSet({next:e.target.value||null});drawDw()}
 });
-$('#dwList').addEventListener('click',e=>{const b=e.target.closest('[data-dwt]');if(!b)return;const t=S.tasks[b.dataset.id];if(!t)return;
+$('#dwList').addEventListener('click',e=>{const f=e.target.closest('[data-dwf]');if(f){const t=S.fila[f.dataset.id];if(!t)return;const a=f.dataset.dwf;if(a==='done')flPutT({...t,st:'done',doneAt:Date.now()});else if(a==='back')flPutT({...t,st:'wait',calledAt:null});else{flPutT({...t,tom:today()});flOpenMsg('tom',S.fila[t.id])}drawDw();return}
+  const b=e.target.closest('[data-dwt]');if(!b)return;const t=S.tasks[b.dataset.id];if(!t)return;
   if(b.dataset.dwt==='wait')put('tasks',{...t,st:'wait'});else put('tasks',{...t,st:'done',done:true,doneAt:today()});drawDw()});
 $('#dwGo').addEventListener('click',()=>{
   if($('#dwGo').disabled)return;
-  if(dwMode==='start'){dwSet({start:Date.now(),end:null});$('#dwSheet').classList.remove('on');toast('Dia iniciado às '+hm(Date.now())+'. Bom trabalho!')}
-  else{const d=dwDay();dwSet({end:Date.now()});$('#dwSheet').classList.remove('on');toast('Dia encerrado'+(d.start?' · '+dwDur(Date.now()-d.start)+' de trabalho':'')+'. Pode desligar a cabeça.')}
+  if(dwMode==='start'){dwSet({start:Date.now(),end:null});if(!flCfg().open)flSave({open:true});$('#dwSheet').classList.remove('on');toast('Dia iniciado às '+hm(Date.now())+'. Bom trabalho!')}
+  else{const d=dwDay();dwSet({end:Date.now()});if(flCfg().open)flSave({open:false});$('#dwSheet').classList.remove('on');toast('Dia encerrado'+(d.start?' · '+dwDur(Date.now()-d.start)+' de trabalho':'')+'. Pode desligar a cabeça.')}
   uiSound&&uiSound('done');
 });
 $('#dwEdit').addEventListener('click',()=>{$('#dwTxt').value=dwRot()[dwMode].join('\n');$('#dwEd').hidden=false;$('#dwList').hidden=true;$('#dwTxt').focus()});

@@ -481,17 +481,14 @@ body.dragging{cursor:grabbing;user-select:none}
     <div class="flside">
       <form class="fladd" id="flAdd" autocomplete="off">
         <h2>Nova senha</h2>
-        <label class="f" for="flMsg">Mensagem do cliente <small>cole do WhatsApp</small></label>
-        <textarea id="flMsg" rows="3" placeholder="Cole aqui a mensagem que o cliente mandou"></textarea>
-        <div class="flrow"><div><label class="f" for="flName">Cliente</label><input id="flName" list="flCli" placeholder="Nome ou empresa" required></div><div><label class="f" for="flPhone">WhatsApp <small>opcional</small></label><input id="flPhone" inputmode="tel" placeholder="(85) 9 9999-9999"></div></div>
-        <datalist id="flCli"></datalist>
-        <label class="f">Categoria do cliente</label>
-        <div class="fltier" id="flTier"><button type="button" data-tier="novo">Novo</button><button type="button" data-tier="bronze">Bronze</button><button type="button" data-tier="prata">Prata</button><button type="button" data-tier="ouro">Ouro ★</button></div>
-        <label class="flurg"><input type="checkbox" id="flUrg"> Urgente (ex.: avaria parando a produção) · passa na frente de todos</label>
-        <button class="btn y" type="submit" id="flGo">Gerar senha</button>
+        <p class="sub">Cole a mensagem do cliente. A senha é criada e a resposta já vai copiada para você colar no WhatsApp.</p>
+        <textarea id="flMsg" rows="3" placeholder="Cole aqui (Ctrl+V)"></textarea>
+        <button class="btn y" type="submit" id="flGo">Gerar senha e copiar resposta</button>
       </form>
+      <div class="fllast" id="flLast" hidden></div>
       <div class="flstats" id="flStats"></div>
       <details class="flcfg"><summary>Ajustes da fila</summary>
+        <label class="flurg"><input type="checkbox" id="flLinkOn"> Incluir link de acompanhamento na resposta <small>(precisa rodar o fila.sql no Supabase)</small></label>
         <label class="f" for="flTitle">Nome que o cliente vê no link</label><input id="flTitle" placeholder="Ex.: Júlio · Atendimento">
         <label class="f" for="flAvg">Tempo médio por atendimento quando ainda não há histórico (min)</label><input id="flAvg" type="number" min="1" max="120" inputmode="numeric" style="max-width:140px">
         <p class="sub">Depois de alguns atendimentos, o hub usa a sua média real.</p>
@@ -1785,8 +1782,15 @@ nav a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:1
 .fltier button.on{background:color-mix(in srgb,var(--c,#64748b) 16%,var(--bg));border-color:var(--c,#64748b);color:var(--head);box-shadow:0 0 0 3px color-mix(in srgb,var(--c,#64748b) 18%,transparent)}
 .flurg{display:flex;gap:10px;align-items:center;margin:12px 0;font-size:13px;color:var(--mute);cursor:pointer;line-height:1.4}.flurg input{appearance:auto!important;-webkit-appearance:checkbox!important;width:18px!important;height:18px!important;min-height:0!important;min-width:0!important;padding:0!important;margin:0!important;flex:none;accent-color:#ef4444;border:0!important;box-shadow:none!important;background:none!important}
 .flstats .ast{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}.flstats .ast>div{padding:10px 12px;min-height:0}.flstats .ast b{font-size:20px}.flstats .ast span{font-size:11.5px;line-height:1.3}
-@media(max-width:959px){.flgrid{display:flex;flex-direction:column}.flmain,.flside{display:contents}#flNow{order:1}.fladd{order:2}.flq{order:3}.flstats{order:4}.flcfg{order:5}}
-#flGo{width:100%;min-height:48px}
+@media(max-width:959px){.flgrid{display:flex;flex-direction:column}.flmain,.flside{display:contents}#flNow{order:1}.fladd{order:2}.fllast{order:2}.flq{order:3}.flstats{order:4}.flcfg{order:5}}
+#flGo{width:100%;min-height:48px;margin-top:8px}
+.fllast{background:var(--bg);border:1px solid color-mix(in srgb,#10b981 35%,var(--line));border-radius:var(--r);padding:12px 14px;display:grid;gap:10px;animation:cardIn .3s var(--spring) both}
+.fllh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fllh b{font-family:var(--fd);font-size:22px;color:var(--head)}.fllh span{flex:1;color:var(--mute);font-size:13.5px;min-width:0}
+.fltier.sm{grid-template-columns:repeat(5,minmax(0,1fr))}.fltier.sm button{min-height:34px;font-size:12.5px;padding:0 4px}
+.fltier .urgb.on{background:color-mix(in srgb,#ef4444 14%,var(--bg));border-color:#ef4444;color:var(--head)}
+.fltier [data-k=novo]{--c:#64748b}.fltier [data-k=bronze]{--c:#b86b3a}.fltier [data-k=prata]{--c:#8b9bb0}.fltier [data-k=ouro]{--c:#d4a017}
+.fladd .sub{margin:0 0 8px}
+
 .flstats{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}.flstats h2{margin:0 0 8px;font-size:16px}
 .fltb{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.fltb span{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:4px 10px;border-radius:999px;background:var(--plane)}.fltb i{width:8px;height:8px;border-radius:50%;background:var(--tc)}
 .flcfg{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px}.flcfg summary{cursor:pointer;font-weight:600;color:var(--head)}
@@ -3420,10 +3424,10 @@ const flUuid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-
 function flPos(t){return flWaiting().findIndex(x=>x.id===t.id)+1}
 function flText(kind,t){
   const n=flFirst(t),hi=n?`${n}`:'';
-  if(kind==='in'){const p=flPos(t),eta=flEta(p),srv=flServing();
-    const pos=p<=1?(srv?`Você é o próximo da fila · previsão de *~${eta} min*.`:'Você é o primeiro da fila, já vou te atender!'):`Há *${p-1}* ${p-1===1?'atendimento':'atendimentos'} na sua frente · previsão de *~${eta} min*.`;
-    const link=sb&&user&&!flPubErr?`\n\nAcompanhe sua vez em tempo real:\n${flLink(t)}`:'';
-    return `Olá${hi?', '+hi:''}! Recebi sua mensagem ✅\nSua senha é *${t.code}*.${t.tier==='ouro'?' Como cliente Ouro, seu atendimento é prioritário.':''}\n${pos}${link}`}
+  if(kind==='in'){const p=flPos(t),srv=flServing();
+    const pos=p<=1?(srv?'Você é o próximo da fila':'Você é o primeiro da fila'):`Você é o ${p}º da fila`;
+    const link=flCfg().link&&sb&&user&&flPubErr!=='setup'?`\nAcompanhe: ${flLink(t)}`:'';
+    return `Recebido ✅ Sua senha é *${t.code}*. ${pos}, já te respondo.${link}`}
   if(kind==='next')return `${hi?hi+', v':'V'}ocê é o próximo da fila (senha *${t.code}*). Já já falo com você!`;
   if(kind==='serve')return `${hi?hi+', e':'E'}stou com o seu atendimento agora (senha *${t.code}*) 👍`;
   if(kind==='done')return `Atendimento concluído ✅${hi?' Obrigado, '+hi+'!':''} Se precisar de algo novo, é só chamar.`;
@@ -3459,29 +3463,48 @@ function flParse(raw){
   if(/^\+?[\d\s().-]{10,}$/.test(name)){phone=name;name=''}
   return {msg:lines,name,phone};
 }
-$('#flMsg').addEventListener('paste',()=>setTimeout(()=>{const p=flParse($('#flMsg').value);if(p.name||p.phone){$('#flMsg').value=p.msg;if(p.name&&!$('#flName').value){$('#flName').value=p.name;flFillCli()}if(p.phone&&!$('#flPhone').value)$('#flPhone').value=p.phone}},0));
-function flFillCli(){const n=$('#flName').value.trim().toLowerCase();const c=Object.values(S.clients).find(x=>(x.name||'').toLowerCase()===n);if(c){if(!$('#flPhone').value)$('#flPhone').value=c.phone||'';flTierSel=c.tier||'novo';drawTierSel()}}
-$('#flName').addEventListener('change',flFillCli);
-function drawTierSel(){$('#flTier').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.tier===flTierSel))}
-$('#flTier').addEventListener('click',e=>{const b=e.target.closest('[data-tier]');if(!b)return;flTierSel=b.dataset.tier;drawTierSel()});
-$('#flAdd').addEventListener('submit',e=>{
-  e.preventDefault();const name=$('#flName').value.trim();if(!name){$('#flName').focus();return}
+function flCliOf(name){const n=(name||'').trim().toLowerCase();return n?Object.values(S.clients).find(x=>(x.name||'').toLowerCase()===n):null}
+function drawTierSel(){}
+let flLastId=null;
+async function flCreate(raw){
+  const p=flParse(raw);if(!p.msg&&!p.name)return;
   const td=today(),n=Object.values(S.fila).filter(t=>t.day===td).length+1;
-  const phone=$('#flPhone').value.trim(),tier=flTierSel;
-  const t={id:flUuid(),code:'A-'+pad(n),n,day:td,name,phone,tier,urg:$('#flUrg').checked,msg:$('#flMsg').value.trim(),st:'wait',created:Date.now()};
-  const ex=Object.values(S.clients).find(x=>(x.name||'').toLowerCase()===name.toLowerCase());
-  put('clients',{...(ex||{id:uid(),created:Date.now()}),name,phone:phone||(ex&&ex.phone)||'',tier,last:Date.now()});
-  flPutT(t);if(!flCfg().open)flSave({open:true});
-  $('#flAdd').reset();flTierSel='novo';drawTierSel();
-  setTimeout(()=>flOpenMsg('in',S.fila[t.id]||t),60);
+  const cli=flCliOf(p.name);
+  const t={id:flUuid(),code:'A-'+pad(n),n,day:td,name:p.name||'',phone:p.phone||(cli&&cli.phone)||'',tier:(cli&&cli.tier)||'novo',urg:false,msg:p.msg,st:'wait',created:Date.now()};
+  flLastId=t.id;flPutT(t);if(!flCfg().open)flSave({open:true});
+  if(p.name)put('clients',{...(cli||{id:uid(),created:Date.now()}),name:p.name,phone:t.phone,tier:t.tier,last:Date.now()});
+  $('#flMsg').value='';drawFila();
+  const ok=await flCopy(flText('in',S.fila[t.id]||t));
+  toast(ok?`Senha ${t.code} criada · resposta copiada, é só colar no WhatsApp`:`Senha ${t.code} criada · toque em Copiar resposta`);
+  uiSound&&uiSound('done');drawFila();
+}
+$('#flMsg').addEventListener('paste',e=>{const txt=(e.clipboardData||window.clipboardData)?.getData('text');if(txt&&txt.trim()){e.preventDefault();flCreate(txt)}});
+$('#flAdd').addEventListener('submit',e=>{e.preventDefault();const v=$('#flMsg').value.trim();if(v)flCreate(v);else $('#flMsg').focus()});
+function drawFlLast(){
+  const box=$('#flLast'),t=flLastId&&S.fila[flLastId];
+  if(!t||t.st!=='wait'){box.hidden=true;return}
+  if(box.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
+  box.hidden=false;
+  box.innerHTML=`<div class="fllh"><b>${esc(t.code)}</b><span>${flPos(t)}º da fila${t.name?' · '+esc(t.name):''}</span><button class="btn sm y" type="button" data-fll="copy">Copiar resposta</button></div>
+  <div class="fltier sm">${Object.entries(TIERS).map(([k,v])=>`<button type="button" data-fll="tier" data-k="${k}" class="${t.tier===k?'on':''}">${v[0]}${k==='ouro'?' ★':''}</button>`).join('')}<button type="button" data-fll="urg" class="urgb${t.urg?' on':''}">Urgente</button></div>
+  ${t.name?'':`<input id="flLastName" placeholder="Nome do cliente (opcional, para lembrar a categoria)">`}`;
+}
+$('#flLast').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-fll]');if(!b)return;const t=S.fila[flLastId];if(!t)return;const a=b.dataset.fll;
+  if(a==='copy'){const ok=await flCopy(flText('in',t));toast(ok?'Resposta copiada.':'Não consegui copiar.');return}
+  let nt=t;
+  if(a==='tier'){nt={...t,tier:b.dataset.k};const c=flCliOf(t.name);if(t.name)put('clients',{...(c||{id:uid(),created:Date.now()}),name:t.name,phone:t.phone||'',tier:b.dataset.k,last:Date.now()})}
+  if(a==='urg')nt={...t,urg:!t.urg};
+  flPutT(nt);
+  const ok=await flCopy(flText('in',S.fila[t.id]));toast(`${t.code}: ${flPos(S.fila[t.id])}º da fila${ok?' · resposta atualizada e copiada':''}`);
 });
+$('#flLast').addEventListener('change',e=>{if(e.target.id!=='flLastName')return;const t=S.fila[flLastId];const name=e.target.value.trim();if(!t||!name)return;const c=flCliOf(name);const nt={...t,name,tier:c&&t.tier==='novo'?c.tier:t.tier,phone:t.phone||(c&&c.phone)||''};e.target.blur();flPutT(nt);put('clients',{...(c||{id:uid(),created:Date.now()}),name,phone:nt.phone,tier:nt.tier,last:Date.now()})});
 function flCall(t){
   const cur=flServing();if(cur&&cur.id!==t.id){flPutT({...cur,st:'wait',calledAt:null});}
   flPutT({...t,st:'serving',calledAt:Date.now()});uiSound&&uiSound('start');
-  setTimeout(()=>{const nx=flWaiting()[0];flOpenMsg('serve',S.fila[t.id],nx?`Depois: ${nx.code} · ${nx.name}`:'')},60);
 }
 function flDone(t){flPutT({...t,st:'done',doneAt:Date.now()});uiSound&&uiSound('done');flPubCfg();
-  const nx=flWaiting()[0];toast(`${t.code} concluída${nx?' · próxima: '+nx.code:''}`,()=>flOpenMsg('done',S.fila[t.id]),'Mensagem final')}
+  const nx=flWaiting()[0];toast(`${t.code} concluída${nx?' · próxima: '+nx.code:''}`)}
 $('#fila').addEventListener('click',e=>{
   const b=e.target.closest('[data-fl]');if(!b)return;const a=b.dataset.fl,t=S.fila[b.dataset.id];
   if(a==='next'){const nx=flWaiting()[0];if(nx)flCall(nx);return}
@@ -3489,7 +3512,8 @@ $('#fila').addEventListener('click',e=>{
   if(a==='call')flCall(t);
   else if(a==='done')flDone(t);
   else if(a==='back'){flPutT({...t,st:'wait',calledAt:null});toast(t.code+' voltou para a fila')}
-  else if(a==='msg')flOpenMsg(b.dataset.k,t);
+  else if(a==='msg'){flCopy(flText('in',t)).then(ok=>toast(ok?'Resposta de '+t.code+' copiada.':'Não consegui copiar.'))}
+  else if(a==='edit'){flLastId=t.id;drawFila();$('#flLast').scrollIntoView({behavior:'smooth',block:'center'})}
   else if(a==='warn'){flPutT({...t,warned:Date.now()});flOpenMsg('next',t)}
   else if(a==='cancel'){flPutT({...t,st:'canceled',doneAt:Date.now()});toast(t.code+' removida da fila',()=>flPutT({...t}),'Desfazer')}
   else if(a==='task'){const id=uid();put('tasks',{id,title:`${t.name}: ${(t.msg||'atendimento').split('\n')[0].slice(0,80)}`,area:'trab',q:t.urg||t.tier==='ouro'?1:2,st:'todo',note:t.msg||'',created:Date.now()});flPutT({...t,taskId:id});toast('Virou atividade em Atividades.')}
@@ -3498,13 +3522,14 @@ $('#fila').addEventListener('click',e=>{
 });
 $('#flOpenB').addEventListener('click',()=>{const o=!flCfg().open;flSave({open:o});toast(o?'Fila aberta.':'Fila pausada. Os clientes veem que o atendimento está pausado.')});
 $('#flTitle').addEventListener('change',e=>flSave({title:e.target.value.trim()||'Atendimento'}));
+$('#flLinkOn').addEventListener('change',e=>flSave({link:e.target.checked}));
 $('#flAvg').addEventListener('change',e=>flSave({avg:Math.max(1,Math.min(120,+e.target.value||8))}));
 const flAge=ts=>{const m=Math.max(0,Math.round((Date.now()-ts)/60000));return m<60?m+' min':Math.floor(m/60)+'h'+(m%60?pad(m%60):'')};
 function flItem(t,i){
-  const tr=TIERS[t.tier]||TIERS.novo,p=i+1;
-  return `<div class="flit${t.urg?' urg':''}" style="--tc:${tr[1]}"><div class="flpos">${p}º</div><div class="flb"><div class="flt"><b>${esc(t.code)}</b><span class="tgb">${t.urg?'Urgente':tr[0]+(t.tier==='ouro'?' ★':'')}</span><span class="flname">${esc(t.name)}</span></div>${t.msg?`<p class="flm">${esc(t.msg)}</p>`:''}<small>esperando há ${flAge(t.created)} · previsão ~${flEta(p)} min${t.warned?' · avisado que é o próximo':''}${t.tom===today()?' · avisado: fica para amanhã':''}</small></div>
-  <div class="fla">${p===1&&!t.warned&&flServing()?`<button class="btn sm ghost" type="button" data-fl="warn" data-id="${esc(t.id)}">Avisar: é o próximo</button>`:''}<button class="btn sm${p===1?' y':' ghost'}" type="button" data-fl="call" data-id="${esc(t.id)}">Atender</button><button class="ib sm" type="button" data-fl="more" aria-label="Mais opções"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button></div>
-  <div class="flx"><button class="link" type="button" data-fl="msg" data-k="in" data-id="${esc(t.id)}">Reenviar senha</button><button class="link" type="button" data-fl="task" data-id="${esc(t.id)}">Virar atividade</button><button class="link danger" type="button" data-fl="cancel" data-id="${esc(t.id)}">Tirar da fila</button></div></div>`;
+  const tr=TIERS[t.tier]||TIERS.novo,p=i+1,lbl=t.name||((t.msg||'').split('\n')[0].slice(0,60))||'Cliente';
+  return `<div class="flit${t.urg?' urg':''}" style="--tc:${tr[1]}"><div class="flpos">${p}º</div><div class="flb"><div class="flt"><b>${esc(t.code)}</b>${t.urg||t.tier!=='novo'?`<span class="tgb">${t.urg?'Urgente':tr[0]+(t.tier==='ouro'?' ★':'')}</span>`:''}<span class="flname">${esc(lbl)}</span></div>${t.name&&t.msg?`<p class="flm">${esc(t.msg)}</p>`:''}<small>esperando há ${flAge(t.created)}</small></div>
+  <div class="fla"><button class="btn sm ghost" type="button" data-fl="msg" data-id="${esc(t.id)}" title="Copiar a resposta com a senha de novo">Copiar resposta</button><button class="btn sm${p===1?' y':' ghost'}" type="button" data-fl="call" data-id="${esc(t.id)}">Atender</button><button class="ib sm" type="button" data-fl="more" aria-label="Mais opções"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button></div>
+  <div class="flx"><button class="link" type="button" data-fl="edit" data-id="${esc(t.id)}">Categoria / nome</button><button class="link" type="button" data-fl="task" data-id="${esc(t.id)}">Virar atividade</button><button class="link danger" type="button" data-fl="cancel" data-id="${esc(t.id)}">Tirar da fila</button></div></div>`;
 }
 function drawFila(){
   const box=$('#flList');if(!box)return;
@@ -3515,12 +3540,12 @@ function drawFila(){
   if(document.activeElement!==$('#flTitle'))$('#flTitle').value=c.title||'';
   if(document.activeElement!==$('#flAvg'))$('#flAvg').value=c.avg||8;
   const su=$('#flSetup');
-  if(flPubErr==='setup'){su.hidden=false;su.innerHTML=`<b>Falta 1 passo para o link de acompanhamento funcionar</b><small>Rode o arquivo <code>fila.sql</code> no Supabase (SQL Editor → New query → colar → Run). Enquanto isso, a fila funciona normalmente, só que a mensagem vai sem o link.</small>`}
-  else if(!user&&sb){su.hidden=false;su.innerHTML='<b>Entre na sua conta</b><small>O link de acompanhamento para o cliente só funciona com a conta conectada.</small>'}
+  if(c.link&&flPubErr==='setup'){su.hidden=false;su.innerHTML=`<b>Falta 1 passo para o link de acompanhamento funcionar</b><small>Rode o arquivo <code>fila.sql</code> no Supabase (SQL Editor → New query → colar → Run). Enquanto isso, a fila funciona normalmente, só que a mensagem vai sem o link.</small>`}
+  else if(c.link&&!user&&sb){su.hidden=false;su.innerHTML='<b>Entre na sua conta</b><small>O link de acompanhamento para o cliente só funciona com a conta conectada.</small>'}
   else su.hidden=true;
-  $('#flNow').innerHTML=s?`<div class="flcur" style="--tc:${(TIERS[s.tier]||TIERS.novo)[1]}"><div class="flch"><span class="flpulse"></span>Atendendo agora · há ${flAge(s.calledAt)}</div><div class="flcode">${esc(s.code)}</div><div class="flcn">${esc(s.name)} <span class="tgb">${s.urg?'Urgente':(TIERS[s.tier]||TIERS.novo)[0]}</span></div>${s.msg?`<p class="flm">${esc(s.msg)}</p>`:''}
+  $('#flNow').innerHTML=s?`<div class="flcur" style="--tc:${(TIERS[s.tier]||TIERS.novo)[1]}"><div class="flch"><span class="flpulse"></span>Atendendo agora · há ${flAge(s.calledAt)}</div><div class="flcode">${esc(s.code)}</div><div class="flcn">${esc(s.name||(s.msg||"").split("\n")[0].slice(0,60)||"Cliente")} <span class="tgb">${s.urg?'Urgente':(TIERS[s.tier]||TIERS.novo)[0]}</span></div>${s.msg?`<p class="flm">${esc(s.msg)}</p>`:''}
     <div class="flcb"><button class="btn y" type="button" data-fl="done" data-id="${esc(s.id)}">✓ Concluir</button>${w.length?`<button class="btn ghost" type="button" data-fl="next">Concluir e chamar ${esc(w[0].code)}</button>`:''}<button class="link" type="button" data-fl="task" data-id="${esc(s.id)}">${s.taskId?'Já virou atividade':'Virar atividade'}</button><button class="link" type="button" data-fl="back" data-id="${esc(s.id)}">Devolver à fila</button></div></div>`
-    :`<div class="flcur idle"><div class="flch">Ninguém sendo atendido</div>${w.length?`<button class="btn y flcall" type="button" data-fl="next">Chamar ${esc(w[0].code)} · ${esc(w[0].name)}</button>`:'<p class="sub">Quando um cliente chamar no WhatsApp, cole a mensagem em “Nova senha”.</p>'}</div>`;
+    :`<div class="flcur idle"><div class="flch">Ninguém sendo atendido</div>${w.length?`<button class="btn y flcall" type="button" data-fl="next">Chamar ${esc(w[0].code)}${w[0].name?' · '+esc(w[0].name):''}</button>`:'<p class="sub">Quando um cliente chamar no WhatsApp, cole a mensagem em “Nova senha”.</p>'}</div>`;
   // "Concluir e chamar": concluir atual antes de chamar o próximo
   box.innerHTML=w.length?w.map(flItem).join(''):'<div class="empty">Fila vazia. 🎉</div>';
   $('#flCount').textContent=w.length?`${w.length}`:'';
@@ -3529,8 +3554,7 @@ function drawFila(){
   const av=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
   const byT=Object.keys(TIERS).map(k=>[k,dn.filter(t=>t.tier===k).length]).filter(x=>x[1]);
   $('#flStats').innerHTML=`<h2>Hoje</h2><div class="ast"><div class="hl"><b>${dn.length}</b><span>atendidos</span></div><div><b>${av(wt)==null?'–':fmtMin(av(wt))}</b><span>espera média</span></div><div><b>${av(at)==null?'–':fmtMin(av(at))}</b><span>por atendimento</span></div></div>${byT.length?`<div class="fltb">${byT.map(([k,n])=>`<span style="--tc:${TIERS[k][1]}"><i></i>${TIERS[k][0]} ${n}</span>`).join('')}</div>`:''}`;
-  $('#flCli').innerHTML=Object.values(S.clients).sort((a,b)=>(b.last||0)-(a.last||0)).slice(0,200).map(c=>`<option value="${esc(c.name)}">`).join('');
-  drawTierSel();
+  drawFlLast();$('#flLinkOn').checked=!!c.link;
 }
 // "Concluir e chamar próximo" quando alguém está em atendimento
 document.addEventListener('click',e=>{const b=e.target.closest('#flNow [data-fl="next"]');if(!b)return;const s=flServing();if(s){e.stopImmediatePropagation();flPutT({...s,st:'done',doneAt:Date.now()});const nx=flWaiting()[0];if(nx)flCall(nx)}},true);
@@ -3556,8 +3580,9 @@ function dwItems(){
   }
   const doing=open.filter(t=>stOf(t)==='doing');
   const it=[{k:'wip',n:'Nada esquecido em andamento',ok:!doing.length,auto:1,sub:doing.length?'Defina o que aconteceu com cada uma:':'Tudo resolvido ✓',extra:doing.map(t=>`<div class="dwt"><span>${esc(t.title)}</span><button class="btn sm ghost" type="button" data-dwt="wait" data-id="${esc(t.id)}">Em espera</button><button class="btn sm ok" type="button" data-dwt="done" data-id="${esc(t.id)}">✓ Concluir</button></div>`).join('')}];
-  const fw=flWaiting(),fs=flServing(),pend=fw.filter(t=>t.tom!==today());
-  if(fw.length||fs)it.push({k:'fila',n:'Fila: ninguém fica sem resposta',ok:!fs&&!pend.length,auto:1,sub:fs?`Ainda atendendo ${esc(fs.code)}: conclua ou devolva à fila.`:pend.length?'Avise quem fica para amanhã (a posição é mantida):':'Todos avisados ✓',extra:(fs?`<div class="dwt"><span>${esc(fs.code)} · ${esc(fs.name)}</span><button class="btn sm ok" type="button" data-dwf="done" data-id="${esc(fs.id)}">✓ Concluir</button><button class="btn sm ghost" type="button" data-dwf="back" data-id="${esc(fs.id)}">Devolver</button></div>`:'')+pend.map(t=>`<div class="dwt"><span>${esc(t.code)} · ${esc(t.name)}</span><button class="btn sm ghost" type="button" data-dwf="tom" data-id="${esc(t.id)}">Avisar: fica para amanhã</button></div>`).join('')});
+  const fw=flWaiting(),fs=flServing();
+  if(fs)it.push({k:'fila',n:'Fila: ninguém em atendimento aberto',ok:false,auto:1,sub:`Ainda atendendo ${esc(fs.code)}: conclua ou devolva à fila.`,extra:`<div class="dwt"><span>${esc(fs.code)}${fs.name?' · '+esc(fs.name):''}</span><button class="btn sm ok" type="button" data-dwf="done" data-id="${esc(fs.id)}">✓ Concluir</button><button class="btn sm ghost" type="button" data-dwf="back" data-id="${esc(fs.id)}">Devolver</button></div>`});
+  else if(fw.length)it.push({k:'fila',n:`Fila: ${fw.length} ${fw.length===1?'pessoa continua':'pessoas continuam'} para amanhã`,ok:true,auto:1,sub:'A posição de cada um fica guardada.'});
   R.end.forEach((n,i)=>it.push({k:'e'+i,n,ok:(d.ec||[]).includes('e'+i),man:1}));
   const cand=open.filter(t=>stOf(t)!=='wait').sort((a,b)=>effQ(a)-effQ(b)||(a.date||'9').localeCompare(b.date||'9')).slice(0,30);
   it.push({k:'next',n:'Escolher a primeira atividade de amanhã',ok:!!(d.next&&S.tasks[d.next]),auto:1,sub:'Amanhã o hub abre o dia com ela.',extra:`<select id="dwNext" class="dwsel"><option value="">Escolha…</option>${cand.map(t=>`<option value="${esc(t.id)}"${d.next===t.id?' selected':''}>${esc(t.title)}</option>`).join('')}</select>`});

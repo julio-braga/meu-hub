@@ -480,10 +480,10 @@ body.dragging{cursor:grabbing;user-select:none}
     </div>
     <div class="flside">
       <form class="fladd" id="flAdd" autocomplete="off">
-        <h2>Nova senha</h2>
-        <p class="sub">Cole a mensagem do cliente. A senha é criada e a resposta já vai copiada para você colar no WhatsApp.</p>
-        <textarea id="flMsg" rows="3" placeholder="Cole aqui (Ctrl+V)"></textarea>
-        <button class="btn y" type="submit" id="flGo">Gerar senha e copiar resposta</button>
+        <button class="btn y flbig" type="button" id="flQuick"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Nova senha<small>gera, conta na fila e copia a resposta</small></span></button>
+        <details class="flopt"><summary>Colar a mensagem do cliente (opcional)</summary>
+        <textarea id="flMsg" rows="3" placeholder="Cole aqui (Ctrl+V): a senha é criada na hora"></textarea>
+        <button class="btn ghost" type="submit" id="flGo">Gerar senha com esta mensagem</button></details>
       </form>
       <div class="fllast" id="flLast" hidden></div>
       <div class="flstats" id="flStats"></div>
@@ -1782,7 +1782,7 @@ nav a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:1
 .fltier button.on{background:color-mix(in srgb,var(--c,#64748b) 16%,var(--bg));border-color:var(--c,#64748b);color:var(--head);box-shadow:0 0 0 3px color-mix(in srgb,var(--c,#64748b) 18%,transparent)}
 .flurg{display:flex;gap:10px;align-items:center;margin:12px 0;font-size:13px;color:var(--mute);cursor:pointer;line-height:1.4}.flurg input{appearance:auto!important;-webkit-appearance:checkbox!important;width:18px!important;height:18px!important;min-height:0!important;min-width:0!important;padding:0!important;margin:0!important;flex:none;accent-color:#ef4444;border:0!important;box-shadow:none!important;background:none!important}
 .flstats .ast{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}.flstats .ast>div{padding:10px 12px;min-height:0}.flstats .ast b{font-size:20px}.flstats .ast span{font-size:11.5px;line-height:1.3}
-@media(max-width:959px){.flgrid{display:flex;flex-direction:column}.flmain,.flside{display:contents}#flNow{order:1}.fladd{order:2}.fllast{order:2}.flq{order:3}.flstats{order:4}.flcfg{order:5}}
+@media(max-width:959px){.flgrid{display:flex;flex-direction:column}.flmain,.flside{display:contents}.fladd{order:0}.fllast{order:0}#flNow{order:1}.flq{order:3}.flstats{order:4}.flcfg{order:5}}
 #flGo{width:100%;min-height:48px;margin-top:8px}
 .fllast{background:var(--bg);border:1px solid color-mix(in srgb,#10b981 35%,var(--line));border-radius:var(--r);padding:12px 14px;display:grid;gap:10px;animation:cardIn .3s var(--spring) both}
 .fllh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fllh b{font-family:var(--fd);font-size:22px;color:var(--head)}.fllh span{flex:1;color:var(--mute);font-size:13.5px;min-width:0}
@@ -1790,6 +1790,10 @@ nav a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:1
 .fltier .urgb.on{background:color-mix(in srgb,#ef4444 14%,var(--bg));border-color:#ef4444;color:var(--head)}
 .fltier [data-k=novo]{--c:#64748b}.fltier [data-k=bronze]{--c:#b86b3a}.fltier [data-k=prata]{--c:#8b9bb0}.fltier [data-k=ouro]{--c:#d4a017}
 .fladd .sub{margin:0 0 8px}
+.flbig{width:100%;min-height:68px;display:flex!important;align-items:center;justify-content:center;gap:12px;font-size:18px;border-radius:18px!important;text-align:left}
+.flbig svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;flex:none}
+.flbig span{display:flex;flex-direction:column;line-height:1.2}.flbig small{font-size:12px;font-weight:500;opacity:.85}
+.flopt{margin-top:12px}.flopt summary{cursor:pointer;font-size:13px;color:var(--mute);font-weight:600}.flopt textarea{margin-top:8px}
 
 .flstats{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}.flstats h2{margin:0 0 8px;font-size:16px}
 .fltb{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.fltb span{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:4px 10px;border-radius:999px;background:var(--plane)}.fltb i{width:8px;height:8px;border-radius:50%;background:var(--tc)}
@@ -3409,7 +3413,7 @@ $('#kpiReset').addEventListener('click',()=>{kpiSave({t:{}});drawKpiSheet();toas
 
 /* ---------- fila de atendimento (WhatsApp) ---------- */
 const TIERS={novo:['Novo','#64748b'],bronze:['Bronze','#b86b3a'],prata:['Prata','#8b9bb0'],ouro:['Ouro','#d4a017']};
-const flCfg=()=>({open:false,title:'Atendimento',avg:8,...((S.prefs||{}).fila||{})});
+const flCfg=()=>({open:false,title:'Atendimento',avg:8,link:true,...((S.prefs||{}).fila||{})});
 const flSave=o=>{put('prefs',{...((S.prefs||{}).fila||{}),...o,id:'fila'});flPubCfg()};
 let flTierSel='novo',flPubErr='',flPubWarned=false;
 const flPrio=t=>t.urg?2:t.tier==='ouro'?1:0;
@@ -3426,7 +3430,7 @@ function flText(kind,t){
   const n=flFirst(t),hi=n?`${n}`:'';
   if(kind==='in'){const p=flPos(t),srv=flServing();
     const pos=p<=1?(srv?'Você é o próximo da fila':'Você é o primeiro da fila'):`Você é o ${p}º da fila`;
-    const link=flCfg().link&&sb&&user&&flPubErr!=='setup'?`\nAcompanhe: ${flLink(t)}`:'';
+    const link=flCfg().link&&sb&&user&&flProbed&&!flPubErr?`\nAcompanhe: ${flLink(t)}`:'';
     return `Recebido ✅ Sua senha é *${t.code}*. ${pos}, já te respondo.${link}`}
   if(kind==='next')return `${hi?hi+', v':'V'}ocê é o próximo da fila (senha *${t.code}*). Já já falo com você!`;
   if(kind==='serve')return `${hi?hi+', e':'E'}stou com o seu atendimento agora (senha *${t.code}*) 👍`;
@@ -3455,6 +3459,13 @@ async function flPub(t){
 }
 async function flPubCfg(){if(!sb||!user)return;const c=flCfg();try{const {error}=await sb.from('fila_cfg').upsert({owner:user.id,open:!!c.open,avg_min:flAvg(),title:c.title||'Atendimento',updated_at:new Date().toISOString()});if(error)throw error}catch(e){const m=String(e.message||e);if(/relation|does not exist|schema cache|PGRST205|42P01/i.test(m)){flPubErr='setup'}}}
 function flPutT(t){put('fila',t);flPub(t)}
+let flProbed=false;
+async function flProbe(){if(!sb||!user||flProbed)return;flProbed=true;
+  try{const {error}=await sb.rpc('fila_status',{t:'00000000-0000-4000-8000-000000000000'});
+    if(error){const m=String(error.message||'')+' '+(error.code||'');if(/PGRST202|Could not find|does not exist|42883|42P01|PGRST205/i.test(m))flPubErr='setup';}
+    else{flPubErr='';for(const t of Object.values(S.fila))if(t.st==='wait'||t.st==='serving')flPub(t);flPubCfg()}
+  }catch(e){flProbed=false}
+  drawFila()}
 function flParse(raw){
   let msg=String(raw||'').trim(),name='',phone='';
   const m=msg.match(/^\[[^\]]*\]\s*([^:\n]{1,60}):\s*([\s\S]*)$/);
@@ -3467,7 +3478,7 @@ function flCliOf(name){const n=(name||'').trim().toLowerCase();return n?Object.v
 function drawTierSel(){}
 let flLastId=null;
 async function flCreate(raw){
-  const p=flParse(raw);if(!p.msg&&!p.name)return;
+  const p=flParse(raw||'');
   const td=today(),n=Object.values(S.fila).filter(t=>t.day===td).length+1;
   const cli=flCliOf(p.name);
   const t={id:flUuid(),code:'A-'+pad(n),n,day:td,name:p.name||'',phone:p.phone||(cli&&cli.phone)||'',tier:(cli&&cli.tier)||'novo',urg:false,msg:p.msg,st:'wait',created:Date.now()};
@@ -3480,6 +3491,7 @@ async function flCreate(raw){
 }
 $('#flMsg').addEventListener('paste',e=>{const txt=(e.clipboardData||window.clipboardData)?.getData('text');if(txt&&txt.trim()){e.preventDefault();flCreate(txt)}});
 $('#flAdd').addEventListener('submit',e=>{e.preventDefault();const v=$('#flMsg').value.trim();if(v)flCreate(v);else $('#flMsg').focus()});
+$('#flQuick').addEventListener('click',()=>flCreate(''));
 function drawFlLast(){
   const box=$('#flLast'),t=flLastId&&S.fila[flLastId];
   if(!t||t.st!=='wait'){box.hidden=true;return}
@@ -3540,7 +3552,7 @@ function drawFila(){
   if(document.activeElement!==$('#flTitle'))$('#flTitle').value=c.title||'';
   if(document.activeElement!==$('#flAvg'))$('#flAvg').value=c.avg||8;
   const su=$('#flSetup');
-  if(c.link&&flPubErr==='setup'){su.hidden=false;su.innerHTML=`<b>Falta 1 passo para o link de acompanhamento funcionar</b><small>Rode o arquivo <code>fila.sql</code> no Supabase (SQL Editor → New query → colar → Run). Enquanto isso, a fila funciona normalmente, só que a mensagem vai sem o link.</small>`}
+  if(c.link&&flPubErr==='setup'){su.hidden=false;su.innerHTML=`<b>O link ainda não funciona: falta 1 passo no Supabase</b><small>Rode o arquivo <code>fila.sql</code> no Supabase (SQL Editor → New query → colar → Run). Enquanto isso, a fila funciona normalmente, só que a mensagem vai sem o link.</small>`}
   else if(c.link&&!user&&sb){su.hidden=false;su.innerHTML='<b>Entre na sua conta</b><small>O link de acompanhamento para o cliente só funciona com a conta conectada.</small>'}
   else su.hidden=true;
   $('#flNow').innerHTML=s?`<div class="flcur" style="--tc:${(TIERS[s.tier]||TIERS.novo)[1]}"><div class="flch"><span class="flpulse"></span>Atendendo agora · há ${flAge(s.calledAt)}</div><div class="flcode">${esc(s.code)}</div><div class="flcn">${esc(s.name||(s.msg||"").split("\n")[0].slice(0,60)||"Cliente")} <span class="tgb">${s.urg?'Urgente':(TIERS[s.tier]||TIERS.novo)[0]}</span></div>${s.msg?`<p class="flm">${esc(s.msg)}</p>`:''}
@@ -3554,7 +3566,7 @@ function drawFila(){
   const av=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
   const byT=Object.keys(TIERS).map(k=>[k,dn.filter(t=>t.tier===k).length]).filter(x=>x[1]);
   $('#flStats').innerHTML=`<h2>Hoje</h2><div class="ast"><div class="hl"><b>${dn.length}</b><span>atendidos</span></div><div><b>${av(wt)==null?'–':fmtMin(av(wt))}</b><span>espera média</span></div><div><b>${av(at)==null?'–':fmtMin(av(at))}</b><span>por atendimento</span></div></div>${byT.length?`<div class="fltb">${byT.map(([k,n])=>`<span style="--tc:${TIERS[k][1]}"><i></i>${TIERS[k][0]} ${n}</span>`).join('')}</div>`:''}`;
-  drawFlLast();$('#flLinkOn').checked=!!c.link;
+  drawFlLast();$('#flLinkOn').checked=!!c.link;if(!flProbed&&sb&&user)flProbe();
 }
 // "Concluir e chamar próximo" quando alguém está em atendimento
 document.addEventListener('click',e=>{const b=e.target.closest('#flNow [data-fl="next"]');if(!b)return;const s=flServing();if(s){e.stopImmediatePropagation();flPutT({...s,st:'done',doneAt:Date.now()});const nx=flWaiting()[0];if(nx)flCall(nx)}},true);

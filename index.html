@@ -1793,6 +1793,8 @@ nav a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:1
 .flbig{width:100%;min-height:68px;display:flex!important;align-items:center;justify-content:center;gap:12px;font-size:18px;border-radius:18px!important;text-align:left}
 .flbig svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;flex:none}
 .flbig span{display:flex;flex-direction:column;line-height:1.2}.flbig small{font-size:12px;font-weight:500;opacity:.85}
+.flnl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:light-dark(#8a4b06,#fcd34d);background:color-mix(in srgb,#f5a524 12%,transparent);border-radius:12px;padding:8px 10px}.flnl span{flex:1;min-width:180px}
+.flsetup .flnl{background:none;padding:0}
 .flopt{margin-top:12px}.flopt summary{cursor:pointer;font-size:13px;color:var(--mute);font-weight:600}.flopt textarea{margin-top:8px}
 
 .flstats{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}.flstats h2{margin:0 0 8px;font-size:16px}
@@ -3430,7 +3432,7 @@ function flText(kind,t){
   const n=flFirst(t),hi=n?`${n}`:'';
   if(kind==='in'){const p=flPos(t),srv=flServing();
     const pos=p<=1?(srv?'Você é o próximo da fila':'Você é o primeiro da fila'):`Você é o ${p}º da fila`;
-    const link=flCfg().link&&sb&&user&&flProbed&&!flPubErr?`\nAcompanhe: ${flLink(t)}`:'';
+    const link=flLinkState().ok?`\nAcompanhe: ${flLink(t)}`:'';
     return `Recebido ✅ Sua senha é *${t.code}*. ${pos}, já te respondo.${link}`}
   if(kind==='next')return `${hi?hi+', v':'V'}ocê é o próximo da fila (senha *${t.code}*). Já já falo com você!`;
   if(kind==='serve')return `${hi?hi+', e':'E'}stou com o seu atendimento agora (senha *${t.code}*) 👍`;
@@ -3459,12 +3461,28 @@ async function flPub(t){
 }
 async function flPubCfg(){if(!sb||!user)return;const c=flCfg();try{const {error}=await sb.from('fila_cfg').upsert({owner:user.id,open:!!c.open,avg_min:flAvg(),title:c.title||'Atendimento',updated_at:new Date().toISOString()});if(error)throw error}catch(e){const m=String(e.message||e);if(/relation|does not exist|schema cache|PGRST205|42P01/i.test(m)){flPubErr='setup'}}}
 function flPutT(t){put('fila',t);flPub(t)}
-let flProbed=false;
+function flLinkState(){
+  if(!flCfg().link)return {ok:false,why:'off'};
+  if(!sb)return {ok:false,why:'nosb'};
+  if(!user)return {ok:false,why:'nouser'};
+  if(!flProbed)return {ok:false,why:'checking'};
+  if(flPubErr==='setup')return {ok:false,why:'setup'};
+  if(flPubErr)return {ok:false,why:'err'};
+  return {ok:true};
+}
+function flLinkHelp(){const s=flLinkState();if(s.ok)return '';
+  const M={off:'Link desligado em Ajustes da fila.',nosb:'Sem conexão com o servidor agora.',nouser:'Entre na sua conta para o link funcionar.',checking:'Verificando o link…',setup:'O link precisa de 1 passo: rodar o fila.sql no Supabase.',err:'O servidor recusou o link: '+esc(flProbeMsg||'erro desconhecido')};
+  return `<div class="flnl"><span>⚠ Sem link: ${M[s.why]}</span>${s.why==='setup'?'<button class="btn sm" type="button" data-flsql>Copiar o SQL</button>':''}${s.why==='err'||s.why==='checking'||s.why==='nosb'?'<button class="link" type="button" data-flre>Tentar de novo</button>':''}</div>`}
+document.addEventListener('click',async e=>{
+  if(e.target.closest('[data-flsql]')){let txt='';try{txt=await (await fetch('fila.sql',{cache:'no-store'})).text()}catch(x){}const ok=txt&&await flCopy(txt);toast(ok?'SQL copiado. No Supabase: SQL Editor → New query → colar → Run. Depois volte e toque em Tentar de novo.':'Não consegui copiar: abra o arquivo fila.sql que te mandei.');const b=e.target.closest('.flnl');if(b&&!b.querySelector('[data-flre]'))b.insertAdjacentHTML('beforeend','<button class="link" type="button" data-flre>Tentar de novo</button>')}
+  if(e.target.closest('[data-flre]')){flProbed=false;flPubErr='';flProbe()}
+});
+let flProbed=false,flProbeMsg='';
 async function flProbe(){if(!sb||!user||flProbed)return;flProbed=true;
   try{const {error}=await sb.rpc('fila_status',{t:'00000000-0000-4000-8000-000000000000'});
-    if(error){const m=String(error.message||'')+' '+(error.code||'');if(/PGRST202|Could not find|does not exist|42883|42P01|PGRST205/i.test(m))flPubErr='setup';}
+    if(error){const m=String(error.message||'')+' '+(error.code||'');flProbeMsg=m;flPubErr=/PGRST202|Could not find|does not exist|42883|42P01|PGRST205/i.test(m)?'setup':'err';}
     else{flPubErr='';for(const t of Object.values(S.fila))if(t.st==='wait'||t.st==='serving')flPub(t);flPubCfg()}
-  }catch(e){flProbed=false}
+  }catch(e){flProbed=false;flProbeMsg=String(e.message||e)}
   drawFila()}
 function flParse(raw){
   let msg=String(raw||'').trim(),name='',phone='';
@@ -3497,7 +3515,7 @@ function drawFlLast(){
   if(!t||t.st!=='wait'){box.hidden=true;return}
   if(box.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
   box.hidden=false;
-  box.innerHTML=`<div class="fllh"><b>${esc(t.code)}</b><span>${flPos(t)}º da fila${t.name?' · '+esc(t.name):''}</span><button class="btn sm y" type="button" data-fll="copy">Copiar resposta</button></div>
+  box.innerHTML=flLinkHelp()+`<div class="fllh"><b>${esc(t.code)}</b><span>${flPos(t)}º da fila${t.name?' · '+esc(t.name):''}</span><button class="btn sm y" type="button" data-fll="copy">Copiar resposta</button></div>
   <div class="fltier sm">${Object.entries(TIERS).map(([k,v])=>`<button type="button" data-fll="tier" data-k="${k}" class="${t.tier===k?'on':''}">${v[0]}${k==='ouro'?' ★':''}</button>`).join('')}<button type="button" data-fll="urg" class="urgb${t.urg?' on':''}">Urgente</button></div>
   ${t.name?'':`<input id="flLastName" placeholder="Nome do cliente (opcional, para lembrar a categoria)">`}`;
 }
@@ -3552,7 +3570,8 @@ function drawFila(){
   if(document.activeElement!==$('#flTitle'))$('#flTitle').value=c.title||'';
   if(document.activeElement!==$('#flAvg'))$('#flAvg').value=c.avg||8;
   const su=$('#flSetup');
-  if(c.link&&flPubErr==='setup'){su.hidden=false;su.innerHTML=`<b>O link ainda não funciona: falta 1 passo no Supabase</b><small>Rode o arquivo <code>fila.sql</code> no Supabase (SQL Editor → New query → colar → Run). Enquanto isso, a fila funciona normalmente, só que a mensagem vai sem o link.</small>`}
+  if(c.link&&!flLinkState().ok&&flLinkState().why!=='checking'){su.hidden=false;su.innerHTML=flLinkHelp()}
+  else if(false){su.hidden=false;su.innerHTML=`<b>O link ainda não funciona: falta 1 passo no Supabase</b><small>Rode o arquivo <code>fila.sql</code> no Supabase (SQL Editor → New query → colar → Run). Enquanto isso, a fila funciona normalmente, só que a mensagem vai sem o link.</small>`}
   else if(c.link&&!user&&sb){su.hidden=false;su.innerHTML='<b>Entre na sua conta</b><small>O link de acompanhamento para o cliente só funciona com a conta conectada.</small>'}
   else su.hidden=true;
   $('#flNow').innerHTML=s?`<div class="flcur" style="--tc:${(TIERS[s.tier]||TIERS.novo)[1]}"><div class="flch"><span class="flpulse"></span>Atendendo agora · há ${flAge(s.calledAt)}</div><div class="flcode">${esc(s.code)}</div><div class="flcn">${esc(s.name||(s.msg||"").split("\n")[0].slice(0,60)||"Cliente")} <span class="tgb">${s.urg?'Urgente':(TIERS[s.tier]||TIERS.novo)[0]}</span></div>${s.msg?`<p class="flm">${esc(s.msg)}</p>`:''}

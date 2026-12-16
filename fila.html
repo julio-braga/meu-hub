@@ -31,6 +31,7 @@ body{margin:0;min-height:100dvh;font-family:Inter,system-ui,-apple-system,"Segoe
 .gold{margin-top:12px;display:inline-block;font-size:12px;font-weight:700;color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 50%,transparent);border-radius:999px;padding:4px 10px}
 .upd{margin-top:18px;font-size:11.5px;color:var(--mute)}
 .big{font-size:22px;font-weight:700;margin:18px 0 6px}
+.ql{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}.ql span{display:inline-flex;flex-direction:column;align-items:center;min-width:64px;padding:8px 10px;border-radius:14px;border:1px solid var(--line);font-weight:700;font-size:17px}.ql small{font-size:11px;color:var(--mute);font-weight:600}.ql em{font-style:normal;font-size:10px;color:var(--gold)}
 </style>
 </head>
 <body>
@@ -38,7 +39,7 @@ body{margin:0;min-height:100dvh;font-family:Inter,system-ui,-apple-system,"Segoe
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://wjxwgxftfgggbycatkwv.supabase.co',SB_KEY='sb_publishable_5cdpx-cvr1WgfCkqfEUF2g_oNxUSFFZ';
-const t=new URLSearchParams(location.search).get('t')||'';
+const Q=new URLSearchParams(location.search),t=Q.get('t')||'',room=Q.get('s')||'';
 const app=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let sb=null,first=null,timer=null;
@@ -71,7 +72,21 @@ function draw(d){
   app.innerHTML=`<div class="t">${esc(d.title)}</div><div class="lab">Sua senha</div><div class="code">${esc(d.code)}</div>${body}<div class="upd">Atualiza sozinho · ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</div>`;
   if(d.status==='done'||d.status==='canceled'){clearInterval(timer);timer=null}
 }
+function drawRoom(d){
+  if(!d){app.innerHTML='<div class="t">Fila não encontrada</div><p class="note">Confira se o link está completo.</p>';return}
+  document.title='Fila · '+d.title;
+  const now=new Date(d.now).getTime(),avg=+d.avg||8,el=d.serving_since?Math.max(0,(now-new Date(d.serving_since).getTime())/60000):0;
+  const w=d.waiting||[],eta=Math.max(0,Math.round(w.length*avg+(d.serving?Math.max(1,avg-el):0)));
+  app.innerHTML=`<div class="t">${esc(d.title)}</div>
+  <div class="lab">Atendendo agora</div><div class="code">${esc(d.serving||'—')}</div>
+  <div class="st"${d.open?'':' style="--sc:#94a3b8"'}><i></i>${d.open?'Fila aberta':'Atendimento pausado'}</div>
+  <div class="grid"><div><small>Na fila</small><b>${w.length}</b></div><div><small>Espera para quem chega agora</small><b>${w.length||d.serving?'~'+Math.max(1,eta)+' min':'nenhuma'}</b></div></div>
+  ${w.length?`<div class="lab">Próximas senhas</div><div class="ql">${w.map((x,i)=>`<span><small>${i+1}º</small>${esc(x.code)}${x.prio?' <em>prioridade</em>':''}</span>`).join('')}</div>`:'<p class="note">Ninguém esperando agora.</p>'}
+  <p class="note">Atendo por ordem de chegada. Clientes prioritários e casos urgentes podem passar na frente.</p>
+  <div class="upd">Atualiza sozinho · ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</div>`;
+}
 async function load(){
+  if(sb&&/^[0-9a-f-]{36}$/i.test(room)){try{const {data,error}=await sb.rpc('fila_sala',{r:room});if(error)throw error;drawRoom(data)}catch(e){app.innerHTML='<div class="t">Sem conexão</div><p class="note">Tentando de novo em instantes…</p>'}return}
   if(!sb||!/^[0-9a-f-]{36}$/i.test(t)){draw(null);return}
   try{const {data,error}=await sb.rpc('fila_status',{t});if(error)throw error;draw(data)}
   catch(e){app.innerHTML='<div class="t">Sem conexão</div><p class="note">Tentando de novo em instantes…</p>'}

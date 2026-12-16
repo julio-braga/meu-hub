@@ -55,3 +55,24 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.fila_status(uuid) from public;
 grant execute on function public.fila_status(uuid) to anon, authenticated;
+
+-- Link da sala: mostra a fila inteira (só senhas), sem estar ligado a um cliente
+alter table public.fila_cfg add column if not exists room uuid not null default gen_random_uuid();
+create unique index if not exists fila_cfg_room on public.fila_cfg (room);
+
+create or replace function public.fila_sala(r uuid) returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object(
+    'title', c.title,
+    'open', c.open,
+    'avg', c.avg_min,
+    'serving', (select x.code from fila x where x.owner = c.owner and x.status = 'serving' order by x.called_at desc limit 1),
+    'serving_since', (select x.called_at from fila x where x.owner = c.owner and x.status = 'serving' order by x.called_at desc limit 1),
+    'waiting', coalesce((select json_agg(json_build_object('code', w.code, 'prio', w.prio > 0) order by w.prio desc, w.created_at)
+                from fila w where w.owner = c.owner and w.status = 'wait'), '[]'::json),
+    'now', now()
+  )
+  from fila_cfg c where c.room = r
+$$;
+revoke all on function public.fila_sala(uuid) from public;
+grant execute on function public.fila_sala(uuid) to anon, authenticated;

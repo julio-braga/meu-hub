@@ -471,7 +471,7 @@ body.dragging{cursor:grabbing;user-select:none}
 </section>
 
 <section class="view" id="fila">
-  <div class="hhead"><div><h1 class="big">Fila</h1><p class="sub" id="flSub" style="margin:4px 0 0"></p></div><div class="hbtns"><button class="btn ghost" type="button" id="flOpenB"></button></div></div>
+  <div class="hhead"><div><h1 class="big">Fila</h1><p class="sub" id="flSub" style="margin:4px 0 0"></p></div><div class="hbtns"><button class="btn ghost" type="button" id="flRoomB" title="Copia um link que mostra a fila inteira (só as senhas)"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;vertical-align:-3px;margin-right:6px"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Link da sala</button><button class="btn ghost" type="button" id="flOpenB"></button></div></div>
   <div class="flsetup" id="flSetup" hidden></div>
   <div class="flgrid">
     <div class="flmain">
@@ -3459,7 +3459,14 @@ async function flPub(t){
     if(error)throw error;if(flPubErr){flPubErr='';drawFila()}}
   catch(e){const m=String(e.message||e.code||e);flPubErr=/relation|does not exist|schema cache|PGRST205|42P01/i.test(m)?'setup':'net';drawFila()}
 }
-async function flPubCfg(){if(!sb||!user)return;const c=flCfg();try{const {error}=await sb.from('fila_cfg').upsert({owner:user.id,open:!!c.open,avg_min:flAvg(),title:c.title||'Atendimento',updated_at:new Date().toISOString()});if(error)throw error}catch(e){const m=String(e.message||e);if(/relation|does not exist|schema cache|PGRST205|42P01/i.test(m)){flPubErr='setup'}}}
+let flRoom=null;
+async function flPubCfg(){if(!sb||!user)return null;const c=flCfg();try{const {data,error}=await sb.from('fila_cfg').upsert({owner:user.id,open:!!c.open,avg_min:flAvg(),title:c.title||'Atendimento',updated_at:new Date().toISOString()}).select('room').single();if(error)throw error;if(data&&data.room)flRoom=data.room;return flRoom}catch(e){const m=String(e.message||e);if(/relation|does not exist|schema cache|PGRST205|42P01/i.test(m)){flPubErr='setup'}return null}}
+async function flRoomLink(){
+  const s=flLinkState();if(!s.ok&&s.why!=='off'){toast('Link indisponível agora: '+(s.why==='nouser'?'entre na sua conta.':'veja o aviso na aba Fila.'));return}
+  const r=flRoom||await flPubCfg();if(!r){toast('Não consegui gerar o link da sala. Tente de novo.');return}
+  const url=location.origin+location.pathname.replace(/[^/]*$/,'')+'fila.html?s='+r;
+  const ok=await flCopy(url);toast(ok?'Link da sala copiado.':'Não consegui copiar: '+url);
+}
 function flPutT(t){put('fila',t);flPub(t)}
 function flLinkState(){
   if(!flCfg().link)return {ok:false,why:'off'};
@@ -3510,6 +3517,7 @@ async function flCreate(raw){
 $('#flMsg').addEventListener('paste',e=>{const txt=(e.clipboardData||window.clipboardData)?.getData('text');if(txt&&txt.trim()){e.preventDefault();flCreate(txt)}});
 $('#flAdd').addEventListener('submit',e=>{e.preventDefault();const v=$('#flMsg').value.trim();if(v)flCreate(v);else $('#flMsg').focus()});
 $('#flQuick').addEventListener('click',()=>flCreate(''));
+$('#flRoomB').addEventListener('click',flRoomLink);
 function drawFlLast(){
   const box=$('#flLast'),t=flLastId&&S.fila[flLastId];
   if(!t||t.st!=='wait'){box.hidden=true;return}

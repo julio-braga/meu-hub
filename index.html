@@ -770,7 +770,7 @@ nav .nb{display:none}
   <div class="sheet plw">
     <div class="plhead"><div><h2 id="dwH">Iniciar o dia</h2><small class="dwsub" id="dwSub"></small></div><button class="ib" type="button" data-close aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="dwprog"><div id="dwBar"></div></div>
-    <ol class="dwl" id="dwList"></ol>
+    <div class="dwl" id="dwList"></div>
     <div class="dwed" id="dwEd" hidden><label class="f" for="dwTxt">Itens da rotina (um por linha)</label><textarea id="dwTxt" rows="6"></textarea><small class="sub">Os itens automáticos (planejamento, atividades em andamento e primeira tarefa de amanhã) são verificados pelo hub e não podem ser removidos.</small><div class="hbtns"><button class="btn ghost sm" type="button" id="dwEdC">Cancelar</button><button class="btn y sm" type="button" id="dwEdS">Salvar rotina</button></div></div>
     <div class="dwf"><button class="link" type="button" id="dwEdit">Editar rotina</button><button class="btn y" type="button" id="dwGo" disabled>Iniciar o dia</button></div>
   </div>
@@ -1838,6 +1838,32 @@ nav a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:1
 @media(max-width:700px){.atr{grid-template-columns:52px minmax(0,1fr) 58px 58px;font-size:12.5px}.atr>span:nth-child(3),.atr>span:nth-child(6){display:none}}
 #atMore{margin-top:10px}
 .flnum{margin-top:6px!important;font-size:12.5px}.flnumr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink)}
+</style>
+<style>
+/* ===== Iniciar/finalizar dia v2 ===== */
+.dwl{display:grid;gap:12px;margin-top:10px}
+.dws{border:1px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--bg);transition:border-color .2s,background .2s}
+.dws.d{border-color:color-mix(in srgb,#10b981 40%,var(--line));background:color-mix(in srgb,#10b981 4%,var(--bg))}
+.dwsh{display:flex;align-items:center;gap:10px}.dwsh b{color:var(--head);font-size:15px}.dwsh small{margin-left:auto;color:var(--mute);font-size:12.5px}
+.dwck{width:22px;height:22px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;color:#fff;flex:none}
+.dws.d .dwck{background:#10b981;border-color:#10b981}
+.dwadd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:10px}.dwadd input{min-height:40px;border-radius:12px;font-size:14px}
+.dwadd.sm{grid-template-columns:1fr}.dwadd.sm input{min-height:36px;background:transparent;border-style:dashed}
+.dwrs{display:grid;gap:4px;margin-top:8px}.dwrs:empty{display:none}
+.dwr{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;min-height:40px}
+.dwr:hover{background:var(--plane)}.dwr.first{background:color-mix(in srgb,#f5a524 10%,transparent)}
+.dwtt{flex:1;min-width:0;font-size:14px;color:var(--ink);overflow:hidden;text-overflow:ellipsis}.dwtt small{color:var(--mute);font-size:12px}
+.dwstar{border:0;background:none;font-size:18px;color:#f5a524;width:28px;height:28px;flex:none;cursor:pointer;line-height:1}
+.dwq{width:8px;height:8px;border-radius:50%;flex:none}
+.dwx{border:0;background:none;color:var(--mute);font-size:18px;width:28px;height:28px;border-radius:8px;flex:none;cursor:pointer;opacity:.55}.dwx:hover{opacity:1;color:#ef4444;background:color-mix(in srgb,#ef4444 10%,transparent)}
+.dwc{cursor:pointer}.dwc input{width:20px;height:20px;accent-color:#10b981;flex:none;appearance:auto!important;-webkit-appearance:checkbox!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important}
+.dwc.on .dwtt{color:var(--mute);text-decoration:line-through}
+.dwsug{margin-top:8px}.dwsug summary{cursor:pointer;font-size:13px;color:var(--pri);font-weight:600}
+.dwpull{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 8px;border-radius:10px;font-size:13.5px;color:var(--ink);cursor:pointer}.dwpull:hover{background:var(--plane)}
+.dwhint{margin:6px 0 0;font-size:12px;color:var(--mute)}
+.dwnote{margin:0;font-size:13px;color:var(--mute)}
+.dwplan{justify-self:start;font-size:13px}
+.dwt{margin-left:0!important}
 </style>
 <nav aria-label="Seções"><div class="wrap"><div class="brand nb"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect class="bl" x="2" y="9" width="21" height="21" rx="6"/><rect class="cy" x="15" y="2" width="15" height="15" rx="4.5"/></svg><span>Meu <b>hub</b></span></div>
   <a href="#hoje" data-v="hoje"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Hoje</span></a>
@@ -3668,55 +3694,80 @@ const dwDay=k=>S.plans['day:'+(k||today())]||{id:'day:'+(k||today())};
 const dwSet=o=>put('plans',{...dwDay(),...o});
 let dwMode='start',dwSel=null;
 const dwDur=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<60?m+' min':Math.floor(m/60)+'h'+(m%60?pad(m%60):'')};
-function dwItems(){
-  const td=today(),d=dwDay(),R=dwRot(),open=Object.values(S.tasks).filter(t=>!t.done&&!t.arch);
-  if(dwMode==='start'){
-    const prev=Object.values(S.plans).filter(p=>p.id&&p.id.startsWith('day:')&&p.id<'day:'+td&&p.next).sort((a,b)=>b.id.localeCompare(a.id))[0];
-    const nx=prev&&S.tasks[prev.next]&&!S.tasks[prev.next].done?S.tasks[prev.next]:null;
-    const wt=open.filter(t=>stOf(t)==='wait').length;
-    const it=R.start.map((n,i)=>({k:'s'+i,n,ok:(d.sc||[]).includes('s'+i),man:1,sub:/espera/i.test(n)&&wt?`${wt} em espera agora`:''}));
-    it.push({k:'plan',n:'Planejar o dia: prioridades e o "sapo"',ok:!!S.plans[td],auto:1,sub:S.plans[td]?'Plano feito ✓':'Obrigatório: abra o planejador',btn:S.plans[td]?'':'<button class="btn sm y" type="button" data-act="plan">Planejar agora</button>'});
-    if(nx)it.unshift({k:'nx',n:'Começar pela tarefa que você escolheu ontem',ok:(d.sc||[]).includes('nx'),man:1,sub:esc(nx.title)});
-    return it;
-  }
-  const doing=open.filter(t=>stOf(t)==='doing');
-  const it=[{k:'wip',n:'Nada esquecido em andamento',ok:!doing.length,auto:1,sub:doing.length?'Defina o que aconteceu com cada uma:':'Tudo resolvido ✓',extra:doing.map(t=>`<div class="dwt"><span>${esc(t.title)}</span><button class="btn sm ghost" type="button" data-dwt="wait" data-id="${esc(t.id)}">Em espera</button><button class="btn sm ok" type="button" data-dwt="done" data-id="${esc(t.id)}">✓ Concluir</button></div>`).join('')}];
-  const fw=flWaiting(),fs=flServing();
-  if(fs)it.push({k:'fila',n:'Fila: ninguém em atendimento aberto',ok:false,auto:1,sub:`Ainda atendendo ${esc(fs.code)}: conclua ou devolva à fila.`,extra:`<div class="dwt"><span>${esc(fs.code)}${fs.name?' · '+esc(fs.name):''}</span><button class="btn sm ok" type="button" data-dwf="done" data-id="${esc(fs.id)}">✓ Concluir</button><button class="btn sm ghost" type="button" data-dwf="back" data-id="${esc(fs.id)}">Devolver</button></div>`});
-  else if(fw.length)it.push({k:'fila',n:`Fila: ${fw.length} ${fw.length===1?'pessoa continua':'pessoas continuam'} para amanhã`,ok:true,auto:1,sub:'A posição de cada um fica guardada.'});
-  R.end.forEach((n,i)=>it.push({k:'e'+i,n,ok:(d.ec||[]).includes('e'+i),man:1}));
-  const cand=open.filter(t=>stOf(t)!=='wait').sort((a,b)=>effQ(a)-effQ(b)||(a.date||'9').localeCompare(b.date||'9')).slice(0,30);
-  it.push({k:'next',n:'Escolher a primeira atividade de amanhã',ok:!!(d.next&&S.tasks[d.next]),auto:1,sub:'Amanhã o hub abre o dia com ela.',extra:`<select id="dwNext" class="dwsel"><option value="">Escolha…</option>${cand.map(t=>`<option value="${esc(t.id)}"${d.next===t.id?' selected':''}>${esc(t.title)}</option>`).join('')}</select>`});
-  return it;
+const dwTom=()=>ds(addD(new Date(),1));
+function dwTaskRow(t,star,starOn){
+  return `<div class="dwr${starOn?' first':''}"><button type="button" class="dwstar" data-dwstar="${esc(t.id)}" title="${star}" aria-label="${star}">${starOn?'★':'☆'}</button><span class="dwtt">${esc(t.title)}${t.time?` <small>${t.time}</small>`:''}</span><i class="dwq" style="background:${QC[effQ(t)-1]}"></i><button type="button" class="dwx" data-dwunp="${esc(t.id)}" aria-label="Tirar do dia" title="Tirar deste dia">×</button></div>`;
+}
+function dwSecTasks(key){
+  const td=today(),tk=key==='start'?td:dwTom(),d=dwDay(),open=Object.values(S.tasks).filter(t=>!t.done&&!t.arch);
+  const list=open.filter(t=>t.date===tk||(key==='start'&&t.date&&t.date<td)||(key==='start'&&stOf(t)==='doing')).sort((a,b)=>effQ(a)-effQ(b)||(a.time||'99').localeCompare(b.time||'99'));
+  const first=key==='start'?d.first:d.next;
+  const ok=list.length>0;
+  const sug=open.filter(t=>!list.includes(t)&&stOf(t)!=='wait').sort((a,b)=>effQ(a)-effQ(b)||(a.date||'9').localeCompare(b.date||'9')).slice(0,6);
+  return {ok,html:`<section class="dws${ok?' d':''}"><div class="dwsh"><span class="dwck">${ok?'✓':''}</span><b>${key==='start'?'Atividades de hoje':'Atividades de amanhã'}</b><small>${list.length?list.length+(list.length===1?' atividade':' atividades'):'adicione pelo menos 1'}</small></div>
+  <form class="dwadd" data-dwadd="${key}" autocomplete="off"><input placeholder="${key==='start'?'Nova atividade para hoje… (ex.: Relatório 14h !1 #trab)':'Nova atividade para amanhã…'}" aria-label="Nova atividade"><button class="btn sm y" type="submit">Adicionar</button></form>
+  <div class="dwrs">${list.map(t=>dwTaskRow(t,'Marcar como a primeira',first===t.id)).join('')}</div>
+  ${sug.length?`<details class="dwsug"><summary>Puxar de atividades abertas</summary>${sug.map(t=>`<button type="button" class="dwpull" data-dwpull="${esc(t.id)}" data-dk="${tk}">+ ${esc(t.title)}</button>`).join('')}</details>`:''}
+  ${list.length?`<p class="dwhint">☆ marque a primeira atividade${key==='start'?' para começar o dia':' de amanhã'}.</p>`:''}</section>`};
+}
+function dwSecRoutine(key){
+  const d=dwDay(),R=dwRot()[key],f=key==='start'?'sc':'ec',pre=key==='start'?'s':'e',done=d[f]||[];
+  const ok=R.every((n,i)=>done.includes(pre+i));
+  return {ok,html:`<section class="dws${ok?' d':''}"><div class="dwsh"><span class="dwck">${ok?'✓':''}</span><b>Rotina</b><small>${R.filter((n,i)=>done.includes(pre+i)).length}/${R.length}</small></div>
+  <div class="dwrs">${R.map((n,i)=>`<label class="dwr dwc${done.includes(pre+i)?' on':''}"><input type="checkbox" data-dwk="${pre+i}" ${done.includes(pre+i)?'checked':''}><span class="dwtt">${esc(n)}</span><button type="button" class="dwx" data-dwdel="${i}" aria-label="Remover da rotina" title="Remover da rotina">×</button></label>`).join('')}</div>
+  <form class="dwadd sm" data-dwrot="${key}" autocomplete="off"><input placeholder="+ Adicionar item à rotina" aria-label="Novo item da rotina"></form></section>`};
+}
+function dwSecWip(){
+  const doing=Object.values(S.tasks).filter(t=>!t.done&&!t.arch&&stOf(t)==='doing'),fs=flServing(),fw=flWaiting();
+  if(!doing.length&&!fs)return {ok:true,html:fw.length?`<p class="dwnote">Fila: ${fw.length} ${fw.length===1?'pessoa continua':'pessoas continuam'} para amanhã, na mesma posição.</p>`:''};
+  return {ok:false,html:`<section class="dws"><div class="dwsh"><span class="dwck"></span><b>Resolver o que está aberto</b><small>obrigatório</small></div><div class="dwrs">${doing.map(t=>`<div class="dwt"><span>${esc(t.title)}</span><button class="btn sm ghost" type="button" data-dwt="wait" data-id="${esc(t.id)}">Em espera</button><button class="btn sm ok" type="button" data-dwt="done" data-id="${esc(t.id)}">✓ Concluir</button></div>`).join('')}${fs?`<div class="dwt"><span>Fila ${esc(fs.code)}${fs.name?' · '+esc(fs.name):''}</span><button class="btn sm ghost" type="button" data-dwf="back" data-id="${esc(fs.id)}">Devolver</button><button class="btn sm ok" type="button" data-dwf="done" data-id="${esc(fs.id)}">✓ Concluir</button></div>`:''}</div></section>`};
 }
 function drawDw(){
-  const it=dwItems(),ok=it.filter(x=>x.ok).length,all=ok===it.length,d=dwDay();
+  if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#dwList input:not([type=checkbox])')&&document.activeElement.value)return;
+  const d=dwDay(),secs=dwMode==='start'?[dwSecTasks('start'),dwSecRoutine('start')]:[dwSecWip(),dwSecRoutine('end'),dwSecTasks('end')];
+  const ok=secs.filter(x=>x.ok).length,all=ok===secs.length;
   $('#dwH').textContent=dwMode==='start'?'Iniciar o dia':'Finalizar o dia';
-  $('#dwSub').textContent=dwMode==='start'?'Rotina obrigatória: conclua todos os itens para começar.':`Rotina obrigatória de encerramento${d.start?' · trabalhando desde '+hm(d.start)+' ('+dwDur(Date.now()-d.start)+')':''}`;
-  $('#dwBar').style.width=(ok/it.length*100)+'%';
-  $('#dwList').innerHTML=it.map(x=>`<li class="${x.ok?'d':''}${x.auto?' au':''}">${x.man?`<label><input type="checkbox" data-dwk="${x.k}" ${x.ok?'checked':''}><span>${esc(x.n)}</span></label>`:`<div class="dwa"><i>${x.ok?'✓':''}</i><span>${esc(x.n)}<em>automático</em></span></div>`}${x.sub?`<small>${x.sub}</small>`:''}${x.btn||''}${x.extra||''}</li>`).join('');
-  const go=$('#dwGo');go.disabled=!all;go.textContent=all?(dwMode==='start'?'Iniciar o dia':'Encerrar o dia'):`Faltam ${it.length-ok} ${it.length-ok===1?'item':'itens'}`;
+  $('#dwSub').textContent=dwMode==='start'?'Monte o seu dia e passe pela rotina de abertura.':`Feche o dia e deixe amanhã pronto${d.start?' · trabalhando desde '+hm(d.start)+' ('+dwDur(Date.now()-d.start)+')':''}`;
+  $('#dwBar').style.width=(ok/secs.length*100)+'%';
+  const foc=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('[data-dwadd],[data-dwrot]');const fk=foc&&(foc.dataset.dwadd||'r'+foc.dataset.dwrot);
+  $('#dwList').innerHTML=secs.map(x=>x.html).join('')+(dwMode==='start'?'<button class="link dwplan" type="button" data-act="plan">Abrir o planejador completo</button>':'');
+  if(fk){const el=fk[0]==='r'&&fk!=='start'?$(`#dwList [data-dwrot="${fk.slice(1)}"] input`):$(`#dwList [data-dwadd="${fk}"] input`);el&&el.focus()}
+  const go=$('#dwGo');go.disabled=!all;
+  const miss=[];secs.forEach((x,i)=>{if(!x.ok)miss.push(dwMode==='start'?['atividades de hoje','rotina'][i]:['o que está aberto','rotina','atividades de amanhã'][i])});
+  go.textContent=all?(dwMode==='start'?'Iniciar o dia':'Encerrar o dia'):'Falta: '+miss.join(' e ');
 }
-function openDw(m){dwMode=m;$('#dwEd').hidden=true;$('#dwList').hidden=false;drawDw();$('#dwSheet').classList.add('on')}
+function openDw(m){dwMode=m;$('#dwEd').hidden=true;$('#dwList').hidden=false;$('#dwEdit').hidden=true;drawDw();$('#dwSheet').classList.add('on')}
 $('#dwList').addEventListener('change',e=>{
-  const c=e.target.closest('[data-dwk]');if(c){const k=c.dataset.dwk,f=dwMode==='start'?'sc':'ec',d=dwDay(),a=new Set(d[f]||[]);c.checked?a.add(k):a.delete(k);dwSet({[f]:[...a]});if(c.checked)uiSound&&uiSound('done');drawDw();return}
-  if(e.target.id==='dwNext'){dwSet({next:e.target.value||null});drawDw()}
+  const c=e.target.closest('[data-dwk]');if(!c)return;const k=c.dataset.dwk,f=dwMode==='start'?'sc':'ec',d=dwDay(),a=new Set(d[f]||[]);c.checked?a.add(k):a.delete(k);dwSet({[f]:[...a]});if(c.checked)uiSound&&uiSound('done');drawDw();
 });
-$('#dwList').addEventListener('click',e=>{const f=e.target.closest('[data-dwf]');if(f){const t=S.fila[f.dataset.id];if(!t)return;const a=f.dataset.dwf;if(a==='done')flPutT({...t,st:'done',doneAt:Date.now()});else if(a==='back')flPutT({...t,st:'wait',calledAt:null});else{flPutT({...t,tom:today()});flOpenMsg('tom',S.fila[t.id])}drawDw();return}
+$('#dwList').addEventListener('submit',e=>{
+  e.preventDefault();const fm=e.target,inp=fm.querySelector('input'),v=inp.value.trim();if(!v)return;
+  if(fm.dataset.dwrot){const key=fm.dataset.dwrot,p=(S.prefs||{}).rot||{},L=[...dwRot()[key],v].slice(0,15);inp.value='';put('prefs',{...p,id:'rot',[key]:L});drawDw();return}
+  const key=fm.dataset.dwadd,dk=key==='start'?today():dwTom(),p=parseQuick(v),tags=p.tags;tags.forEach(ensureTag);
+  const t={id:uid(),title:p.title||v,area:p.area||'trab',date:dk,time:p.time||'',q:p.q||2,tags,done:false,st:'todo',note:'',created:Date.now(),ord:Date.now()};
+  inp.value='';put('tasks',t);
+  const d=dwDay();if(key==='start'&&!d.first)dwSet({first:t.id});if(key==='end'&&!d.next)dwSet({next:t.id});
+  uiSound&&uiSound('add');drawDw();
+});
+$('#dwList').addEventListener('click',e=>{
+  const f=e.target.closest('[data-dwf]');if(f){const t=S.fila[f.dataset.id];if(!t)return;if(f.dataset.dwf==='done')flPutT({...t,st:'done',doneAt:Date.now()});else flPutT({...t,st:'wait',calledAt:null});drawDw();return}
+  const st=e.target.closest('[data-dwstar]');if(st){dwSet(dwMode==='start'?{first:st.dataset.dwstar}:{next:st.dataset.dwstar});drawDw();return}
+  const un=e.target.closest('[data-dwunp]');if(un){const t=S.tasks[un.dataset.dwunp];if(t){put('tasks',{...t,date:''});const d=dwDay();if(d.first===t.id)dwSet({first:null});if(d.next===t.id)dwSet({next:null})}drawDw();return}
+  const pl=e.target.closest('[data-dwpull]');if(pl){const t=S.tasks[pl.dataset.dwpull];if(t){put('tasks',{...t,date:pl.dataset.dk});const d=dwDay();if(dwMode==='start'&&!d.first)dwSet({first:t.id});if(dwMode==='end'&&!d.next)dwSet({next:t.id})}drawDw();return}
+  const dl=e.target.closest('[data-dwdel]');if(dl){e.preventDefault();const key=dwMode,p=(S.prefs||{}).rot||{},L=dwRot()[key].filter((n,i)=>i!==+dl.dataset.dwdel);const f=key==='start'?'sc':'ec';put('prefs',{...p,id:'rot',[key]:L});dwSet({[f]:[]});drawDw();return}
   const b=e.target.closest('[data-dwt]');if(!b)return;const t=S.tasks[b.dataset.id];if(!t)return;
   if(b.dataset.dwt==='wait')put('tasks',{...t,st:'wait'});else put('tasks',{...t,st:'done',done:true,doneAt:today()});drawDw()});
 $('#dwGo').addEventListener('click',()=>{
   if($('#dwGo').disabled)return;
-  if(dwMode==='start'){dwSet({start:Date.now(),end:null});if(!(flCfg().open&&flCfg().sess))flStartCount(true);$('#dwSheet').classList.remove('on');toast('Dia iniciado às '+hm(Date.now())+'. Bom trabalho!')}
+  if(dwMode==='start'){const d=dwDay();dwSet({start:Date.now(),end:null});if(!(flCfg().open&&flCfg().sess))flStartCount(true);$('#dwSheet').classList.remove('on');
+    const ft=d.first&&S.tasks[d.first];toast('Dia iniciado às '+hm(Date.now())+(ft?'. Comece por: '+ft.title:'. Bom trabalho!'),ft?()=>{location.hash='#foco';focusTask&&focusTask(ft.id,true)}:null,ft?'Focar agora':undefined)}
   else{const d=dwDay();dwSet({end:Date.now()});if(flCfg().open&&flCfg().sess)flEndCount('keep');$('#dwSheet').classList.remove('on');toast('Dia encerrado'+(d.start?' · '+dwDur(Date.now()-d.start)+' de trabalho':'')+'. Pode desligar a cabeça.')}
   uiSound&&uiSound('done');
 });
-$('#dwEdit').addEventListener('click',()=>{$('#dwTxt').value=dwRot()[dwMode].join('\n');$('#dwEd').hidden=false;$('#dwList').hidden=true;$('#dwTxt').focus()});
-$('#dwEdC').addEventListener('click',()=>{$('#dwEd').hidden=true;$('#dwList').hidden=false});
-$('#dwEdS').addEventListener('click',()=>{const L=$('#dwTxt').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,12);const p=(S.prefs||{}).rot||{};put('prefs',{...p,id:'rot',[dwMode]:L.length?L:DW_DEF[dwMode]});$('#dwEd').hidden=true;$('#dwList').hidden=false;drawDw();toast('Rotina salva.')});
 function drawDayW(){
   const box=$('#dayw');if(!box)return;const d=dwDay();
   if($('#dwSheet').classList.contains('on')&&!$('#dwList').hidden&&!document.activeElement?.closest?.('#dwList'))drawDw();
+  if(!d.start&&!d.first){const prev=Object.values(S.plans).filter(p=>p.id&&p.id.startsWith('day:')&&p.id<'day:'+today()&&p.next).sort((a,b)=>b.id.localeCompare(a.id))[0];const nx=prev&&S.tasks[prev.next];if(nx&&!nx.done&&!d.firstSet){dwSet({first:nx.id,firstSet:1});if(!nx.date||nx.date>today())put('tasks',{...nx,date:today()});return}}
   if(!d.start){box.innerHTML=`<div class="dww dww-0"><div class="dwi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></div><div><b>Dia de trabalho não iniciado</b><small>Comece pela rotina de abertura: agenda, varredura, retornos e planejamento.</small></div><button class="btn y" type="button" data-act="dwstart">Iniciar dia</button></div>`;return}
   if(!d.end){box.innerHTML=`<div class="dww dww-1"><div class="dwi"><i></i></div><div><b>Trabalhando desde ${hm(d.start)}</b><small>${dwDur(Date.now()-d.start)} de dia · finalize com a rotina de encerramento</small></div><button class="btn ghost" type="button" data-act="dwend">Finalizar dia</button></div>`;return}
   box.innerHTML=`<div class="dww dww-2"><div class="dwi"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><b>Dia encerrado</b><small>${hm(d.start)} às ${hm(d.end)} · ${dwDur(d.end-d.start)} de trabalho${d.next&&S.tasks[d.next]?' · amanhã começa por: '+esc(S.tasks[d.next].title):''}</small></div><button class="link" type="button" data-act="dwreopen">Reabrir</button></div>`;

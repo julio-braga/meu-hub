@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/f/:id", "destination": "/fila.html" },
+    { "source": "/sala/:id", "destination": "/fila.html" }
+  ]
+}

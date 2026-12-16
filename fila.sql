@@ -76,3 +76,18 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.fila_sala(uuid) from public;
 grant execute on function public.fila_sala(uuid) to anon, authenticated;
+
+-- Links curtos (/f/abc1234 e /sala/abcd1234)
+alter table public.fila add column if not exists sid text;
+create unique index if not exists fila_sid on public.fila (sid);
+alter table public.fila_cfg add column if not exists rsid text;
+update public.fila_cfg set rsid = substr(replace(room::text,'-',''),1,8) where rsid is null;
+create unique index if not exists fila_cfg_rsid on public.fila_cfg (rsid);
+create or replace function public.fila_status_s(s text) returns json
+language sql stable security definer set search_path = public as $$ select public.fila_status(f.id) from fila f where f.sid = s $$;
+create or replace function public.fila_sala_s(s text) returns json
+language sql stable security definer set search_path = public as $$ select public.fila_sala(c.room) from fila_cfg c where c.rsid = s $$;
+revoke all on function public.fila_status_s(text) from public;
+revoke all on function public.fila_sala_s(text) from public;
+grant execute on function public.fila_status_s(text) to anon, authenticated;
+grant execute on function public.fila_sala_s(text) to anon, authenticated;

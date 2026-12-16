@@ -489,6 +489,7 @@ body.dragging{cursor:grabbing;user-select:none}
       <div class="flstats" id="flStats"></div>
       <details class="flcfg"><summary>Ajustes da fila</summary>
         <label class="flurg"><input type="checkbox" id="flLinkOn"> Incluir link de acompanhamento na resposta <small>(precisa rodar o fila.sql no Supabase)</small></label>
+        <label class="f" for="flBase">Endereço dos links <small>ex.: https://atendimento-julio.vercel.app</small></label><input id="flBase" inputmode="url" placeholder="Deixe vazio para usar o endereço atual">
         <label class="f" for="flTitle">Nome que o cliente vê no link</label><input id="flTitle" placeholder="Ex.: Júlio · Atendimento">
         <label class="f" for="flAvg">Tempo médio por atendimento quando ainda não há histórico (min)</label><input id="flAvg" type="number" min="1" max="120" inputmode="numeric" style="max-width:140px">
         <p class="sub">Depois de alguns atendimentos, o hub usa a sua média real.</p>
@@ -3424,7 +3425,9 @@ const flServing=()=>Object.values(S.fila).filter(t=>t.st==='serving').sort((a,b)
 function flAvg(){const d=Object.values(S.fila).filter(t=>t.st==='done'&&t.calledAt&&t.doneAt).sort((a,b)=>b.doneAt-a.doneAt).slice(0,20).map(t=>(t.doneAt-t.calledAt)/60000).filter(m=>m>0.3&&m<240);return d.length>=3?Math.max(1,Math.round(d.reduce((a,b)=>a+b,0)/d.length)):+flCfg().avg||8}
 function flEta(pos){const s=flServing(),avg=flAvg(),el=s?(Date.now()-s.calledAt)/60000:0;return Math.max(1,Math.round((pos-1)*avg+(s?Math.max(1,avg-el):0)))}
 const flFirst=t=>(t.name||'').trim().split(/\s+/)[0]||'';
-const flLink=t=>location.origin+location.pathname.replace(/[^/]*$/,'')+'fila.html?t='+t.id;
+const flBase=()=>{const b=(flCfg().base||'').trim().replace(/\/+$/,'');return /^https?:\/\//.test(b)?b:location.origin};
+const flSid=n=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(n));return [...r].map(x=>a[x%a.length]).join('')};
+const flLink=t=>t.sid?flBase()+'/f/'+t.sid:flBase()+'/fila.html?t='+t.id;
 const flPhone=p=>{let d=String(p||'').replace(/\D/g,'');if(!d)return '';if(d.length<=11)d='55'+d;return d};
 const flUuid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
 function flPos(t){return flWaiting().findIndex(x=>x.id===t.id)+1}
@@ -3455,19 +3458,19 @@ $('#flmWa').addEventListener('click',()=>setTimeout(()=>$('#flMsgSheet').classLi
 /* sincronização pública (só senha, posição e horário) */
 async function flPub(t){
   if(!sb||!user)return;
-  try{const {error}=await sb.from('fila').upsert({id:t.id,code:t.code,prio:flPrio(t),status:t.st,created_at:new Date(t.created).toISOString(),called_at:t.calledAt?new Date(t.calledAt).toISOString():null,done_at:t.doneAt?new Date(t.doneAt).toISOString():null});
+  try{const {error}=await sb.from('fila').upsert({id:t.id,sid:t.sid||null,code:t.code,prio:flPrio(t),status:t.st,created_at:new Date(t.created).toISOString(),called_at:t.calledAt?new Date(t.calledAt).toISOString():null,done_at:t.doneAt?new Date(t.doneAt).toISOString():null});
     if(error)throw error;if(flPubErr){flPubErr='';drawFila()}}
   catch(e){const m=String(e.message||e.code||e);flPubErr=/relation|does not exist|schema cache|PGRST205|42P01/i.test(m)?'setup':'net';drawFila()}
 }
 let flRoom=null;
-async function flPubCfg(){if(!sb||!user)return null;const c=flCfg();try{const {data,error}=await sb.from('fila_cfg').upsert({owner:user.id,open:!!c.open,avg_min:flAvg(),title:c.title||'Atendimento',updated_at:new Date().toISOString()}).select('room').single();if(error)throw error;if(data&&data.room)flRoom=data.room;return flRoom}catch(e){const m=String(e.message||e);if(/relation|does not exist|schema cache|PGRST205|42P01/i.test(m)){flPubErr='setup'}return null}}
+async function flPubCfg(){if(!sb||!user)return null;const c=flCfg();try{const {data,error}=await sb.from('fila_cfg').upsert({owner:user.id,open:!!c.open,avg_min:flAvg(),title:c.title||'Atendimento',updated_at:new Date().toISOString()}).select('room,rsid').single();if(error)throw error;if(data){if(!data.rsid){const r=flSid(8);const u=await sb.from('fila_cfg').update({rsid:r}).eq('owner',user.id);if(!u.error)data.rsid=r}flRoom=data.rsid?'/sala/'+data.rsid:'/fila.html?s='+data.room}return flRoom}catch(e){const m=String(e.message||e);if(/relation|does not exist|schema cache|PGRST205|42P01/i.test(m)){flPubErr='setup'}return null}}
 async function flRoomLink(){
   const s=flLinkState();if(!s.ok&&s.why!=='off'){toast('Link indisponível agora: '+(s.why==='nouser'?'entre na sua conta.':'veja o aviso na aba Fila.'));return}
   const r=flRoom||await flPubCfg();if(!r){toast('Não consegui gerar o link da sala. Tente de novo.');return}
-  const url=location.origin+location.pathname.replace(/[^/]*$/,'')+'fila.html?s='+r;
+  const url=flBase()+r;
   const ok=await flCopy(url);toast(ok?'Link da sala copiado.':'Não consegui copiar: '+url);
 }
-function flPutT(t){put('fila',t);flPub(t)}
+function flPutT(t){if(!t.sid&&(t.st==='wait'||t.st==='serving'))t={...t,sid:flSid(7)};put('fila',t);flPub(t)}
 function flLinkState(){
   if(!flCfg().link)return {ok:false,why:'off'};
   if(!sb)return {ok:false,why:'nosb'};
@@ -3488,7 +3491,7 @@ let flProbed=false,flProbeMsg='';
 async function flProbe(){if(!sb||!user||flProbed)return;flProbed=true;
   try{const {error}=await sb.rpc('fila_status',{t:'00000000-0000-4000-8000-000000000000'});
     if(error){const m=String(error.message||'')+' '+(error.code||'');flProbeMsg=m;flPubErr=/PGRST202|Could not find|does not exist|42883|42P01|PGRST205/i.test(m)?'setup':'err';}
-    else{flPubErr='';for(const t of Object.values(S.fila))if(t.st==='wait'||t.st==='serving')flPub(t);flPubCfg()}
+    else{flPubErr='';for(const t of Object.values(S.fila))if(t.st==='wait'||t.st==='serving'){if(!t.sid)flPutT(t);else flPub(t)}flPubCfg()}
   }catch(e){flProbed=false;flProbeMsg=String(e.message||e)}
   drawFila()}
 function flParse(raw){
@@ -3506,7 +3509,7 @@ async function flCreate(raw){
   const p=flParse(raw||'');
   const td=today(),n=Object.values(S.fila).filter(t=>t.day===td).length+1;
   const cli=flCliOf(p.name);
-  const t={id:flUuid(),code:'A-'+pad(n),n,day:td,name:p.name||'',phone:p.phone||(cli&&cli.phone)||'',tier:(cli&&cli.tier)||'novo',urg:false,msg:p.msg,st:'wait',created:Date.now()};
+  const t={id:flUuid(),sid:flSid(7),code:'A-'+pad(n),n,day:td,name:p.name||'',phone:p.phone||(cli&&cli.phone)||'',tier:(cli&&cli.tier)||'novo',urg:false,msg:p.msg,st:'wait',created:Date.now()};
   flLastId=t.id;flPutT(t);if(!flCfg().open)flSave({open:true});
   if(p.name)put('clients',{...(cli||{id:uid(),created:Date.now()}),name:p.name,phone:t.phone,tier:t.tier,last:Date.now()});
   $('#flMsg').value='';drawFila();
@@ -3560,6 +3563,7 @@ $('#fila').addEventListener('click',e=>{
 });
 $('#flOpenB').addEventListener('click',()=>{const o=!flCfg().open;flSave({open:o});toast(o?'Fila aberta.':'Fila pausada. Os clientes veem que o atendimento está pausado.')});
 $('#flTitle').addEventListener('change',e=>flSave({title:e.target.value.trim()||'Atendimento'}));
+$('#flBase').addEventListener('change',e=>{let v=e.target.value.trim();if(v&&!/^https?:\/\//.test(v))v='https://'+v;flSave({base:v.replace(/\/+$/,'')});toast(v?'Os links vão usar '+v:'Os links vão usar o endereço atual.')});
 $('#flLinkOn').addEventListener('change',e=>flSave({link:e.target.checked}));
 $('#flAvg').addEventListener('change',e=>flSave({avg:Math.max(1,Math.min(120,+e.target.value||8))}));
 const flAge=ts=>{const m=Math.max(0,Math.round((Date.now()-ts)/60000));return m<60?m+' min':Math.floor(m/60)+'h'+(m%60?pad(m%60):'')};
@@ -3576,6 +3580,7 @@ function drawFila(){
   $('#flSub').textContent=(c.open?'Aberta':'Pausada')+' · '+(w.length?`${w.length} ${w.length===1?'pessoa':'pessoas'} esperando`:'ninguém esperando')+` · média ${flAvg()} min por atendimento`;
   $('#flOpenB').textContent=c.open?'Pausar fila':'Abrir fila';$('#flOpenB').classList.toggle('on',!!c.open);
   if(document.activeElement!==$('#flTitle'))$('#flTitle').value=c.title||'';
+  if(document.activeElement!==$('#flBase'))$('#flBase').value=c.base||'';
   if(document.activeElement!==$('#flAvg'))$('#flAvg').value=c.avg||8;
   const su=$('#flSetup');
   if(c.link&&!flLinkState().ok&&flLinkState().why!=='checking'){su.hidden=false;su.innerHTML=flLinkHelp()}

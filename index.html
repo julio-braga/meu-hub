@@ -489,7 +489,7 @@ body.dragging{cursor:grabbing;user-select:none}
       <div class="flstats" id="flStats"></div>
       <details class="flcfg"><summary>Ajustes da fila</summary>
         <label class="flurg"><input type="checkbox" id="flLinkOn"> Incluir link de acompanhamento na resposta <small>(precisa rodar o fila.sql no Supabase)</small></label>
-        <label class="f" for="flBase">Endereço dos links <small>ex.: https://atendimento-julio.vercel.app</small></label><input id="flBase" inputmode="url" placeholder="Padrão: https://atendimento-julio.vercel.app">
+        <input id="flBase" type="hidden">
         <label class="f" for="flTitle">Nome que o cliente vê no link</label><input id="flTitle" placeholder="Ex.: Júlio · Atendimento">
         <label class="f" for="flAvg">Tempo médio por atendimento quando ainda não há histórico (min)</label><input id="flAvg" type="number" min="1" max="120" inputmode="numeric" style="max-width:140px">
         <p class="sub">Depois de alguns atendimentos, o hub usa a sua média real.</p>
@@ -3459,9 +3459,9 @@ const flServing=()=>Object.values(S.fila).filter(t=>t.st==='serving').sort((a,b)
 function flAvg(){const d=Object.values(S.fila).filter(t=>t.st==='done'&&t.calledAt&&t.doneAt).sort((a,b)=>b.doneAt-a.doneAt).slice(0,20).map(t=>(t.doneAt-t.calledAt)/60000).filter(m=>m>0.3&&m<240);return d.length>=3?Math.max(1,Math.round(d.reduce((a,b)=>a+b,0)/d.length)):+flCfg().avg||8}
 function flEta(pos){const s=flServing(),avg=flAvg(),el=s?(Date.now()-s.calledAt)/60000:0;return Math.max(1,Math.round((pos-1)*avg+(s?Math.max(1,avg-el):0)))}
 const flFirst=t=>(t.name||'').trim().split(/\s+/)[0]||'';
-const flBase=()=>{const b=(flCfg().base||'').trim().replace(/\/+$/,'');return /^https?:\/\//.test(b)?b:(/^(localhost|127\.|file)/.test(location.hostname||'file')?location.origin:'https://atendimento-julio.vercel.app')};
+const flBase=()=>location.origin+location.pathname.replace(/[^/]*$/,'').replace(/\/$/,'');
 const flSid=n=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(n));return [...r].map(x=>a[x%a.length]).join('')};
-const flLink=t=>t.sid?flBase()+'/f/'+t.sid:flBase()+'/fila.html?t='+t.id;
+const flLink=t=>flBase()+'/fila.html?t='+t.id;
 const flPhone=p=>{let d=String(p||'').replace(/\D/g,'');if(!d)return '';if(d.length<=11)d='55'+d;return d};
 const flUuid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
 function flPos(t){return flWaiting().findIndex(x=>x.id===t.id)+1}
@@ -3497,7 +3497,7 @@ async function flPub(t){
   catch(e){const m=String(e.message||e.code||e);flPubErr=/relation|does not exist|schema cache|PGRST205|42P01/i.test(m)?'setup':'net';drawFila()}
 }
 let flRoom=null;
-async function flPubCfg(){if(!sb||!user)return null;const c=flCfg();try{const {data,error}=await sb.from('fila_cfg').upsert({owner:user.id,open:!!c.open,avg_min:flAvg(),title:c.title||'Atendimento',updated_at:new Date().toISOString()}).select('room,rsid').single();if(error)throw error;if(data){if(!data.rsid){const r=flSid(8);const u=await sb.from('fila_cfg').update({rsid:r}).eq('owner',user.id);if(!u.error)data.rsid=r}flRoom=data.rsid?'/sala/'+data.rsid:'/fila.html?s='+data.room}return flRoom}catch(e){const m=String(e.message||e);if(/relation|does not exist|schema cache|PGRST205|42P01/i.test(m)){flPubErr='setup'}return null}}
+async function flPubCfg(){if(!sb||!user)return null;const c=flCfg();try{const {data,error}=await sb.from('fila_cfg').upsert({owner:user.id,open:!!c.open,avg_min:flAvg(),title:c.title||'Atendimento',updated_at:new Date().toISOString()}).select('room,rsid').single();if(error)throw error;if(data){if(!data.rsid){const r=flSid(8);const u=await sb.from('fila_cfg').update({rsid:r}).eq('owner',user.id);if(!u.error)data.rsid=r}flRoom='/fila.html?s='+data.room}return flRoom}catch(e){const m=String(e.message||e);if(/relation|does not exist|schema cache|PGRST205|42P01/i.test(m)){flPubErr='setup'}return null}}
 async function flRoomLink(){
   const s=flLinkState();if(!s.ok&&s.why!=='off'){toast('Link indisponível agora: '+(s.why==='nouser'?'entre na sua conta.':'veja o aviso na aba Fila.'));return}
   const r=flRoom||await flPubCfg();if(!r){toast('Não consegui gerar o link da sala. Tente de novo.');return}

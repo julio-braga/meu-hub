@@ -4,92 +4,107 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0b1b33">
+<meta name="theme-color" content="#f4f7fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#060c16" media="(prefers-color-scheme: dark)">
 <title>Sua senha</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f4f7fb;--card:#fff;--ink:#0f1f38;--mute:#64748b;--line:#e2e8f0;--pri:#1462d6;--ok:#10b981;--gold:#d4a017;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#07111f;--card:#0d1b2e;--ink:#eaf2ff;--mute:#8ea3bf;--line:#1d3150;--pri:#4b8df8}}
-*{box-sizing:border-box}
-body{margin:0;min-height:100dvh;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--pri) 14%,var(--bg)),var(--bg) 60%);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:24px 16px}
-.c{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:28px 24px;box-shadow:0 20px 60px rgb(15 31 56 / .12);text-align:center}
-.t{font-size:13px;font-weight:600;color:var(--mute);letter-spacing:.3px}
-.lab{margin-top:18px;font-size:13px;color:var(--mute)}
-.code{font-size:64px;font-weight:700;letter-spacing:-1px;line-height:1.05;margin:2px 0 6px}
-.st{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;font-weight:600;font-size:14px;background:color-mix(in srgb,var(--sc,var(--pri)) 13%,transparent);color:var(--sc,var(--pri))}
-.st i{width:8px;height:8px;border-radius:50%;background:currentColor;animation:p 1.8s infinite}
-@keyframes p{50%{opacity:.3}}
-.pos{margin:22px 0 6px;font-size:22px;font-weight:600}
-.pos b{font-size:44px;display:block;line-height:1.1}
-.eta{color:var(--mute);font-size:15px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
-.grid div{background:color-mix(in srgb,var(--line) 40%,transparent);border-radius:16px;padding:12px}
-.grid small{display:block;color:var(--mute);font-size:12px}.grid b{font-size:20px}
-.bar{height:8px;border-radius:999px;background:color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden;margin-top:18px}
-.bar div{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--pri),var(--ok));transition:width .8s}
-.note{margin-top:16px;font-size:13px;color:var(--mute);line-height:1.5}
-.gold{margin-top:12px;display:inline-block;font-size:12px;font-weight:700;color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 50%,transparent);border-radius:999px;padding:4px 10px}
-.upd{margin-top:18px;font-size:11.5px;color:var(--mute)}
-.big{font-size:22px;font-weight:700;margin:18px 0 6px}
-.ql{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}.ql span{display:inline-flex;flex-direction:column;align-items:center;min-width:64px;padding:8px 10px;border-radius:14px;border:1px solid var(--line);font-weight:700;font-size:17px}.ql small{font-size:11px;color:var(--mute);font-weight:600}.ql em{font-style:normal;font-size:10px;color:var(--gold)}
+:root{color-scheme:light dark;--page:light-dark(#f4f7fb,#060c16);--bg:light-dark(#ffffff,#0b1524);--ink:light-dark(#0f1d30,#e6eef8);--mute:light-dark(#64748b,#8ea3bd);--line:light-dark(#e3e9f1,#1a2a40);--plane:light-dark(#eef3f9,#0f1b2c);--pri:light-dark(#0a5bd8,#4d8dff);--head:light-dark(#0a1f3c,#eaf2ff);--acc:#38d0ff;--ok:#10b981;--gold:#d4a017;--fd:"Space Grotesk","Inter",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+body{min-height:100dvh;font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--page);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:28px 18px;-webkit-font-smoothing:antialiased;letter-spacing:-.005em}
+body::before{content:"";position:fixed;inset:-20% -20% auto;height:70vh;background:radial-gradient(50% 50% at 50% 50%,color-mix(in srgb,var(--pri) 16%,transparent),transparent 70%);pointer-events:none;z-index:-1}
+.c{width:100%;max-width:380px;display:flex;flex-direction:column;align-items:center;text-align:center;animation:in .5s cubic-bezier(.2,.9,.3,1) both}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+.top{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:28px}
+.top svg{width:18px;height:18px}.top .bl{fill:var(--pri)}.top .cy{fill:var(--acc);opacity:.9}
+.ring{position:relative;width:220px;height:220px;display:grid;place-items:center}
+.ring svg{position:absolute;inset:0;transform:rotate(-90deg);filter:drop-shadow(0 0 14px color-mix(in srgb,var(--rc,var(--pri)) 30%,transparent))}
+.ring circle{fill:none;stroke-width:6;stroke-linecap:round}
+.ring .bg{stroke:color-mix(in srgb,var(--rc,var(--pri)) 12%,var(--line))}
+.ring .fg{stroke:var(--rc,var(--pri));transition:stroke-dashoffset 1s cubic-bezier(.2,.9,.3,1)}
+.ring .in{display:flex;flex-direction:column;align-items:center}
+.ring b{font-family:var(--fd);font-size:76px;font-weight:600;line-height:1;color:var(--head);letter-spacing:-2px}
+.ring b sup{font-size:.4em;vertical-align:top;margin-left:2px;letter-spacing:0}
+.ring span{font-size:13px;color:var(--mute);margin-top:6px}
+.ring.ok{--rc:var(--ok)}.ring.ok b{font-size:44px;letter-spacing:-1px}
+.ring.mute{--rc:#94a3b8}
+.st{margin-top:22px;font-family:var(--fd);font-size:22px;font-weight:600;color:var(--head)}
+.sub{margin-top:6px;font-size:14px;color:var(--mute);line-height:1.5}
+.rows{width:100%;margin-top:28px;border-top:1px solid var(--line)}
+.rows div{display:flex;justify-content:space-between;align-items:baseline;padding:14px 2px;border-bottom:1px solid var(--line);font-size:14px;color:var(--mute)}
+.rows b{font-family:var(--fd);font-size:17px;font-weight:600;color:var(--head)}
+.tag{display:inline-flex;align-items:center;gap:6px;margin-top:16px;font-size:12px;font-weight:600;color:var(--gold)}
+.tag::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.live{display:inline-flex;align-items:center;gap:7px;margin-top:22px;font-size:11.5px;color:var(--mute)}
+.live i{width:6px;height:6px;border-radius:50%;background:var(--ok);animation:p 2s infinite}
+.live.off i{background:#94a3b8;animation:none}
+@keyframes p{50%{opacity:.25}}
+.big{font-family:var(--fd);font-size:88px;font-weight:600;line-height:1;color:var(--head);letter-spacing:-3px;margin-top:4px}
+.lab{font-size:12px;font-weight:600;color:var(--mute);letter-spacing:.4px;text-transform:uppercase}
+.q{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.q span{font-family:var(--fd);font-weight:600;font-size:16px;color:var(--head);padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg)}
+.q span.p{border-color:color-mix(in srgb,var(--gold) 55%,var(--line))}
+.q small{font-family:"Inter",sans-serif;font-size:11px;color:var(--mute);font-weight:500;margin-right:5px}
+.note{margin-top:20px;font-size:12.5px;color:var(--mute);line-height:1.5;max-width:300px}
+.msg{font-size:15px;color:var(--mute)}
 </style>
 </head>
 <body>
-<main class="c" id="app"><div class="t">Carregando sua senha…</div></main>
+<main class="c" id="app"><p class="msg">Carregando…</p></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://wjxwgxftfgggbycatkwv.supabase.co',SB_KEY='sb_publishable_5cdpx-cvr1WgfCkqfEUF2g_oNxUSFFZ';
 const Q=new URLSearchParams(location.search),t=Q.get('t')||'',room=Q.get('s')||'';
 const app=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LOGO='<svg viewBox="0 0 32 32" aria-hidden="true"><rect class="bl" x="2" y="9" width="21" height="21" rx="6"/><rect class="cy" x="15" y="2" width="15" height="15" rx="4.5"/></svg>';
+const C=2*Math.PI*104;
+const ring=(pct,inner,cls='')=>`<div class="ring ${cls}"><svg viewBox="0 0 220 220"><circle class="bg" cx="110" cy="110" r="104"/><circle class="fg" cx="110" cy="110" r="104" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-Math.max(0,Math.min(1,pct)))}"/></svg><div class="in">${inner}</div></div>`;
+const hm=()=>new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const live=open=>`<div class="live${open?'':' off'}"><i></i>${open?'Ao vivo':'Atendimento pausado'} · ${hm()}</div>`;
 let sb=null,first=null,timer=null;
 try{sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false}})}catch(e){}
+const shell=(title,body)=>{app.innerHTML=`<div class="top">${LOGO}${esc(title)}</div>${body}`};
 function draw(d){
-  if(!d){app.innerHTML='<div class="t">Senha não encontrada</div><p class="note">Confira se o link está completo ou peça um novo.</p>';return}
+  if(!d){shell('Fila',`<p class="msg">Senha não encontrada.</p><p class="note">Confira se o link está completo.</p>`);return}
   document.title='Senha '+d.code;
-  const now=new Date(d.now).getTime(),avg=+d.avg||8;
-  const el=d.serving_since?Math.max(0,(now-new Date(d.serving_since).getTime())/60000):0;
-  let body='';
+  const now=new Date(d.now).getTime(),avg=+d.avg||8,el=d.serving_since?Math.max(0,(now-new Date(d.serving_since).getTime())/60000):0;
   if(d.status==='wait'){
     if(first==null)first=d.pos;
     const eta=Math.max(1,Math.round((d.pos-1)*avg+(d.serving?Math.max(1,avg-el):0)));
-    const prog=first>1?Math.min(100,Math.round((first-d.pos)/(first-1)*100)):100;
-    body=`<div class="st"><i></i>Aguardando na fila</div>
-    <div class="pos">${d.pos===1?'<b>Você é o próximo!</b>':`<b>${d.pos}º</b>na fila`}</div>
-    <div class="eta">Previsão de atendimento: ~${eta} min</div>
-    <div class="bar"><div style="width:${prog}%"></div></div>
-    <div class="grid"><div><small>Atendendo agora</small><b>${esc(d.serving||'—')}</b></div><div><small>Na sua frente</small><b>${d.pos-1}</b></div></div>
-    ${d.ahead_prio>0?`<p class="note">${d.ahead_prio===1?'1 atendimento prioritário':d.ahead_prio+' atendimentos prioritários'} na sua frente.</p>`:''}
-    ${d.prio?'<span class="gold">Atendimento prioritário</span>':''}
-    ${d.open?'':'<p class="note">O atendimento está pausado no momento. Sua posição está garantida.</p>'}`;
+    const pct=first>1?(first-d.pos)/(first-1)*.85+.08:.92;
+    shell(d.title,`${ring(pct,d.pos===1?'<b>1<sup>º</sup></b><span>você é o próximo</span>':`<b>${d.pos}<sup>º</sup></b><span>na fila</span>`)}
+    <div class="rows"><div>Sua senha<b>${esc(d.code)}</b></div><div>Atendendo agora<b>${esc(d.serving||'—')}</b></div><div>Previsão<b>~${eta} min</b></div></div>
+    ${d.prio?'<span class="tag">Atendimento prioritário</span>':d.ahead_prio>0?`<p class="note">${d.ahead_prio===1?'1 atendimento prioritário':d.ahead_prio+' atendimentos prioritários'} na sua frente.</p>`:''}
+    ${live(d.open)}`);
   }else if(d.status==='serving'){
-    body=`<div class="st" style="--sc:var(--ok)"><i></i>É a sua vez</div><div class="big">Estou com o seu atendimento agora</div><p class="note">Pode acompanhar pela conversa no WhatsApp.</p>`;
+    shell(d.title,`${ring(1,`<b>${esc(d.code)}</b><span>sua senha</span>`,'ok')}<div class="st">É a sua vez</div><p class="sub">Estou com o seu atendimento agora.<br>Acompanhe pela conversa no WhatsApp.</p>`);
   }else if(d.status==='done'){
-    body=`<div class="st" style="--sc:var(--ok)">✓ Atendimento concluído</div><p class="note">Obrigado! Se precisar de algo novo, é só chamar no WhatsApp.</p>`;
+    shell(d.title,`${ring(1,`<b>✓</b><span>${esc(d.code)}</span>`,'ok')}<div class="st">Atendimento concluído</div><p class="sub">Obrigado! Se precisar de algo novo, é só chamar.</p>`);
+    clearInterval(timer);timer=null;
   }else{
-    body=`<div class="st" style="--sc:#94a3b8">Senha encerrada</div><p class="note">Se ainda precisar, chame no WhatsApp.</p>`;
+    shell(d.title,`${ring(0,`<b>${esc(d.code)}</b><span>encerrada</span>`,'mute')}<p class="sub" style="margin-top:20px">Se ainda precisar, chame no WhatsApp.</p>`);
+    clearInterval(timer);timer=null;
   }
-  app.innerHTML=`<div class="t">${esc(d.title)}</div><div class="lab">Sua senha</div><div class="code">${esc(d.code)}</div>${body}<div class="upd">Atualiza sozinho · ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</div>`;
-  if(d.status==='done'||d.status==='canceled'){clearInterval(timer);timer=null}
 }
 function drawRoom(d){
-  if(!d){app.innerHTML='<div class="t">Fila não encontrada</div><p class="note">Confira se o link está completo.</p>';return}
+  if(!d){shell('Fila',`<p class="msg">Fila não encontrada.</p><p class="note">Confira se o link está completo.</p>`);return}
   document.title='Fila · '+d.title;
   const now=new Date(d.now).getTime(),avg=+d.avg||8,el=d.serving_since?Math.max(0,(now-new Date(d.serving_since).getTime())/60000):0;
-  const w=d.waiting||[],eta=Math.max(0,Math.round(w.length*avg+(d.serving?Math.max(1,avg-el):0)));
-  app.innerHTML=`<div class="t">${esc(d.title)}</div>
-  <div class="lab">Atendendo agora</div><div class="code">${esc(d.serving||'—')}</div>
-  <div class="st"${d.open?'':' style="--sc:#94a3b8"'}><i></i>${d.open?'Fila aberta':'Atendimento pausado'}</div>
-  <div class="grid"><div><small>Na fila</small><b>${w.length}</b></div><div><small>Espera para quem chega agora</small><b>${w.length||d.serving?'~'+Math.max(1,eta)+' min':'nenhuma'}</b></div></div>
-  ${w.length?`<div class="lab">Próximas senhas</div><div class="ql">${w.map((x,i)=>`<span><small>${i+1}º</small>${esc(x.code)}${x.prio?' <em>prioridade</em>':''}</span>`).join('')}</div>`:'<p class="note">Ninguém esperando agora.</p>'}
-  <p class="note">Atendo por ordem de chegada. Clientes prioritários e casos urgentes podem passar na frente.</p>
-  <div class="upd">Atualiza sozinho · ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</div>`;
+  const w=d.waiting||[],eta=Math.round(w.length*avg+(d.serving?Math.max(1,avg-el):0));
+  shell(d.title,`<div class="lab">Atendendo agora</div><div class="big">${esc(d.serving||'—')}</div>
+  <div class="rows"><div>Na fila<b>${w.length}</b></div><div>Espera para quem chega agora<b>${eta>0?'~'+eta+' min':'nenhuma'}</b></div></div>
+  ${w.length?`<div class="lab" style="margin-top:24px">Próximas senhas</div><div class="q">${w.slice(0,12).map((x,i)=>`<span class="${x.prio?'p':''}"><small>${i+1}º</small>${esc(x.code)}</span>`).join('')}${w.length>12?`<span><small>+${w.length-12}</small></span>`:''}</div>`:''}
+  <p class="note">Atendimento por ordem de chegada. Prioritários e urgências podem passar na frente.</p>
+  ${live(d.open)}`);
 }
 async function load(){
-  if(sb&&/^[0-9a-f-]{36}$/i.test(room)){try{const {data,error}=await sb.rpc('fila_sala',{r:room});if(error)throw error;drawRoom(data)}catch(e){app.innerHTML='<div class="t">Sem conexão</div><p class="note">Tentando de novo em instantes…</p>'}return}
-  if(!sb||!/^[0-9a-f-]{36}$/i.test(t)){draw(null);return}
-  try{const {data,error}=await sb.rpc('fila_status',{t});if(error)throw error;draw(data)}
-  catch(e){app.innerHTML='<div class="t">Sem conexão</div><p class="note">Tentando de novo em instantes…</p>'}
+  try{
+    if(sb&&/^[0-9a-f-]{36}$/i.test(room)){const {data,error}=await sb.rpc('fila_sala',{r:room});if(error)throw error;drawRoom(data);return}
+    if(!sb||!/^[0-9a-f-]{36}$/i.test(t)){draw(null);return}
+    const {data,error}=await sb.rpc('fila_status',{t});if(error)throw error;draw(data);
+  }catch(e){if(!app.querySelector('.ring,.big'))shell('Fila','<p class="msg">Sem conexão.</p><p class="note">Tentando de novo em instantes…</p>')}
 }
 load();timer=setInterval(()=>{if(document.visibilityState==='visible')load()},12000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load()});

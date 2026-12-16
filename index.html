@@ -489,7 +489,7 @@ body.dragging{cursor:grabbing;user-select:none}
       <div class="flstats" id="flStats"></div>
       <details class="flcfg"><summary>Ajustes da fila</summary>
         <label class="flurg"><input type="checkbox" id="flLinkOn"> Incluir link de acompanhamento na resposta <small>(precisa rodar o fila.sql no Supabase)</small></label>
-        <label class="f" for="flBase">Endereço dos links <small>ex.: https://atendimento-julio.vercel.app</small></label><input id="flBase" inputmode="url" placeholder="Deixe vazio para usar o endereço atual">
+        <label class="f" for="flBase">Endereço dos links <small>ex.: https://atendimento-julio.vercel.app</small></label><input id="flBase" inputmode="url" placeholder="Padrão: https://atendimento-julio.vercel.app">
         <label class="f" for="flTitle">Nome que o cliente vê no link</label><input id="flTitle" placeholder="Ex.: Júlio · Atendimento">
         <label class="f" for="flAvg">Tempo médio por atendimento quando ainda não há histórico (min)</label><input id="flAvg" type="number" min="1" max="120" inputmode="numeric" style="max-width:140px">
         <p class="sub">Depois de alguns atendimentos, o hub usa a sua média real.</p>
@@ -3459,7 +3459,7 @@ const flServing=()=>Object.values(S.fila).filter(t=>t.st==='serving').sort((a,b)
 function flAvg(){const d=Object.values(S.fila).filter(t=>t.st==='done'&&t.calledAt&&t.doneAt).sort((a,b)=>b.doneAt-a.doneAt).slice(0,20).map(t=>(t.doneAt-t.calledAt)/60000).filter(m=>m>0.3&&m<240);return d.length>=3?Math.max(1,Math.round(d.reduce((a,b)=>a+b,0)/d.length)):+flCfg().avg||8}
 function flEta(pos){const s=flServing(),avg=flAvg(),el=s?(Date.now()-s.calledAt)/60000:0;return Math.max(1,Math.round((pos-1)*avg+(s?Math.max(1,avg-el):0)))}
 const flFirst=t=>(t.name||'').trim().split(/\s+/)[0]||'';
-const flBase=()=>{const b=(flCfg().base||'').trim().replace(/\/+$/,'');return /^https?:\/\//.test(b)?b:location.origin};
+const flBase=()=>{const b=(flCfg().base||'').trim().replace(/\/+$/,'');return /^https?:\/\//.test(b)?b:(/^(localhost|127\.|file)/.test(location.hostname||'file')?location.origin:'https://atendimento-julio.vercel.app')};
 const flSid=n=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(n));return [...r].map(x=>a[x%a.length]).join('')};
 const flLink=t=>t.sid?flBase()+'/f/'+t.sid:flBase()+'/fila.html?t='+t.id;
 const flPhone=p=>{let d=String(p||'').replace(/\D/g,'');if(!d)return '';if(d.length<=11)d='55'+d;return d};

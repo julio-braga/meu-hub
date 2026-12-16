@@ -493,7 +493,6 @@ body.dragging{cursor:grabbing;user-select:none}
         <label class="f" for="flTitle">Nome que o cliente vê no link</label><input id="flTitle" placeholder="Ex.: Júlio · Atendimento">
         <label class="f" for="flAvg">Tempo médio por atendimento quando ainda não há histórico (min)</label><input id="flAvg" type="number" min="1" max="120" inputmode="numeric" style="max-width:140px">
         <p class="sub">Depois de alguns atendimentos, o hub usa a sua média real.</p>
-        <div class="flnumr"><span id="flNumInfo"></span><button class="btn sm ghost" type="button" id="flResetB">Zerar numeração</button></div>
       </details>
     </div>
   </div>
@@ -1837,6 +1836,7 @@ nav a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:1
 .ats{font-size:12px;font-weight:600}.st-done .ats{color:light-dark(#047857,#6ee7b7)}.st-canceled{opacity:.6}.st-canceled .ats{color:var(--mute)}.st-wait .ats,.st-serving .ats{color:var(--pri)}
 @media(max-width:700px){.atr{grid-template-columns:52px minmax(0,1fr) 58px 58px;font-size:12.5px}.atr>span:nth-child(3),.atr>span:nth-child(6){display:none}}
 #atMore{margin-top:10px}
+.atq{width:100%;margin-top:14px;min-height:40px;border-radius:12px}
 .flnum{margin-top:6px!important;font-size:12.5px}.flnumr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink)}
 </style>
 <style>
@@ -3562,6 +3562,9 @@ function flParse(raw){
   if(/^\+?[\d\s().-]{10,}$/.test(name)){phone=name;name=''}
   return {msg:lines,name,phone};
 }
+function flCode(){const L='ABCDEFGHJKMNPQRSTUVWXYZ',D='23456789',used=new Set(Object.values(S.fila).map(t=>t.code));
+  for(let i=0;i<200;i++){const r=crypto.getRandomValues(new Uint8Array(5));const c=L[r[0]%L.length]+L[r[1]%L.length]+L[r[2]%L.length]+'-'+D[r[3]%D.length]+D[r[4]%D.length];if(!used.has(c))return c}
+  return 'X'+Date.now().toString(36).toUpperCase().slice(-5)}
 function flCliOf(name){const n=(name||'').trim().toLowerCase();return n?Object.values(S.clients).find(x=>(x.name||'').toLowerCase()===n):null}
 function drawTierSel(){}
 let flLastId=null;
@@ -3570,7 +3573,7 @@ async function flCreate(raw){
   if(!flCfg().open||!flCfg().sess)flStartCount(true);
   const td=today(),ss=flCfg().sess,cs=flCfg().seq,n=(cs!=null?+cs:Object.values(S.fila).filter(t=>t.created>Date.now()-864e5).reduce((m,t)=>Math.max(m,+t.n||0),0))+1;flSave({seq:n});
   const cli=flCliOf(p.name);
-  const t={id:flUuid(),sid:flSid(7),code:'A-'+pad(n),n,sess:ss,day:td,name:p.name||'',phone:p.phone||(cli&&cli.phone)||'',tier:(cli&&cli.tier)||'novo',urg:false,msg:p.msg,st:'wait',created:Date.now()};
+  const t={id:flUuid(),sid:flSid(7),code:flCode(),n,sess:ss,day:td,name:p.name||'',phone:p.phone||(cli&&cli.phone)||'',tier:(cli&&cli.tier)||'novo',urg:false,msg:p.msg,st:'wait',created:Date.now()};
   flLastId=t.id;flPutT(t);
   if(p.name)put('clients',{...(cli||{id:uid(),created:Date.now()}),name:p.name,phone:t.phone,tier:t.tier,last:Date.now()});
   $('#flMsg').value='';drawFila();
@@ -3622,7 +3625,7 @@ $('#fila').addEventListener('click',e=>{
   else if(a==='tom'){flPutT({...t,tom:today()});flOpenMsg('tom',t)}
   else if(a==='more'){const r=b.closest('.flit');r.classList.toggle('open')}
 });
-function flStartCount(silent){flSave({open:true,sess:uid(),sessStart:Date.now()});if(!silent)toast('Contagem iniciada: a próxima senha é A-'+pad((+flCfg().seq||0)+1)+'.');uiSound&&uiSound('start')}
+function flStartCount(silent){flSave({open:true,sess:uid(),sessStart:Date.now()});if(!silent)toast('Contagem iniciada.');uiSound&&uiSound('start')}
 function flEndCount(mode){
   const now=Date.now();
   if(mode==='clear')for(const t of Object.values(S.fila))if(t.st==='wait'||t.st==='serving')flPutT({...t,st:t.st==='serving'?'done':'canceled',doneAt:now});
@@ -3638,7 +3641,7 @@ function flOpenEnd(){
   $('#fleOpts').innerHTML=(w.length||s?`<p class="sub">${s?`${s.code} está em atendimento (será concluída). `:''}${w.length?`${w.length} ${w.length===1?'pessoa ainda está':'pessoas ainda estão'} na fila.`:''}</p>
     <button class="fleb" type="button" data-fle="keep"><b>Finalizar e manter a fila</b><small>Quem está esperando continua na mesma ordem na próxima contagem.</small></button>
     <button class="fleb danger" type="button" data-fle="clear"><b>Finalizar e limpar a fila</b><small>Todas as senhas abertas são encerradas.</small></button>`
-    :`<p class="sub">Ninguém na fila.</p><button class="btn y" type="button" data-fle="keep" style="width:100%;min-height:48px">Finalizar contagem</button>`)+`<p class="sub flnum">A numeração continua de onde parou (próxima: A-${pad((+c.seq||0)+1)}). <button class="link" type="button" data-flreset>Zerar numeração</button></p>`;
+    :`<p class="sub">Ninguém na fila.</p><button class="btn y" type="button" data-fle="keep" style="width:100%;min-height:48px">Finalizar contagem</button>`);
   $('#flEndSheet').classList.add('on');
 }
 $('#fleOpts').addEventListener('click',e=>{if(e.target.closest('[data-flreset]')){flResetNum();return}const b=e.target.closest('[data-fle]');if(b)flEndCount(b.dataset.fle)});
@@ -3663,7 +3666,6 @@ function drawFila(){
   const act=!!(c.open&&c.sess);$('#flOpenB').textContent=act?'Finalizar contagem':'Iniciar contagem';$('#flOpenB').className='btn '+(act?'ghost':'y');
   if(document.activeElement!==$('#flTitle'))$('#flTitle').value=c.title||'';
   if(document.activeElement!==$('#flBase'))$('#flBase').value=c.base||'';
-  $('#flNumInfo').textContent='Próxima senha: A-'+pad((+c.seq||0)+1);
   if(document.activeElement!==$('#flAvg'))$('#flAvg').value=c.avg||8;
   const su=$('#flSetup');
   if(c.link&&!flLinkState().ok&&flLinkState().why!=='checking'){su.hidden=false;su.innerHTML=flLinkHelp()}
@@ -3777,7 +3779,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act="dwsta
 setInterval(()=>{if(document.visibilityState==='visible'&&dwDay().start&&!dwDay().end)drawDayW()},60000);
 
 /* ---------- relatório: histórico de atendimentos ---------- */
-let atMore=false;
+let atMore=false,atQ='';
 function drawAtend(days){
   const box=$('#rAtend');if(!box)return;
   const keys=new Set(days.map(d=>d.k)),all=Object.values(S.fila).filter(t=>keys.has(t.day));
@@ -3791,17 +3793,19 @@ function drawAtend(days){
   const hrs={};for(const t of all){const h=new Date(t.created).getHours();hrs[h]=(hrs[h]||0)+1}
   const peak=Object.entries(hrs).sort((a,b)=>b[1]-a[1])[0];
   const fm=m=>m==null?'–':fmtMin(Math.max(0,m));
-  const list=[...all].sort((a,b)=>b.created-a.created),show=atMore?list:list.slice(0,12);
+  const qq=(atQ||'').trim().toLowerCase();const list=[...all].filter(t=>!qq||(t.code||'').toLowerCase().includes(qq)||(t.name||'').toLowerCase().includes(qq)||(t.msg||'').toLowerCase().includes(qq)).sort((a,b)=>b.created-a.created),show=atMore||qq?list:list.slice(0,12);
   const st={done:'Concluído',canceled:'Excluído',wait:'Na fila',serving:'Em atendimento'};
   box.innerHTML=`<div class="ath"><h2>Atendimentos</h2><a class="link" href="#fila">Abrir fila</a></div>
   <div class="atk"><div><b>${dn.length}</b><span>concluídos</span></div><div><b>${fm(av(wt))}</b><span>espera média</span></div><div><b>${fm(av(at))}</b><span>duração média</span></div><div><b>${fm(mx(wt))}</b><span>maior espera</span></div><div><b>${fmtMin(Math.round(tot))}</b><span>tempo atendendo</span></div></div>
   <div class="atbars">${per.map(x=>`<div title="${x.k}: ${x.n}"><span style="height:${Math.round(x.n/pm*100)}%"></span><small>${x.n||''}</small><em>${new Date(x.k+'T12:00').toLocaleDateString('pt-BR',{weekday:'narrow'})}</em></div>`).join('')}</div>
   <div class="atm">${byT.map(([k,n])=>`<span style="--tc:${TIERS[k][1]}"><i></i>${TIERS[k][0]} ${n}</span>`).join('')}${cx.length?`<span><i style="background:#94a3b8"></i>Excluídas ${cx.length}</span>`:''}${peak?`<span>Pico: ${pad(+peak[0])}h–${pad(+peak[0]+1)}h</span>`:''}</div>
+  <input class="atq" id="atQ" placeholder="Buscar senha, cliente ou mensagem (ex.: KMP-47)" value="${esc(atQ)}" autocomplete="off">
   <div class="atl"><div class="atr ath2"><span>Senha</span><span>Cliente</span><span>Chegada</span><span>Espera</span><span>Duração</span><span>Status</span></div>${show.map(t=>{const w=t.calledAt?(t.calledAt-t.created)/60000:null,d=t.calledAt&&t.doneAt?(t.doneAt-t.calledAt)/60000:null;const tr=TIERS[t.tier]||TIERS.novo;
     return `<div class="atr st-${t.st}" style="--tc:${tr[1]}"><span><b>${esc(t.code)}</b></span><span class="atc">${esc(t.name||(t.msg||'').split('\n')[0].slice(0,50)||'Cliente')}${t.tier!=='novo'||t.urg?`<i class="tgb">${t.urg?'Urgente':tr[0]}</i>`:''}</span><span>${new Date(t.created).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} ${hm(t.created)}</span><span>${fm(w)}</span><span>${fm(d)}</span><span class="ats">${st[t.st]||t.st}</span></div>`}).join('')}</div>
   ${list.length>12?`<button class="link" type="button" id="atMore">${atMore?'Mostrar menos':'Ver todos ('+list.length+')'}</button>`:''}`;
 }
 document.addEventListener('click',e=>{if(e.target.closest('#atMore')){atMore=!atMore;drawAtend(window._lastDays||[])}});
+document.addEventListener('input',e=>{if(e.target.id!=='atQ')return;atQ=e.target.value;const p=e.target.selectionStart;drawAtend(window._lastDays||[]);const i=$('#atQ');if(i){i.focus();i.setSelectionRange(p,p)}});
 
 /* ---------- registro de ações ---------- */
 const stepTxt=x=>x.t||(x.k==='wait'?'Etapa feita · foi para Em espera':x.k==='done'?'Etapa final · Concluído':'Ação');

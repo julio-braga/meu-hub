@@ -22,14 +22,37 @@ async function validSig(req: Request, body: string) {
   return diff === 0;
 }
 
-async function send(pnid: string, to: string, text: string) {
+async function send(pnid: string, to: string, text: string): Promise<string> {
   const token = Deno.env.get("WA_TOKEN");
-  if (!token) return;
-  await fetch(`${GRAPH}/${pnid}/messages`, {
+  if (!token) return "WA_TOKEN não configurado";
+  const r = await fetch(`${GRAPH}/${pnid}/messages`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ messaging_product: "whatsapp", to, type: "text", text: { body: text, preview_url: true } }),
   });
+  if (r.ok) return "";
+  const j = await r.json().catch(() => ({}));
+  console.error("send", r.status, JSON.stringify(j));
+  return j?.error?.error_data?.details || j?.error?.message || ("erro " + r.status);
+}
+
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+
+// Aviso enviado pelo hub (ex.: "É a sua vez"), só para o dono da senha
+async function notify(req: Request, j: any) {
+  const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const { data: u } = await db.auth.getUser(jwt);
+  const uidv = u?.user?.id;
+  if (!uidv) return json({ error: "não autenticado" }, 401);
+  const { data: t } = await db.from("fila").select("id,code,wa_from,owner").eq("id", j.id).eq("owner", uidv).maybeSingle();
+  if (!t || !t.wa_from) return json({ error: "senha sem WhatsApp" }, 404);
+  const { data: cfg } = await db.from("wa_cfg").select("phone_number_id").eq("owner", uidv).eq("active", true).limit(1).maybeSingle();
+  if (!cfg) return json({ error: "bot não configurado" }, 400);
+  const custom = typeof j.text === "string" && j.text.trim() ? j.text.trim().slice(0, 1000) : "";
+  const text = custom || (j.kind === "serve" ? `É a sua vez! 🙋 Estou com o seu atendimento agora (senha *${t.code}*).` : j.kind === "next" ? `Você é o próximo da fila (senha *${t.code}*). Já já falo com você!` : `Atendimento concluído ✅ Obrigado! Se precisar de algo novo, é só chamar.`);
+  const err = await send(cfg.phone_number_id, t.wa_from, text);
+  return err ? json({ error: err }, 502) : json({ ok: true });
 }
 
 function textOf(m: any): string {
@@ -104,11 +127,13 @@ Deno.serve(async (req) => {
     const ok = url.searchParams.get("hub.mode") === "subscribe" && url.searchParams.get("hub.verify_token") === Deno.env.get("WA_VERIFY_TOKEN");
     return ok ? new Response(url.searchParams.get("hub.challenge") || "", { status: 200 }) : new Response("forbidden", { status: 403 });
   }
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return new Response("ok");
   const body = await req.text();
-  if (!(await validSig(req, body))) return new Response("bad signature", { status: 401 });
   let j: any = {};
   try { j = JSON.parse(body); } catch { return new Response("ok"); }
+  if (j && j.notify) return notify(req, j);
+  if (!(await validSig(req, body))) return new Response("bad signature", { status: 401 });
   const jobs: Promise<void>[] = [];
   for (const e of j.entry || []) for (const ch of e.changes || []) {
     if (ch.field !== "messages") continue; // ignora ecos do app (coexistência), status etc.

@@ -488,7 +488,10 @@ body.dragging{cursor:grabbing;user-select:none}
       <div class="fllast" id="flLast" hidden></div>
       <div class="flstats" id="flStats"></div>
       <details class="flcfg"><summary>Ajustes da fila</summary>
-        <div class="flbot"><b>Bot do WhatsApp (oficial)</b><small>Cole o <b>ID do número de telefone</b> que aparece no painel da Meta (WhatsApp → Configuração da API). As mensagens que chegarem nesse número viram senha sozinhas.</small><div class="flbotr"><input id="flPnid" inputmode="numeric" placeholder="Ex.: 123456789012345"><button class="btn sm" type="button" id="flPnidS">Salvar</button></div><small id="flBotSt"></small></div>
+        <div class="flbot"><b>Bot do WhatsApp (oficial)</b><small>Cole o <b>ID do número de telefone</b> que aparece no painel da Meta (WhatsApp → Configuração da API). As mensagens que chegarem nesse número viram senha sozinhas.</small><div class="flbotr"><input id="flPnid" inputmode="numeric" placeholder="Ex.: 123456789012345"><button class="btn sm" type="button" id="flPnidS">Salvar</button></div><small id="flBotSt"></small>
+          <label class="flurg"><input type="checkbox" id="flWaServe"> Avisar o cliente quando eu tocar em <b>Atender</b> ("É a sua vez")</label>
+          <label class="flurg"><input type="checkbox" id="flWaNext"> Avisar quem passa a ser o <b>próximo</b> da fila</label>
+          <label class="flurg"><input type="checkbox" id="flWaDone"> Mandar mensagem de <b>conclusão</b> ao concluir</label></div>
         <label class="flurg"><input type="checkbox" id="flLinkOn"> Incluir link de acompanhamento na resposta <small>(precisa rodar o fila.sql no Supabase)</small></label>
         <input id="flBase" type="hidden">
         <label class="f" for="flTitle">Nome que o cliente vê no link</label><input id="flTitle" placeholder="Ex.: Júlio · Atendimento">
@@ -3606,11 +3609,20 @@ $('#flLast').addEventListener('click',async e=>{
   const ok=await flCopy(flText('in',S.fila[t.id]));toast(`${t.code}: ${flPos(S.fila[t.id])}º da fila${ok?' · resposta atualizada e copiada':''}`);
 });
 $('#flLast').addEventListener('change',e=>{if(e.target.id!=='flLastName')return;const t=S.fila[flLastId];const name=e.target.value.trim();if(!t||!name)return;const c=flCliOf(name);const nt={...t,name,tier:c&&t.tier==='novo'?c.tier:t.tier,phone:t.phone||(c&&c.phone)||''};e.target.blur();flPutT(nt);put('clients',{...(c||{id:uid(),created:Date.now()}),name,phone:nt.phone,tier:nt.tier,last:Date.now()})});
+async function flNotify(t,kind){
+  if(!t||!t.wa||!sb||!user)return;
+  try{const {data,error}=await sb.functions.invoke('whatsapp',{body:{notify:1,id:t.id,kind}});
+    if(error){let m=error.message||'';try{const j=await error.context.json();m=j.error||m}catch(x){}throw new Error(m)}
+    toast(kind==='serve'?`Avisei ${t.code} no WhatsApp: é a vez dele.`:kind==='next'?`Avisei ${t.code}: é o próximo.`:`Mensagem de conclusão enviada para ${t.code}.`)}
+  catch(e){toast('O bot não conseguiu avisar '+t.code+': '+(e.message||e))}
+}
 function flCall(t){
   const cur=flServing();if(cur&&cur.id!==t.id){flPutT({...cur,st:'wait',calledAt:null});}
   flPutT({...t,st:'serving',calledAt:Date.now()});uiSound&&uiSound('start');
+  if(t.wa&&flCfg().waServe!==false)flNotify(t,'serve');
+  const nx=flWaiting()[0];if(nx&&nx.wa&&flCfg().waNext&&!nx.warned){flPutT({...nx,warned:Date.now()});flNotify(nx,'next')}
 }
-function flDone(t){flPutT({...t,st:'done',doneAt:Date.now()});uiSound&&uiSound('done');flPubCfg();
+function flDone(t){flPutT({...t,st:'done',doneAt:Date.now()});uiSound&&uiSound('done');flPubCfg();if(t.wa&&flCfg().waDone)flNotify(t,'done');
   const nx=flWaiting()[0];toast(`${t.code} concluída${nx?' · próxima: '+nx.code:''}`)}
 $('#fila').addEventListener('click',e=>{
   const b=e.target.closest('[data-fl]');if(!b)return;const a=b.dataset.fl,t=S.fila[b.dataset.id];
@@ -3655,6 +3667,9 @@ async function flBotLoad(){if(!sb||!user)return;try{const {data}=await sb.from('
 $('#flPnidS').addEventListener('click',async()=>{const v=$('#flPnid').value.replace(/\D/g,'');if(!sb||!user){toast('Entre na sua conta primeiro.');return}
   try{await sb.from('wa_cfg').delete().eq('owner',user.id);if(v){const {error}=await sb.from('wa_cfg').insert({phone_number_id:v,owner:user.id});if(error)throw error;$('#flBotSt').textContent='Bot ligado a este número ✓';toast('Bot ligado. Mande uma mensagem de teste para o número.')}else{$('#flBotSt').textContent='Bot desligado.';toast('Bot desligado.')}}catch(e){toast('Não consegui salvar: '+(e.message||e))}});
 let flBotLoaded=false;
+$('#flWaServe').addEventListener('change',e=>flSave({waServe:e.target.checked}));
+$('#flWaNext').addEventListener('change',e=>flSave({waNext:e.target.checked}));
+$('#flWaDone').addEventListener('change',e=>flSave({waDone:e.target.checked}));
 setInterval(()=>{if(document.visibilityState==='visible'&&$('#fila').classList.contains('on')&&typeof pull==='function')pull()},8000);
 $('#flLinkOn').addEventListener('change',e=>flSave({link:e.target.checked}));
 $('#flAvg').addEventListener('change',e=>flSave({avg:Math.max(1,Math.min(120,+e.target.value||8))}));
@@ -3690,10 +3705,10 @@ function drawFila(){
   const av=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
   const byT=Object.keys(TIERS).map(k=>[k,dn.filter(t=>t.tier===k).length]).filter(x=>x[1]);
   $('#flStats').innerHTML=`<h2>Hoje</h2><div class="ast"><div class="hl"><b>${dn.length}</b><span>atendidos</span></div><div><b>${av(wt)==null?'–':fmtMin(av(wt))}</b><span>espera média</span></div><div><b>${av(at)==null?'–':fmtMin(av(at))}</b><span>por atendimento</span></div></div>${byT.length?`<div class="fltb">${byT.map(([k,n])=>`<span style="--tc:${TIERS[k][1]}"><i></i>${TIERS[k][0]} ${n}</span>`).join('')}</div>`:''}`;
-  drawFlLast();$('#flLinkOn').checked=!!c.link;if(!flBotLoaded&&sb&&user){flBotLoaded=true;flBotLoad()}if(!flProbed&&sb&&user)flProbe();
+  drawFlLast();$('#flLinkOn').checked=!!c.link;$('#flWaServe').checked=c.waServe!==false;$('#flWaNext').checked=!!c.waNext;$('#flWaDone').checked=!!c.waDone;if(!flBotLoaded&&sb&&user){flBotLoaded=true;flBotLoad()}if(!flProbed&&sb&&user)flProbe();
 }
 // "Concluir e chamar próximo" quando alguém está em atendimento
-document.addEventListener('click',e=>{const b=e.target.closest('#flNow [data-fl="next"]');if(!b)return;const s=flServing();if(s){e.stopImmediatePropagation();flPutT({...s,st:'done',doneAt:Date.now()});const nx=flWaiting()[0];if(nx)flCall(nx)}},true);
+document.addEventListener('click',e=>{const b=e.target.closest('#flNow [data-fl="next"]');if(!b)return;const s=flServing();if(s){e.stopImmediatePropagation();flPutT({...s,st:'done',doneAt:Date.now()});if(s.wa&&flCfg().waDone)flNotify(s,'done');const nx=flWaiting()[0];if(nx)flCall(nx)}},true);
 setInterval(()=>{if(document.visibilityState==='visible'&&$('#fila').classList.contains('on'))drawFila()},30000);
 
 /* ---------- iniciar / finalizar o dia (rotinas obrigatórias) ---------- */

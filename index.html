@@ -3581,10 +3581,10 @@ const flUuid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-
 function flPos(t){return flWaiting().findIndex(x=>x.id===t.id)+1}
 function flText(kind,t){
   const n=flFirst(t),hi=n?`${n}`:'';
-  if(kind==='in'){const p=flPos(t),srv=flServing();
-    const pos=p<=1?(srv?'Você é o próximo da fila':'Você é o primeiro da fila'):`Você é o ${p}º da fila`;
-    const link=flLinkState().ok?`\nAcompanhe: ${flLink(t)}`:'';
-    return `Recebido ✅ Sua senha é *${t.code}*. ${pos}, já te respondo.${link}`}
+  if(kind==='in'){const p=flPos(t),hh=new Date().getHours(),saud=hh<12?'Bom dia':hh<18?'Boa tarde':'Boa noite',first=flFirst(t);
+    const pos=p<=1?'você é o *próximo* a ser atendido':`você é o *${p}º* da fila`;
+    const link=flLinkState().ok?`\n\nAcompanhe sua posição em tempo real:\n${flLink(t)}`:'';
+    return `${saud}${first?', '+first:''}! Tudo bem? 😊\n\nPara atender a todos com agilidade, organizo os atendimentos por ordem de chegada.\nSua senha é *${t.code}* e ${pos}.${link}\n\nEm instantes falo com você!`}
   if(kind==='next')return `${hi?hi+', v':'V'}ocê é o próximo da fila (senha *${t.code}*). Já já falo com você!`;
   if(kind==='serve')return `${hi?hi+', e':'E'}stou com o seu atendimento agora (senha *${t.code}*) 👍`;
   if(kind==='done')return `Atendimento concluído ✅${hi?' Obrigado, '+hi+'!':''} Se precisar de algo novo, é só chamar.`;

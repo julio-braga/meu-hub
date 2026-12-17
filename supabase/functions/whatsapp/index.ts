@@ -112,9 +112,13 @@ async function handle(pnid: string, m: any, contacts: any[]) {
 
   if (silent) return;
   const p = await position(owner, id);
-  const link = hub ? `\nAcompanhe: ${hub}/fila.html?t=${id}` : "";
-  const pos = p <= 1 ? "Você é o primeiro da fila" : `Você é o ${p}º da fila`;
-  const err = await send(pnid, from, `Recebido ✅ Sua senha é *${code}*. ${pos}, já te respondo.${link}`);
+  const h = new Date(Date.now() - 3 * 3600e3).getUTCHours();
+  const saud = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+  const first = String(cli?.name || prof || "").trim().split(/\s+/)[0];
+  const pos = p <= 1 ? "você é o *próximo* a ser atendido" : `você é o *${p}º* da fila`;
+  const link = hub ? `\n\nAcompanhe sua posição em tempo real:\n${hub}/fila.html?t=${id}` : "";
+  const msg = `${saud}${first ? ", " + first : ""}! Tudo bem? 😊\n\nPara atender a todos com agilidade, organizo os atendimentos por ordem de chegada.\nSua senha é *${code}* e ${pos}.${link}\n\nEm instantes falo com você!`;
+  const err = await send(pnid, from, msg);
   if (err) console.error("resposta não enviada:", err);
 }
 

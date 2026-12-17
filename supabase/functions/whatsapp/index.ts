@@ -48,6 +48,9 @@ async function notify(req: Request, j: any) {
   if (!uidv) return json({ error: "não autenticado" }, 401);
   const { data: t } = await db.from("fila").select("id,code,wa_from,owner").eq("id", j.id).eq("owner", uidv).maybeSingle();
   if (!t || !t.wa_from) return json({ error: "senha sem WhatsApp" }, 404);
+  const { data: itn } = await db.from("items").select("data").eq("user_id", uidv).eq("col", "fila").eq("id", t.id).maybeSingle();
+  const dd: any = itn?.data || {};
+  if (dd.silent || dd.tier === "ouro") return json({ ok: true, skipped: "cliente Ouro: o bot não manda mensagem" });
   const { data: cfg } = await db.from("wa_cfg").select("phone_number_id").eq("owner", uidv).eq("active", true).limit(1).maybeSingle();
   if (!cfg) return json({ error: "bot não configurado" }, 400);
   const custom = typeof j.text === "string" && j.text.trim() ? j.text.trim().slice(0, 1000) : "";
@@ -73,7 +76,7 @@ async function position(owner: string, id: string) {
 async function handle(pnid: string, m: any, contacts: any[]) {
   const { data: cfg } = await db.from("wa_cfg").select("owner,active").eq("phone_number_id", pnid).maybeSingle();
   if (!cfg || !cfg.active) { console.error("número sem bot configurado:", pnid); return; }
-  const owner = cfg.owner, from = m.from, text = textOf(m).slice(0, 2000);
+  const owner = cfg.owner, from = m.from, text = textOf(m).slice(0, 2000), at = Date.now();
   const hub = (Deno.env.get("HUB_URL") || "").trim().replace(/\/+$/, "");
 
   // cliente conhecido? (categoria, nome e se usa a fila, salvos no hub)
@@ -88,9 +91,9 @@ async function handle(pnid: string, m: any, contacts: any[]) {
     const { data: it } = await db.from("items").select("data").eq("user_id", owner).eq("col", "fila").eq("id", t.id).maybeSingle();
     const d: any = it?.data || {};
     const now = Date.now();
-    const upd: any = { ...d, msg: [d.msg, text].filter(Boolean).join("\n").slice(-2000) };
+    const upd: any = { ...d, msg: [d.msg, text].filter(Boolean).join("\n").slice(-2000), msgs: [...(d.msgs || []), { t: text, at }].slice(-50), lastMsg: at };
     let reply = "";
-    if (t.status === "wait" && (!d.waNotified || now - d.waNotified > 600000)) {
+    if (!d.silent && d.tier !== "ouro" && t.status === "wait" && (!d.waNotified || now - d.waNotified > 600000)) {
       const p = await position(owner, t.id);
       reply = `Sua senha *${t.code}* continua na fila: você é o ${p}º. Já te respondo.`;
       upd.waNotified = now;
@@ -103,6 +106,7 @@ async function handle(pnid: string, m: any, contacts: any[]) {
   const prof = contacts?.find((c: any) => c.wa_id === from)?.profile?.name || "";
   const tier = cli?.tier || "novo";
   const prio = tier === "ouro" ? 1 : 0;
+  const silent = tier === "ouro"; // cliente Ouro: entra na frente e não recebe nenhuma mensagem do bot
 
   // senha única
   const { data: used } = await db.from("fila").select("code").eq("owner", owner);
@@ -113,15 +117,16 @@ async function handle(pnid: string, m: any, contacts: any[]) {
 
   const { error } = await db.from("fila").insert({ id, owner, sid, code, prio, status: "wait", created_at: new Date(now).toISOString(), wa_from: from });
   if (error) { console.error(error); return; }
-  const ticket = { id, sid, code, n: now, day: dayKey(), name: cli?.name || prof, phone: from, tier, urg: false, msg: text, st: "wait", created: now, wa: 1, waNotified: now };
+  const ticket = { id, sid, code, n: now, day: dayKey(), name: cli?.name || prof, phone: from, tier, urg: false, msg: text, msgs: [{ t: text, at }], lastMsg: at, st: "wait", created: now, wa: 1, silent: silent ? 1 : 0, waNotified: now };
   await db.from("items").upsert({ user_id: owner, col: "fila", id, data: ticket, updated_at: new Date(now).toISOString() });
 
+  if (silent) return;
   const p = await position(owner, id);
   const { data: c } = await db.from("fila_cfg").select("open").eq("owner", owner).maybeSingle();
   const link = hub ? `\nAcompanhe: ${hub}/fila.html?t=${id}` : "";
   const pos = p <= 1 ? "Você é o primeiro da fila" : `Você é o ${p}º da fila`;
   const pause = c && c.open === false ? "\nNo momento o atendimento está pausado, mas sua posição está garantida." : "";
-  const err = await send(pnid, from, `Recebido ✅ Sua senha é *${code}*. ${pos}, já te respondo.${tier === "ouro" ? " Seu atendimento é prioritário." : ""}${pause}${link}`);
+  const err = await send(pnid, from, `Recebido ✅ Sua senha é *${code}*. ${pos}, já te respondo.${pause}${link}`);
   if (err) console.error("resposta não enviada:", err);
 }
 

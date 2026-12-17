@@ -3851,7 +3851,7 @@ function drawLocks(){const el=$('#clLocks');if(!el)return;const L=Object.values(
   const nm=w=>{const c=Object.values(S.clients).find(c=>!c.del&&flPhone(c.phone)&&flPhone(c.phone).slice(-8)===String(w).slice(-8));const t=Object.values(S.fila).find(t=>t.phone&&String(t.phone).replace(/\D/g,'').slice(-8)===String(w).slice(-8));return (c&&c.name)||(t&&t.name)||('+'+w)};
   el.innerHTML=`<details${L.length?' open':''}><summary>🔒 Conversas travadas (${L.length})</summary><small>O bot já deu a ficha para estes números e está em silêncio. Libere para o cliente poder pegar uma nova ficha.</small>${L.map(r=>`<div class="cllr"><span>${esc(nm(r.wa_from))}<small>desde ${new Date(r.locked_at).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} ${hm(new Date(r.locked_at).getTime())}</small></span><button class="btn sm" type="button" data-unl="${esc(r.wa_from)}">Liberar</button></div>`).join('')}</details>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-unl]');if(!b)return;flUnlock({phone:b.dataset.unl,name:b.closest('.cllr').querySelector('span').firstChild.textContent}).then(()=>drawLocks())});
-function drawCl(){
+function drawClients(){
   drawLocks();if(sb&&user)flLoadLocks(true).then(drawLocks);
   const box=$('#clList');if(!box)return;
   const q=clQ.trim().toLowerCase();
@@ -3862,26 +3862,26 @@ function drawCl(){
     <label class="clsw" title="${on?'Entra na fila':'Fila desligada: atendimento direto'}"><input type="checkbox" data-clf="${esc(c.id)}" ${on?'checked':''}><span></span><em>${on?'Fila':'Direto'}</em></label>
     <button class="dwx" type="button" data-cldel="${esc(c.id)}" aria-label="Excluir cliente">×</button></div>`}).join(''):'<p class="sub">Nenhum cliente ainda. Adicione acima ou eles aparecem aqui quando você der nome a uma senha.</p>';
 }
-$('#flCliB').addEventListener('click',()=>{drawCl();$('#clSheet').classList.add('on')});
-$('#clQ').addEventListener('input',e=>{clQ=e.target.value;drawCl()});
+$('#flCliB').addEventListener('click',()=>{drawClients();$('#clSheet').classList.add('on')});
+$('#clQ').addEventListener('input',e=>{clQ=e.target.value;drawClients()});
 $('#clIgnS').addEventListener('click',()=>{const L=$('#clIgn').value.split(/[\n,;]+/).map(s=>s.trim()).filter(s=>s.replace(/\D/g,'').length>=8);if(!L.length){toast('Cole pelo menos um número com DDD.');return}
   let n=0;for(const ph of L){const ex=Object.values(S.clients).find(c=>!c.del&&flPhone(c.phone)&&flPhone(c.phone)===flPhone(ph));put('clients',{...(ex||{id:uid(),created:Date.now(),name:ph,tier:'novo'}),phone:(ex&&ex.phone)||ph,fila:false,last:Date.now()});n++}
-  $('#clIgn').value='';drawCl();toast(n+(n===1?' número ignorado pelo bot.':' números ignorados pelo bot.'))});
+  $('#clIgn').value='';drawClients();toast(n+(n===1?' número ignorado pelo bot.':' números ignorados pelo bot.'))});
 $('#clAdd').addEventListener('submit',e=>{e.preventDefault();const name=$('#clN').value.trim();if(!name)return;const phone=$('#clP').value.trim(),tier=$('#clT').value;
   const ex=Object.values(S.clients).find(c=>!c.del&&((c.name||'').toLowerCase()===name.toLowerCase()||(phone&&flPhone(c.phone)&&flPhone(c.phone)===flPhone(phone))));
   put('clients',{...(ex||{id:uid(),created:Date.now(),fila:true}),name,phone:phone||(ex&&ex.phone)||'',tier,last:Date.now()});
-  $('#clAdd').reset();drawCl();toast(name+' salvo.')});
+  $('#clAdd').reset();drawClients();toast(name+' salvo.')});
 $('#clList').addEventListener('change',e=>{
   const t=e.target,id=t.dataset.clt||t.dataset.clf||t.dataset.clph,c=id&&S.clients[id];if(!c)return;
   if(t.dataset.clt)put('clients',{...c,tier:t.value});
   else if(t.dataset.clf){put('clients',{...c,fila:t.checked});toast(t.checked?(c.name+' volta a entrar na fila.'):(c.name+': fila desligada, o bot não responde e você atende direto.'))}
   else put('clients',{...c,phone:t.value.trim()});
-  drawCl();
+  drawClients();
 });
 const clFile=Object.assign(document.createElement('input'),{type:'file',accept:'image/*'});let clPicId=null;
 function clSetPhoto(id,f){if(!f||!id)return;const img=new Image(),url=URL.createObjectURL(f);
   img.onload=()=>{const S0=128,cv=document.createElement('canvas');cv.width=cv.height=S0;const x=cv.getContext('2d'),m=Math.min(img.width,img.height);x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,S0,S0);URL.revokeObjectURL(url);
-    const c=S.clients[id];if(!c)return;put('clients',{...c,photo:cv.toDataURL('image/jpeg',.82)});drawCl();toast('Foto salva.')};
+    const c=S.clients[id];if(!c)return;put('clients',{...c,photo:cv.toDataURL('image/jpeg',.82)});drawClients();toast('Foto salva.')};
   img.onerror=()=>{URL.revokeObjectURL(url);toast('Não consegui abrir essa imagem.')};img.src=url}
 clFile.addEventListener('change',()=>{const f=clFile.files&&clFile.files[0];clFile.value='';clSetPhoto(clPicId,f)});
 /* Ctrl+V: passe o mouse (ou toque) no cliente e cole a imagem */
@@ -3897,7 +3897,7 @@ document.addEventListener('paste',e=>{
 });
 function clPickPhoto(id){clPicId=id;clFile.click()}
 $('#clList').addEventListener('click',e=>{const pb=e.target.closest('[data-clpic]');if(pb){clPickPhoto(pb.dataset.clpic);return}
-  const b=e.target.closest('[data-cldel]');if(!b)return;const c=S.clients[b.dataset.cldel];if(!c)return;put('clients',{...c,del:1});drawCl();toast(c.name+' removido.',()=>{put('clients',{...c,del:0});drawCl()},'Desfazer')});
+  const b=e.target.closest('[data-cldel]');if(!b)return;const c=S.clients[b.dataset.cldel];if(!c)return;put('clients',{...c,del:1});drawClients();toast(c.name+' removido.',()=>{put('clients',{...c,del:0});drawClients()},'Desfazer')});
 
 /* ---------- ficha do atendimento ---------- */
 let fichaId=null;
@@ -3975,8 +3975,8 @@ function drawOuro(w){
     ${i<0?`<button class="btn sm y" type="button" data-fl="done" data-id="${esc(t.id)}">✓</button>`:`<button class="btn sm y" type="button" data-fl="call" data-id="${esc(t.id)}">Atender</button>`}</div>`).join(''));
 }
 document.addEventListener('click',e=>{
-  if(e.target.closest('[data-oadd]')){drawCl();$('#clSheet').classList.add('on');$('#clT').value='ouro';setTimeout(()=>$('#clN').focus(),80);return}
-  const o=e.target.closest('[data-orc]');if(o){const c=S.clients[o.dataset.orc];if(!c)return;const ph=flPhone(c.phone);if(ph)window.open('https://wa.me/'+ph,'_blank','noopener');else{clQ=c.name||'';drawCl();$('#clSheet').classList.add('on');$('#clQ').value=clQ}}
+  if(e.target.closest('[data-oadd]')){drawClients();$('#clSheet').classList.add('on');$('#clT').value='ouro';setTimeout(()=>$('#clN').focus(),80);return}
+  const o=e.target.closest('[data-orc]');if(o){const c=S.clients[o.dataset.orc];if(!c)return;const ph=flPhone(c.phone);if(ph)window.open('https://wa.me/'+ph,'_blank','noopener');else{clQ=c.name||'';drawClients();$('#clSheet').classList.add('on');$('#clQ').value=clQ}}
 });
 $('#flGold').addEventListener('click',e=>{if(e.target.closest('button'))return;const c=e.target.closest('[data-fl="ficha"]');if(c){e.stopPropagation();openFicha(c.dataset.id)}},true);
 

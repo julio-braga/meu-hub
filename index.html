@@ -516,6 +516,7 @@ body.dragging{cursor:grabbing;user-select:none}
       <button class="btn y" type="submit">Adicionar</button>
     </form>
     <details class="clign"><summary>Números que o bot deve ignorar</summary><small>Cole um ou vários números (um por linha ou separados por vírgula). O bot não responde e não cria senha para eles: você atende direto.</small><textarea id="clIgn" rows="3" placeholder="(85) 9 9999-0001&#10;81 98888-7777"></textarea><button class="btn sm" type="button" id="clIgnS">Adicionar à lista</button></details>
+    <div class="cllk" id="clLocks"></div>
     <input id="clQ" class="clq" placeholder="Buscar cliente…" autocomplete="off">
     <div class="cll" id="clList"></div>
   </div>
@@ -1838,6 +1839,7 @@ nav a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:1
 .cladd{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 110px auto;gap:6px;margin-top:12px}@media(max-width:600px){.cladd{grid-template-columns:1fr 1fr}.cladd .btn{grid-column:1/-1}}
 .cladd input,.cladd select{min-height:42px}
 .clq{width:100%;margin-top:10px;min-height:40px}
+.cllk details{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--plane)}.cllk summary{cursor:pointer;font-weight:600;color:var(--head);font-size:14px}.cllk small{display:block;color:var(--mute);font-size:12.5px;margin:6px 0}.cllr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.cllr span{font-size:14px;color:var(--ink)}.cllr span small{display:inline;margin-left:6px}
 .cll{display:grid;gap:6px;margin-top:10px}
 .clr{--tc:#64748b;display:grid;grid-template-columns:auto minmax(0,1fr) 110px auto auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-left:4px solid var(--tc);border-radius:12px}
 .clr.off{background:var(--plane)}.clr.off b{color:var(--mute)}
@@ -3745,7 +3747,7 @@ $('#fila').addEventListener('click',e=>{
   else if(a==='msg'){flCopy(flText('in',t)).then(ok=>toast(ok?'Resposta de '+t.code+' copiada.':'Não consegui copiar.'))}
   else if(a==='edit'){flLastId=t.id;drawFila();$('#flLast').scrollIntoView({behavior:'smooth',block:'center'})}
   else if(a==='warn'){flPutT({...t,warned:Date.now()});flOpenMsg('next',t)}
-  else if(a==='cancel'){flPutT({...t,st:'canceled',doneAt:Date.now()});uiSound&&uiSound('delete');toast(t.code+' excluída',()=>flPutT({...t}),'Desfazer')}
+  else if(a==='cancel'){flPutT({...t,st:'canceled',doneAt:Date.now()});if(flLocked(t))flUnlock(t,true);uiSound&&uiSound('delete');toast(t.code+' excluída',()=>flPutT({...t}),'Desfazer')}
   else if(a==='task'){const id=uid();put('tasks',{id,title:`${t.name}: ${(t.msg||'atendimento').split('\n')[0].slice(0,80)}`,area:'trab',q:t.urg||t.tier==='ouro'?1:2,st:'todo',note:t.msg||'',created:Date.now()});flPutT({...t,taskId:id});toast('Virou atividade em Atividades.')}
   else if(a==='tom'){flPutT({...t,tom:today()});flOpenMsg('tom',t)}
   else if(a==='ficha'){openFicha(t.id)}
@@ -3796,7 +3798,7 @@ $('#flHOut').addEventListener('change',e=>flSaveHours({out:e.target.value}));
 let flLocks={},flLocksAt=0;
 async function flLoadLocks(force){if(!sb||!user)return;if(!force&&Date.now()-flLocksAt<6000)return;flLocksAt=Date.now();try{const {data,error}=await sb.from('wa_lock').select('wa_from,ticket_id,locked_at');if(error)throw error;const n={};for(const r of data||[])n[r.wa_from]=r;const ch=JSON.stringify(n)!==JSON.stringify(flLocks);flLocks=n;if(ch){drawFila();if($('#fichaSheet').classList.contains('on'))drawFicha()}}catch(e){}}
 const flLocked=t=>!!(t&&t.phone&&flLocks[String(t.phone).replace(/\D/g,'')]);
-async function flUnlock(t){if(!sb||!user||!t||!t.phone)return;const k=String(t.phone).replace(/\D/g,'');try{const {error}=await sb.from('wa_lock').delete().eq('owner',user.id).eq('wa_from',k);if(error)throw error;delete flLocks[k];toast('Conversa liberada: na próxima mensagem, '+(t.name||'o cliente')+' recebe uma nova ficha.');drawFila();if($('#fichaSheet').classList.contains('on'))drawFicha()}catch(e){toast('Não consegui liberar: '+(e.message||e))}}
+async function flUnlock(t,quiet){if(!sb||!user||!t||!t.phone)return;const k=String(t.phone).replace(/\D/g,'');try{const {error}=await sb.from('wa_lock').delete().eq('owner',user.id).eq('wa_from',k);if(error)throw error;delete flLocks[k];if(!quiet)toast('Conversa liberada: na próxima mensagem, '+(t.name||'o cliente')+' recebe uma nova ficha.');drawFila();if($('#fichaSheet').classList.contains('on'))drawFicha()}catch(e){toast('Não consegui liberar: '+(e.message||e))}}
 setInterval(()=>{if(document.visibilityState==='visible'&&$('#fila').classList.contains('on')&&typeof pull==='function')pull()},8000);
 $('#flLinkOn').addEventListener('change',e=>flSave({link:e.target.checked}));
 $('#flAvg').addEventListener('change',e=>flSave({avg:Math.max(1,Math.min(120,+e.target.value||8))}));
@@ -3844,7 +3846,13 @@ setInterval(()=>{if(document.visibilityState==='visible'&&$('#fila').classList.c
 
 /* ---------- clientes da fila (categoria e fila liga/desliga) ---------- */
 let clQ='';
+function drawLocks(){const el=$('#clLocks');if(!el)return;const L=Object.values(flLocks);
+  if(!L.length){el.innerHTML='';return}
+  const nm=w=>{const c=Object.values(S.clients).find(c=>!c.del&&flPhone(c.phone)&&flPhone(c.phone).slice(-8)===String(w).slice(-8));const t=Object.values(S.fila).find(t=>t.phone&&String(t.phone).replace(/\D/g,'').slice(-8)===String(w).slice(-8));return (c&&c.name)||(t&&t.name)||('+'+w)};
+  el.innerHTML=`<details${L.length?' open':''}><summary>🔒 Conversas travadas (${L.length})</summary><small>O bot já deu a ficha para estes números e está em silêncio. Libere para o cliente poder pegar uma nova ficha.</small>${L.map(r=>`<div class="cllr"><span>${esc(nm(r.wa_from))}<small>desde ${new Date(r.locked_at).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} ${hm(new Date(r.locked_at).getTime())}</small></span><button class="btn sm" type="button" data-unl="${esc(r.wa_from)}">Liberar</button></div>`).join('')}</details>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-unl]');if(!b)return;flUnlock({phone:b.dataset.unl,name:b.closest('.cllr').querySelector('span').firstChild.textContent}).then(()=>drawLocks())});
 function drawCl(){
+  drawLocks();if(sb&&user)flLoadLocks(true).then(drawLocks);
   const box=$('#clList');if(!box)return;
   const q=clQ.trim().toLowerCase();
   const L=Object.values(S.clients).filter(c=>!c.del&&(!q||(c.name||'').toLowerCase().includes(q)||String(c.phone||'').includes(q.replace(/\D/g,'')||'§'))).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
@@ -3940,7 +3948,7 @@ $('#fichaBody').addEventListener('click',e=>{
   const a=e.target.closest('[data-fca]');if(!a)return;const k=a.dataset.fca;
   if(k==='unlock'){flUnlock(t);return}
   if(k==='call')flCall(t);else if(k==='done'){flDone(t)}else if(k==='back')flPutT({...t,st:'wait',calledAt:null});
-  else if(k==='cancel'){flPutT({...t,st:'canceled',doneAt:Date.now()});toast(t.code+' excluída',()=>flPutT({...t}),'Desfazer');$('#fichaSheet').classList.remove('on');return}
+  else if(k==='cancel'){flPutT({...t,st:'canceled',doneAt:Date.now()});if(flLocked(t))flUnlock(t,true);toast(t.code+' excluída',()=>flPutT({...t}),'Desfazer');$('#fichaSheet').classList.remove('on');return}
   else if(k==='task'&&!t.taskId){const id=uid();put('tasks',{id,title:`${t.name||'Cliente'}: ${(t.msg||'atendimento').split('\n')[0].slice(0,80)}`,area:'trab',q:t.urg||t.tier==='ouro'?1:2,st:'todo',note:[t.msg,t.note].filter(Boolean).join('\n\n'),created:Date.now()});flPutT({...t,taskId:id});toast('Virou atividade.')}
   drawFicha();
 });

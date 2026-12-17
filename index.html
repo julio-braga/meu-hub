@@ -510,6 +510,7 @@ body.dragging{cursor:grabbing;user-select:none}
       <select id="clT"><option value="novo">Novo</option><option value="bronze">Bronze</option><option value="prata">Prata</option><option value="ouro">Ouro ★</option></select>
       <button class="btn y" type="submit">Adicionar</button>
     </form>
+    <details class="clign"><summary>Números que o bot deve ignorar</summary><small>Cole um ou vários números (um por linha ou separados por vírgula). O bot não responde e não cria senha para eles: você atende direto.</small><textarea id="clIgn" rows="3" placeholder="(85) 9 9999-0001&#10;81 98888-7777"></textarea><button class="btn sm" type="button" id="clIgnS">Adicionar à lista</button></details>
     <input id="clQ" class="clq" placeholder="Buscar cliente…" autocomplete="off">
     <div class="cll" id="clList"></div>
   </div>
@@ -1856,6 +1857,12 @@ nav a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:1
 .fca{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
 .fch2{display:grid;gap:6px}.fch2 button{display:grid;grid-template-columns:70px 110px 1fr;gap:4px 10px;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 10px;color:var(--ink);cursor:pointer}
 .fch2 button:hover{border-color:var(--pri)}.fch2 b{font-family:var(--fd);color:var(--head)}.fch2 span,.fch2 em{font-size:12.5px;color:var(--mute);font-style:normal}.fch2 small{grid-column:1/-1;font-size:12.5px;color:var(--ink)}
+.flsv{--tc:#64748b;padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--tc);margin-top:8px;text-align:left}
+.flsv.wc{background:color-mix(in srgb,#f5a524 6%,var(--bg));border-style:dashed;border-left-style:solid}
+.flsvh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.flsvc{font-family:var(--fd);font-size:20px;color:var(--head);cursor:pointer}.flsvn{font-weight:600;color:var(--ink);cursor:pointer}.flsvh i{font-style:normal}.flsvh small{margin-left:auto;color:var(--mute);font-size:12px}
+.flsv .flcb{margin-top:8px}
+.flcur .flcall{margin-top:12px}
+.clign{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--plane)}.clign summary{cursor:pointer;font-weight:600;color:var(--head);font-size:14px}.clign small{display:block;color:var(--mute);font-size:12.5px;margin:6px 0}.clign textarea{width:100%;font:inherit}.clign .btn{margin-top:6px}
 .flopt{margin-top:12px}.flopt summary{cursor:pointer;font-size:13px;color:var(--mute);font-weight:600}.flopt textarea{margin-top:8px}
 
 .flstats{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}.flstats h2{margin:0 0 8px;font-size:16px}
@@ -3529,7 +3536,8 @@ const flSave=o=>{put('prefs',{...((S.prefs||{}).fila||{}),...o,id:'fila'});flPub
 let flTierSel='novo',flPubErr='',flPubWarned=false;
 const flPrio=t=>t.urg?2:t.tier==='ouro'?1:0;
 const flWaiting=()=>Object.values(S.fila).filter(t=>t.st==='wait').sort((a,b)=>flPrio(b)-flPrio(a)||a.created-b.created);
-const flServing=()=>Object.values(S.fila).filter(t=>t.st==='serving').sort((a,b)=>b.calledAt-a.calledAt)[0]||null;
+const flServingAll=()=>Object.values(S.fila).filter(t=>t.st==='serving').sort((a,b)=>a.calledAt-b.calledAt);
+const flServing=()=>flServingAll().slice(-1)[0]||null;
 function flAvg(){const d=Object.values(S.fila).filter(t=>t.st==='done'&&t.calledAt&&t.doneAt).sort((a,b)=>b.doneAt-a.doneAt).slice(0,20).map(t=>(t.doneAt-t.calledAt)/60000).filter(m=>m>0.3&&m<240);return d.length>=3?Math.max(1,Math.round(d.reduce((a,b)=>a+b,0)/d.length)):+flCfg().avg||8}
 function flEta(pos){const s=flServing(),avg=flAvg(),el=s?(Date.now()-s.calledAt)/60000:0;return Math.max(1,Math.round((pos-1)*avg+(s?Math.max(1,avg-el):0)))}
 const flFirst=t=>(t.name||'').trim().split(/\s+/)[0]||'';
@@ -3661,8 +3669,7 @@ async function flNotify(t,kind){
   catch(e){toast('O bot não conseguiu avisar '+t.code+': '+(e.message||e))}
 }
 function flCall(t){
-  const cur=flServing();if(cur&&cur.id!==t.id){flPutT({...cur,st:'wait',calledAt:null});}
-  flPutT({...t,st:'serving',calledAt:Date.now()});uiSound&&uiSound('start');
+  flPutT({...t,st:'serving',calledAt:Date.now(),waitCli:0});uiSound&&uiSound('start');
   if(t.wa&&flCfg().waServe!==false)flNotify(t,'serve');
   const nx=flWaiting()[0];if(nx&&nx.wa&&flCfg().waNext&&!nx.warned){flPutT({...nx,warned:Date.now()});flNotify(nx,'next')}
 }
@@ -3682,13 +3689,14 @@ $('#fila').addEventListener('click',e=>{
   else if(a==='task'){const id=uid();put('tasks',{id,title:`${t.name}: ${(t.msg||'atendimento').split('\n')[0].slice(0,80)}`,area:'trab',q:t.urg||t.tier==='ouro'?1:2,st:'todo',note:t.msg||'',created:Date.now()});flPutT({...t,taskId:id});toast('Virou atividade em Atividades.')}
   else if(a==='tom'){flPutT({...t,tom:today()});flOpenMsg('tom',t)}
   else if(a==='ficha'){openFicha(t.id)}
+  else if(a==='waitcli'){flPutT({...t,waitCli:t.waitCli?0:Date.now()});toast(t.waitCli?t.code+': cliente respondeu.':t.code+' aguardando resposta. Você pode atender o próximo.')}
   else if(a==='more'){const r=b.closest('.flit');r.classList.toggle('open')}
 });
 function flStartCount(silent){flSave({open:true,sess:uid(),sessStart:Date.now()});if(!silent)toast('Contagem iniciada.');uiSound&&uiSound('start')}
 function flEndCount(mode){
   const now=Date.now();
   if(mode==='clear')for(const t of Object.values(S.fila))if(t.st==='wait'||t.st==='serving')flPutT({...t,st:t.st==='serving'?'done':'canceled',doneAt:now});
-  const s=flServing();if(s&&mode!=='clear')flPutT({...s,st:'done',doneAt:now});
+  if(mode!=='clear')for(const s of flServingAll())flPutT({...s,st:'done',doneAt:now});
   flSave({open:false,sess:null,sessEnd:now});$('#flEndSheet').classList.remove('on');flLastId=null;
   const c=Object.values(S.fila).filter(t=>t.st==='done'&&t.doneAt>=(flCfg().sessStart||0)).length;
   toast(`Contagem finalizada · ${c} ${c===1?'atendimento':'atendimentos'}`);uiSound&&uiSound('done');
@@ -3739,9 +3747,12 @@ function drawFila(){
   else if(false){su.hidden=false;su.innerHTML=`<b>O link ainda não funciona: falta 1 passo no Supabase</b><small>Rode o arquivo <code>fila.sql</code> no Supabase (SQL Editor → New query → colar → Run). Enquanto isso, a fila funciona normalmente, só que a mensagem vai sem o link.</small>`}
   else if(c.link&&!user&&sb){su.hidden=false;su.innerHTML='<b>Entre na sua conta</b><small>O link de acompanhamento para o cliente só funciona com a conta conectada.</small>'}
   else su.hidden=true;
-  $('#flNow').innerHTML=s?`<div class="flcur" style="--tc:${(TIERS[s.tier]||TIERS.novo)[1]}"><div class="flch"><span class="flpulse"></span>Atendendo agora · há ${flAge(s.calledAt)}</div><div class="flcode" data-fl="ficha" data-id="${esc(s.id)}" style="cursor:pointer" title="Abrir ficha">${esc(s.code)}</div><div class="flcn">${esc(s.name||(s.msg||"").split("\n")[0].slice(0,60)||"Cliente")} <span class="tgb">${s.urg?'Urgente':(TIERS[s.tier]||TIERS.novo)[0]}</span></div>${s.msg?`<p class="flm">${esc(s.msg)}</p>`:''}
-    <div class="flcb"><button class="btn y" type="button" data-fl="done" data-id="${esc(s.id)}">✓ Concluir</button>${w.length?`<button class="btn ghost" type="button" data-fl="next">Concluir e chamar ${esc(w[0].code)}</button>`:''}<button class="link" type="button" data-fl="task" data-id="${esc(s.id)}">${s.taskId?'Já virou atividade':'Virar atividade'}</button><button class="link" type="button" data-fl="back" data-id="${esc(s.id)}">Devolver à fila</button><button class="link danger" type="button" data-fl="cancel" data-id="${esc(s.id)}">Excluir</button></div></div>`
-    :`<div class="flcur idle"><div class="flch">Ninguém sendo atendido</div>${w.length?`<button class="btn y flcall" type="button" data-fl="next">Chamar ${esc(w[0].code)}${w[0].name?' · '+esc(w[0].name):''}</button>`:'<p class="sub">Quando um cliente chamar no WhatsApp, cole a mensagem em “Nova senha”.</p>'}</div>`;
+  const SV=flServingAll();
+  const svCard=s=>{const tr=TIERS[s.tier]||TIERS.novo;return `<div class="flsv${s.waitCli?' wc':''}" style="--tc:${tr[1]}"><div class="flsvh"><b class="flsvc" data-fl="ficha" data-id="${esc(s.id)}" title="Abrir ficha">${esc(s.code)}</b><span class="flsvn" data-fl="ficha" data-id="${esc(s.id)}">${esc(s.name||(s.msg||'').split('\n')[0].slice(0,50)||'Cliente')}</span>${s.urg||s.tier!=='novo'?`<i class="tgb">${s.urg?'Urgente':tr[0]}</i>`:''}<small>${s.waitCli?'⏳ aguardando resposta há '+flAge(s.waitCli):'atendendo há '+flAge(s.calledAt)}</small></div>
+    <div class="flcb"><button class="btn sm y" type="button" data-fl="done" data-id="${esc(s.id)}">✓ Concluir</button><button class="btn sm ghost" type="button" data-fl="waitcli" data-id="${esc(s.id)}">${s.waitCli?'Cliente respondeu':'Aguardando cliente'}</button><button class="link" type="button" data-fl="ficha" data-id="${esc(s.id)}">Ficha</button><button class="link" type="button" data-fl="back" data-id="${esc(s.id)}">Devolver</button></div></div>`};
+  $('#flNow').innerHTML=`<div class="flcur${SV.length?'':' idle'}"><div class="flch">${SV.length?`<span class="flpulse"></span>Atendendo agora · ${SV.length} ${SV.length===1?'cliente':'clientes'}${SV.filter(x=>x.waitCli).length?' · '+SV.filter(x=>x.waitCli).length+' aguardando resposta':''}`:'Ninguém sendo atendido'}</div>
+    ${SV.map(svCard).join('')}
+    ${w.length?`<button class="btn ${SV.length?'ghost':'y'} flcall" type="button" data-fl="next">${SV.length?'+ Atender também ':'Chamar '}${esc(w[0].code)}${w[0].name?' · '+esc(w[0].name):''}</button>`:SV.length?'':'<p class="sub">Quando um cliente chamar no WhatsApp, a senha aparece aqui. Ou toque em “Nova senha”.</p>'}</div>`;
   // "Concluir e chamar": concluir atual antes de chamar o próximo
   box.innerHTML=w.length?w.map(flItem).join(''):'<div class="empty">Fila vazia. 🎉</div>';
   $('#flCount').textContent=w.length?`${w.length}`:'';
@@ -3753,7 +3764,6 @@ function drawFila(){
   drawFlLast();if($('#fichaSheet').classList.contains('on'))drawFicha();$('#flLinkOn').checked=!!c.link;$('#flWaServe').checked=c.waServe!==false;$('#flWaNext').checked=!!c.waNext;$('#flWaDone').checked=!!c.waDone;if(!flBotLoaded&&sb&&user){flBotLoaded=true;flBotLoad()}if(!flProbed&&sb&&user)flProbe();
 }
 // "Concluir e chamar próximo" quando alguém está em atendimento
-document.addEventListener('click',e=>{const b=e.target.closest('#flNow [data-fl="next"]');if(!b)return;const s=flServing();if(s){e.stopImmediatePropagation();flPutT({...s,st:'done',doneAt:Date.now()});if(s.wa&&flCfg().waDone)flNotify(s,'done');const nx=flWaiting()[0];if(nx)flCall(nx)}},true);
 setInterval(()=>{if(document.visibilityState==='visible'&&$('#fila').classList.contains('on'))drawFila()},30000);
 
 /* ---------- clientes da fila (categoria e fila liga/desliga) ---------- */
@@ -3770,6 +3780,9 @@ function drawCl(){
 }
 $('#flCliB').addEventListener('click',()=>{drawCl();$('#clSheet').classList.add('on')});
 $('#clQ').addEventListener('input',e=>{clQ=e.target.value;drawCl()});
+$('#clIgnS').addEventListener('click',()=>{const L=$('#clIgn').value.split(/[\n,;]+/).map(s=>s.trim()).filter(s=>s.replace(/\D/g,'').length>=8);if(!L.length){toast('Cole pelo menos um número com DDD.');return}
+  let n=0;for(const ph of L){const ex=Object.values(S.clients).find(c=>!c.del&&flPhone(c.phone)&&flPhone(c.phone)===flPhone(ph));put('clients',{...(ex||{id:uid(),created:Date.now(),name:ph,tier:'novo'}),phone:(ex&&ex.phone)||ph,fila:false,last:Date.now()});n++}
+  $('#clIgn').value='';drawCl();toast(n+(n===1?' número ignorado pelo bot.':' números ignorados pelo bot.'))});
 $('#clAdd').addEventListener('submit',e=>{e.preventDefault();const name=$('#clN').value.trim();if(!name)return;const phone=$('#clP').value.trim(),tier=$('#clT').value;
   const ex=Object.values(S.clients).find(c=>!c.del&&((c.name||'').toLowerCase()===name.toLowerCase()||(phone&&flPhone(c.phone)&&flPhone(c.phone)===flPhone(phone))));
   put('clients',{...(ex||{id:uid(),created:Date.now(),fila:true}),name,phone:phone||(ex&&ex.phone)||'',tier,last:Date.now()});
@@ -3867,9 +3880,9 @@ function dwSecRoutine(key){
   <form class="dwadd sm" data-dwrot="${key}" autocomplete="off"><input placeholder="+ Adicionar item à rotina" aria-label="Novo item da rotina"></form></section>`};
 }
 function dwSecWip(){
-  const doing=Object.values(S.tasks).filter(t=>!t.done&&!t.arch&&stOf(t)==='doing'),fs=flServing(),fw=flWaiting();
+  const doing=Object.values(S.tasks).filter(t=>!t.done&&!t.arch&&stOf(t)==='doing'),fsAll=flServingAll(),fs=fsAll[0],fw=flWaiting();
   if(!doing.length&&!fs)return {ok:true,html:fw.length?`<p class="dwnote">Fila: ${fw.length} ${fw.length===1?'pessoa continua':'pessoas continuam'} para amanhã, na mesma posição.</p>`:''};
-  return {ok:false,html:`<section class="dws"><div class="dwsh"><span class="dwck"></span><b>Resolver o que está aberto</b><small>obrigatório</small></div><div class="dwrs">${doing.map(t=>`<div class="dwt"><span>${esc(t.title)}</span><button class="btn sm ghost" type="button" data-dwt="wait" data-id="${esc(t.id)}">Em espera</button><button class="btn sm ok" type="button" data-dwt="done" data-id="${esc(t.id)}">✓ Concluir</button></div>`).join('')}${fs?`<div class="dwt"><span>Fila ${esc(fs.code)}${fs.name?' · '+esc(fs.name):''}</span><button class="btn sm ghost" type="button" data-dwf="back" data-id="${esc(fs.id)}">Devolver</button><button class="btn sm ok" type="button" data-dwf="done" data-id="${esc(fs.id)}">✓ Concluir</button></div>`:''}</div></section>`};
+  return {ok:false,html:`<section class="dws"><div class="dwsh"><span class="dwck"></span><b>Resolver o que está aberto</b><small>obrigatório</small></div><div class="dwrs">${doing.map(t=>`<div class="dwt"><span>${esc(t.title)}</span><button class="btn sm ghost" type="button" data-dwt="wait" data-id="${esc(t.id)}">Em espera</button><button class="btn sm ok" type="button" data-dwt="done" data-id="${esc(t.id)}">✓ Concluir</button></div>`).join('')}${fsAll.map(fs=>`<div class="dwt"><span>Fila ${esc(fs.code)}${fs.name?' · '+esc(fs.name):''}</span><button class="btn sm ghost" type="button" data-dwf="back" data-id="${esc(fs.id)}">Devolver</button><button class="btn sm ok" type="button" data-dwf="done" data-id="${esc(fs.id)}">✓ Concluir</button></div>`).join('')}</div></section>`};
 }
 function drawDw(){
   if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#dwList input:not([type=checkbox])')&&document.activeElement.value)return;

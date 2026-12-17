@@ -1800,7 +1800,7 @@ nav a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:1
 .flq{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:14px}
 .flqh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.flqh h2{margin:0;font-size:18px}.flqh small{color:var(--mute);font-weight:600}
 .flleg{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}.flleg i{width:8px;height:8px;border-radius:50%;background:#d4a017}
-.flit{--tc:#64748b;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px;border-radius:16px;border:1px solid var(--line);border-left:4px solid var(--tc);margin-top:8px;background:var(--bg);animation:cardIn .3s var(--spring) both}
+.flit{--tc:#64748b;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px;border-radius:16px;border:1px solid var(--line);border-left:4px solid var(--tc);margin-top:8px;background:var(--bg)}
 .flit.urg{--tc:#ef4444;background:color-mix(in srgb,#ef4444 5%,var(--bg))}
 .flpos{font-family:var(--fd);font-size:20px;font-weight:700;color:var(--mute);min-width:34px;text-align:center}
 .flit:first-child .flpos{color:var(--pri)}
@@ -1823,7 +1823,7 @@ nav a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:1
 .flstats .ast{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}.flstats .ast>div{padding:10px 12px;min-height:0}.flstats .ast b{font-size:20px}.flstats .ast span{font-size:11.5px;line-height:1.3}
 @media(max-width:959px){.flgrid{display:flex;flex-direction:column}.flmain,.flside{display:contents}.fladd{order:0}.fllast{order:0}#flNow{order:1}.flq{order:3}.flstats{order:4}.flcfg{order:5}}
 #flGo{width:100%;min-height:48px;margin-top:8px}
-.fllast{background:var(--bg);border:1px solid color-mix(in srgb,#10b981 35%,var(--line));border-radius:var(--r);padding:12px 14px;display:grid;gap:10px;animation:cardIn .3s var(--spring) both}
+.fllast{background:var(--bg);border:1px solid color-mix(in srgb,#10b981 35%,var(--line));border-radius:var(--r);padding:12px 14px;display:grid;gap:10px}
 .fllh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fllh b{font-family:var(--fd);font-size:22px;color:var(--head)}.fllh span{flex:1;color:var(--mute);font-size:13.5px;min-width:0}
 .fltier.sm{grid-template-columns:repeat(5,minmax(0,1fr))}.fltier.sm button{min-height:34px;font-size:12.5px;padding:0 4px}
 .fltier .urgb.on{background:color-mix(in srgb,#ef4444 14%,var(--bg));border-color:#ef4444;color:var(--head)}
@@ -1932,7 +1932,7 @@ html.dark .flgold,:root[data-theme=dark] .flgold{background:radial-gradient(120%
 .flgold::after{content:"";position:absolute;inset:-40% -10% auto auto;width:180px;height:180px;border-radius:50%;background:radial-gradient(closest-side,rgb(255 255 255/.55),transparent);pointer-events:none}
 .flgh{display:flex;align-items:center;gap:8px;margin-bottom:8px;color:#7a5200}.flgh span{font-size:18px}.flgh b{font-size:15px;color:#5c3d00}.flgh small{margin-left:auto;font-size:12px;color:#7a5200}
 html.dark .flgh,html.dark .flgh b,html.dark .flgh small{color:#fcd34d}
-.flgc{position:relative;z-index:1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;margin-top:8px;border-radius:18px;background:rgb(255 255 255/.75);backdrop-filter:blur(6px);cursor:pointer;transition:transform .15s,box-shadow .2s;animation:cardIn .35s var(--spring) both}
+.flgc{position:relative;z-index:1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;margin-top:8px;border-radius:18px;background:rgb(255 255 255/.75);backdrop-filter:blur(6px);cursor:pointer;transition:transform .15s,box-shadow .2s}
 html.dark .flgc{background:rgb(15 23 42/.55)}
 .flgc:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgb(212 160 23/.3)}
 .flgc.sv{outline:2px solid #10b981;outline-offset:-2px}
@@ -2044,8 +2044,9 @@ async function pull(){
     const n=Object.fromEntries(COLS.map(c=>[c,{}]));
     for(const r of rows)if(n[r.col])n[r.col][r.id]={...r.data,id:r.id};
     for(const q of queue){if(q.del)delete n[q.col][q.id];else n[q.col][q.id]=q.obj}
+    const _sig0=JSON.stringify(COLS.map(c=>S[c])),_sig1=JSON.stringify(COLS.map(c=>n[c]));
     for(const c of COLS)S[c]=n[c];
-    saveCache();render();
+    if(_sig0!==_sig1){saveCache();render()}
     if(queue.length)flush();else setSync('Sincronizado');
   }catch(e){lastErr=(e&&(e.message||e.code))||String(e);setSync(navigator.onLine?'Erro de conexão (toque em Conta)':'Sem internet · salvo no aparelho')}
   pulling=false;
@@ -3579,6 +3580,8 @@ $('#kpiT').addEventListener('change',e=>{const i=e.target.closest('[data-kt]');i
 $('#kpiReset').addEventListener('click',()=>{kpiSave({t:{}});drawKpiSheet();toast('Metas do perfil restauradas.')});
 
 /* ---------- fila de atendimento (WhatsApp) ---------- */
+function setHTML(el,html){if(!el)return;if(el._h===html)return;el._h=html;el.innerHTML=html}
+function setTxt(el,t){if(el&&el.textContent!==t)el.textContent=t}
 const TIERS={novo:['Novo','#64748b'],bronze:['Bronze','#b86b3a'],prata:['Prata','#8b9bb0'],ouro:['Ouro','#d4a017']};
 const flCfg=()=>({open:false,title:'Atendimento',avg:8,link:true,...((S.prefs||{}).fila||{})});
 const flSave=o=>{put('prefs',{...((S.prefs||{}).fila||{}),...o,id:'fila'});flPubCfg()};
@@ -3695,9 +3698,9 @@ function drawFlLast(){
   if(!t||t.st!=='wait'){box.hidden=true;return}
   if(box.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
   box.hidden=false;
-  box.innerHTML=flLinkHelp()+`<div class="fllh"><b>${esc(t.code)}</b><span>${flPos(t)}º da fila${t.name?' · '+esc(t.name):''}</span><button class="btn sm y" type="button" data-fll="copy">Copiar resposta</button></div>
+  setHTML(box,flLinkHelp()+`<div class="fllh"><b>${esc(t.code)}</b><span>${flPos(t)}º da fila${t.name?' · '+esc(t.name):''}</span><button class="btn sm y" type="button" data-fll="copy">Copiar resposta</button></div>
   <div class="fltier sm">${Object.entries(TIERS).map(([k,v])=>`<button type="button" data-fll="tier" data-k="${k}" class="${t.tier===k?'on':''}">${v[0]}${k==='ouro'?' ★':''}</button>`).join('')}<button type="button" data-fll="urg" class="urgb${t.urg?' on':''}">Urgente</button></div>
-  ${t.name?'':`<input id="flLastName" placeholder="Nome do cliente (opcional, para lembrar a categoria)">`}`;
+  ${t.name?'':`<input id="flLastName" placeholder="Nome do cliente (opcional, para lembrar a categoria)">`}`);
 }
 $('#flLast').addEventListener('click',async e=>{
   const b=e.target.closest('[data-fll]');if(!b)return;const t=S.fila[flLastId];if(!t)return;const a=b.dataset.fll;
@@ -3774,9 +3777,9 @@ let flBotLoaded=false;
 const FLD=['D','S','T','Q','Q','S','S'],FLDN=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
 const flHours=()=>({days:[1,2,3,4,5],start:'08:00',end:'18:00',out:'silent',...(flCfg().hours||{})});
 function flInHours(){const H=flHours(),d=new Date(),m=d.getHours()*60+d.getMinutes(),tm=x=>{const[a,b]=String(x).split(':').map(Number);return a*60+(b||0)};return H.days.includes(d.getDay())&&m>=tm(H.start)&&m<tm(H.end)}
-function drawFlHours(){const H=flHours();$('#flHDays').innerHTML=FLD.map((l,i)=>`<button type="button" data-hd="${i}" class="${H.days.includes(i)?'on':''}" title="${FLDN[i]}">${l}</button>`).join('');
+function drawFlHours(){const H=flHours();setHTML($('#flHDays'),FLD.map((l,i)=>`<button type="button" data-hd="${i}" class="${H.days.includes(i)?'on':''}" title="${FLDN[i]}">${l}</button>`).join(''));
   if(document.activeElement!==$('#flHStart'))$('#flHStart').value=H.start;if(document.activeElement!==$('#flHEnd'))$('#flHEnd').value=H.end;$('#flHOut').value=H.out;
-  $('#flHNow').textContent=flInHours()?'🟢 Agora o bot está em horário comercial.':'🌙 Agora está fora do horário comercial.'}
+  setTxt($('#flHNow'),flInHours()?'🟢 Agora o bot está em horário comercial.':'🌙 Agora está fora do horário comercial.')}
 function flSaveHours(o){flSave({hours:{...flHours(),...o}});drawFlHours()}
 $('#flHDays').addEventListener('click',e=>{const b=e.target.closest('[data-hd]');if(!b)return;const i=+b.dataset.hd,H=flHours();flSaveHours({days:H.days.includes(i)?H.days.filter(x=>x!==i):[...H.days,i].sort()})});
 $('#flHStart').addEventListener('change',e=>flSaveHours({start:e.target.value||'08:00'}));
@@ -3802,31 +3805,31 @@ function drawFila(){
   const c=flCfg(),w=flWaiting(),s=flServing(),td=today();
   const bd=$('#filaBdg');bd.hidden=!w.length;bd.textContent=w.length;
   const wq=w.filter(t=>t.tier!=='ouro'),wg=w.length-wq.length;
-  $('#flSub').textContent=(c.open&&c.sess?`Contagem iniciada às ${hm(c.sessStart||Date.now())}`:'Contagem não iniciada')+' · '+(wq.length?`${wq.length} ${wq.length===1?'pessoa na fila':'pessoas na fila'}`:'fila vazia')+(wg?` · ${wg} Ouro aguardando você`:'')+` · média ${flAvg()} min`;
-  const act=!!(c.open&&c.sess);$('#flOpenB').textContent=act?'Finalizar contagem':'Iniciar contagem';$('#flOpenB').className='btn '+(act?'ghost':'y');
+  setTxt($('#flSub'),(c.open&&c.sess?`Contagem iniciada às ${hm(c.sessStart||Date.now())}`:'Contagem não iniciada')+' · '+(wq.length?`${wq.length} ${wq.length===1?'pessoa na fila':'pessoas na fila'}`:'fila vazia')+(wg?` · ${wg} Ouro aguardando você`:'')+` · média ${flAvg()} min`);
+  const act=!!(c.open&&c.sess);setTxt($('#flOpenB'),act?'Finalizar contagem':'Iniciar contagem');const _cl='btn '+(act?'ghost':'y');if($('#flOpenB').className!==_cl)$('#flOpenB').className=_cl;
   if(document.activeElement!==$('#flTitle'))$('#flTitle').value=c.title||'';
   if(document.activeElement!==$('#flBase'))$('#flBase').value=c.base||'';
   if(document.activeElement!==$('#flAvg'))$('#flAvg').value=c.avg||8;
   const su=$('#flSetup');
-  if(c.link&&!flLinkState().ok&&flLinkState().why!=='checking'){su.hidden=false;su.innerHTML=flLinkHelp()}
+  if(c.link&&!flLinkState().ok&&flLinkState().why!=='checking'){su.hidden=false;setHTML(su,flLinkHelp())}
   else if(false){su.hidden=false;su.innerHTML=`<b>O link ainda não funciona: falta 1 passo no Supabase</b><small>Rode o arquivo <code>fila.sql</code> no Supabase (SQL Editor → New query → colar → Run). Enquanto isso, a fila funciona normalmente, só que a mensagem vai sem o link.</small>`}
-  else if(c.link&&!user&&sb){su.hidden=false;su.innerHTML='<b>Entre na sua conta</b><small>O link de acompanhamento para o cliente só funciona com a conta conectada.</small>'}
+  else if(c.link&&!user&&sb){su.hidden=false;setHTML(su,'<b>Entre na sua conta</b><small>O link de acompanhamento para o cliente só funciona com a conta conectada.</small>')}
   else su.hidden=true;
   const SV=flServingAll();
   const svCard=s=>{const tr=TIERS[s.tier]||TIERS.novo;return `<div class="flsv${s.waitCli?' wc':''}" style="--tc:${tr[1]}"><div class="flsvh"><b class="flsvc" data-fl="ficha" data-id="${esc(s.id)}" title="Abrir ficha">${esc(s.code)}</b><span class="flsvn" data-fl="ficha" data-id="${esc(s.id)}">${esc(s.name||(s.msg||'').split('\n')[0].slice(0,50)||'Cliente')}</span>${s.urg||s.tier!=='novo'?`<i class="tgb">${s.urg?'Urgente':tr[0]}</i>`:''}<small>${s.waitCli?'⏳ aguardando resposta há '+flAge(s.waitCli):'atendendo há '+flAge(s.calledAt)}</small></div>
     <div class="flcb"><button class="btn sm y" type="button" data-fl="done" data-id="${esc(s.id)}">✓ Concluir</button><button class="btn sm ghost" type="button" data-fl="waitcli" data-id="${esc(s.id)}">${s.waitCli?'Cliente respondeu':'Aguardando cliente'}</button><button class="link" type="button" data-fl="ficha" data-id="${esc(s.id)}">Ficha</button><button class="link" type="button" data-fl="back" data-id="${esc(s.id)}">Devolver</button></div></div>`};
-  $('#flNow').innerHTML=`<div class="flcur${SV.length?'':' idle'}"><div class="flch">${SV.length?`<span class="flpulse"></span>Atendendo agora · ${SV.length} ${SV.length===1?'cliente':'clientes'}${SV.filter(x=>x.waitCli).length?' · '+SV.filter(x=>x.waitCli).length+' aguardando resposta':''}`:'Ninguém sendo atendido'}</div>
+  setHTML($('#flNow'),`<div class="flcur${SV.length?'':' idle'}"><div class="flch">${SV.length?`<span class="flpulse"></span>Atendendo agora · ${SV.length} ${SV.length===1?'cliente':'clientes'}${SV.filter(x=>x.waitCli).length?' · '+SV.filter(x=>x.waitCli).length+' aguardando resposta':''}`:'Ninguém sendo atendido'}</div>
     ${SV.map(svCard).join('')}
-    ${w.length?`<button class="btn ${SV.length?'ghost':'y'} flcall" type="button" data-fl="next">${SV.length?'+ Atender também ':'Chamar '}${esc(w[0].code)}${w[0].name?' · '+esc(w[0].name):''}</button>`:SV.length?'':'<p class="sub">Quando um cliente chamar no WhatsApp, a senha aparece aqui. Ou toque em “Nova senha”.</p>'}</div>`;
+    ${w.length?`<button class="btn ${SV.length?'ghost':'y'} flcall" type="button" data-fl="next">${SV.length?'+ Atender também ':'Chamar '}${esc(w[0].code)}${w[0].name?' · '+esc(w[0].name):''}</button>`:SV.length?'':'<p class="sub">Quando um cliente chamar no WhatsApp, a senha aparece aqui. Ou toque em “Nova senha”.</p>'}</div>`);
   // "Concluir e chamar": concluir atual antes de chamar o próximo
   const wn=w.map((t,i)=>[t,i]).filter(([t])=>t.tier!=='ouro');
-  box.innerHTML=wn.length?wn.map(([t,i])=>flItem(t,i)).join(''):(w.length?'<div class="empty">Só clientes Ouro esperando, veja ao lado. ✨</div>':'<div class="empty">Fila vazia. 🎉</div>');
-  $('#flCount').textContent=wn.length?`${wn.length}`:'';
+  setHTML(box,wn.length?wn.map(([t,i])=>flItem(t,i)).join(''):(w.length?'<div class="empty">Só clientes Ouro esperando, veja ao lado. ✨</div>':'<div class="empty">Fila vazia. 🎉</div>'));
+  setTxt($('#flCount'),wn.length?`${wn.length}`:'');
   const dn=Object.values(S.fila).filter(t=>t.st==='done'&&t.day===td);
   const wt=dn.filter(t=>t.calledAt).map(t=>(t.calledAt-t.created)/60000),at=dn.filter(t=>t.calledAt&&t.doneAt).map(t=>(t.doneAt-t.calledAt)/60000);
   const av=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
   const byT=Object.keys(TIERS).map(k=>[k,dn.filter(t=>t.tier===k).length]).filter(x=>x[1]);
-  $('#flStats').innerHTML=`<h2>Hoje</h2><div class="ast"><div class="hl"><b>${dn.length}</b><span>atendidos</span></div><div><b>${av(wt)==null?'–':fmtMin(av(wt))}</b><span>espera média</span></div><div><b>${av(at)==null?'–':fmtMin(av(at))}</b><span>por atendimento</span></div></div>${byT.length?`<div class="fltb">${byT.map(([k,n])=>`<span style="--tc:${TIERS[k][1]}"><i></i>${TIERS[k][0]} ${n}</span>`).join('')}</div>`:''}`;
+  setHTML($('#flStats'),`<h2>Hoje</h2><div class="ast"><div class="hl"><b>${dn.length}</b><span>atendidos</span></div><div><b>${av(wt)==null?'–':fmtMin(av(wt))}</b><span>espera média</span></div><div><b>${av(at)==null?'–':fmtMin(av(at))}</b><span>por atendimento</span></div></div>${byT.length?`<div class="fltb">${byT.map(([k,n])=>`<span style="--tc:${TIERS[k][1]}"><i></i>${TIERS[k][0]} ${n}</span>`).join('')}</div>`:''}`);
   drawFlLast();if($('#fichaSheet').classList.contains('on'))drawFicha();$('#flLinkOn').checked=!!c.link;drawFlHours();drawOuro(w);flLoadLocks();if(!flBotLoaded&&sb&&user){flBotLoaded=true;flBotLoad()}if(!flProbed&&sb&&user)flProbe();
 }
 // "Concluir e chamar próximo" quando alguém está em atendimento
@@ -3927,13 +3930,13 @@ function drawOuro(w){
   box.hidden=false;
   const av=(c)=>{const t=open.find(x=>sameC(c,x)),st=t?(t.st==='serving'?'sv':'wt'):'';
     return `<button type="button" class="flra ${st}" ${t?`data-fl="ficha" data-id="${esc(t.id)}"`:`data-orc="${esc(c.id)}"`} title="${esc(c.name||'')}${t?(t.st==='serving'?' · em atendimento':' · aguardando você há '+flAge(t.created)):''}"><span class="flav sm"><span>${esc(ini(c.name))}</span><i>★</i></span><b>${esc((c.name||'Cliente').split(/\s+/)[0])}</b>${t?`<em>${t.st==='serving'?'atendendo':flAge(t.created)}</em>`:''}</button>`};
-  box.innerHTML=`<div class="flgh"><span>★</span><b>Clientes Ouro</b><small>${roster.length} ${roster.length===1?'cliente':'clientes'}${open.length?' · '+open.length+' chamando':''}</small></div>
+  setHTML(box,`<div class="flgh"><span>★</span><b>Clientes Ouro</b><small>${roster.length} ${roster.length===1?'cliente':'clientes'}${open.length?' · '+open.length+' chamando':''}</small></div>
   <div class="flbotoff"><i>🔕</i><span><b>Bot desativado para Ouro</b> · atendimento manual por você</span></div>
   <div class="flroster">${roster.map(av).join('')}<button type="button" class="flra add" data-oadd title="Adicionar cliente Ouro"><span class="flav sm add"><span>+</span></span><b>Adicionar</b></button></div>`+
   [...SG.map(t=>[t,-1]),...G].map(([t,i])=>`<div class="flgc${i<0?' sv':''}" data-fl="ficha" data-id="${esc(t.id)}">
     <div class="flav"><span>${esc(ini(t.name))}</span><i>★</i></div>
     <div class="flgi"><b>${esc(t.name||'Cliente Ouro')}</b><small>${i<0?'em atendimento há '+flAge(t.calledAt):`aguardando você há ${flAge(t.created)}`}</small>${t.msg?`<p>${esc((t.msgs&&t.msgs.length?t.msgs[t.msgs.length-1].t:t.msg.split('\n').pop()).slice(0,90))}</p>`:''}</div>
-    ${i<0?`<button class="btn sm y" type="button" data-fl="done" data-id="${esc(t.id)}">✓</button>`:`<button class="btn sm y" type="button" data-fl="call" data-id="${esc(t.id)}">Atender</button>`}</div>`).join('');
+    ${i<0?`<button class="btn sm y" type="button" data-fl="done" data-id="${esc(t.id)}">✓</button>`:`<button class="btn sm y" type="button" data-fl="call" data-id="${esc(t.id)}">Atender</button>`}</div>`).join(''));
 }
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-oadd]')){drawCl();$('#clSheet').classList.add('on');$('#clT').value='ouro';setTimeout(()=>$('#clN').focus(),80);return}

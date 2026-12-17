@@ -471,7 +471,7 @@ body.dragging{cursor:grabbing;user-select:none}
 </section>
 
 <section class="view" id="fila">
-  <div class="hhead"><div><h1 class="big">Fila</h1><p class="sub" id="flSub" style="margin:4px 0 0"></p></div><div class="hbtns"><button class="btn ghost" type="button" id="flRoomB" title="Copia um link que mostra a fila inteira (só as senhas)"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;vertical-align:-3px;margin-right:6px"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Link da sala</button><button class="btn ghost" type="button" id="flOpenB"></button></div></div>
+  <div class="hhead"><div><h1 class="big">Fila</h1><p class="sub" id="flSub" style="margin:4px 0 0"></p></div><div class="hbtns"><button class="btn ghost" type="button" id="flCliB">Clientes</button><button class="btn ghost" type="button" id="flRoomB" title="Copia um link que mostra a fila inteira (só as senhas)"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;vertical-align:-3px;margin-right:6px"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Link da sala</button><button class="btn ghost" type="button" id="flOpenB"></button></div></div>
   <div class="flsetup" id="flSetup" hidden></div>
   <div class="flgrid">
     <div class="flmain">
@@ -501,6 +501,19 @@ body.dragging{cursor:grabbing;user-select:none}
     </div>
   </div>
 </section>
+<div class="ov" id="clSheet" role="dialog" aria-modal="true" aria-labelledby="clH">
+  <div class="sheet plw">
+    <div class="plhead"><div><h2 id="clH">Clientes</h2><small class="dwsub">Categoria e se o cliente entra na fila. Com a fila desligada, o bot não responde: você atende direto.</small></div><button class="ib" type="button" data-close aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <form class="cladd" id="clAdd" autocomplete="off">
+      <input id="clN" placeholder="Nome ou empresa" required>
+      <input id="clP" inputmode="tel" placeholder="WhatsApp (com DDD)">
+      <select id="clT"><option value="novo">Novo</option><option value="bronze">Bronze</option><option value="prata">Prata</option><option value="ouro">Ouro ★</option></select>
+      <button class="btn y" type="submit">Adicionar</button>
+    </form>
+    <input id="clQ" class="clq" placeholder="Buscar cliente…" autocomplete="off">
+    <div class="cll" id="clList"></div>
+  </div>
+</div>
 <div class="ov" id="flEndSheet" role="dialog" aria-modal="true" aria-labelledby="fleH">
   <div class="sheet plw">
     <div class="plhead"><div><h2 id="fleH">Finalizar contagem</h2><small class="dwsub" id="fleSub"></small></div><button class="ib" type="button" data-close aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -1813,6 +1826,20 @@ nav a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:1
 .flnl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:light-dark(#8a4b06,#fcd34d);background:color-mix(in srgb,#f5a524 12%,transparent);border-radius:12px;padding:8px 10px}.flnl span{flex:1;min-width:180px}
 .flsetup .flnl{background:none;padding:0}
 .flbot{display:grid;gap:6px;padding:12px;border-radius:14px;background:var(--plane);margin:10px 0}.flbot b{color:var(--head)}.flbot small{color:var(--mute);font-size:12.5px;line-height:1.45}.flbotr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.cladd{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 110px auto;gap:6px;margin-top:12px}@media(max-width:600px){.cladd{grid-template-columns:1fr 1fr}.cladd .btn{grid-column:1/-1}}
+.cladd input,.cladd select{min-height:42px}
+.clq{width:100%;margin-top:10px;min-height:40px}
+.cll{display:grid;gap:6px;margin-top:10px}
+.clr{--tc:#64748b;display:grid;grid-template-columns:minmax(0,1fr) 110px auto auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-left:4px solid var(--tc);border-radius:12px}
+.clr.off{background:var(--plane)}.clr.off b{color:var(--mute)}
+.clm{min-width:0;display:grid;gap:2px}.clm b{color:var(--head);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clph{border:0!important;background:transparent!important;padding:0!important;min-height:0!important;font-size:12.5px;color:var(--mute);box-shadow:none!important}
+.clr select{min-height:36px;font-size:13px}
+.clsw{display:inline-flex;align-items:center;gap:6px;cursor:pointer}.clsw input{display:none}
+.clsw span{width:38px;height:22px;border-radius:999px;background:var(--line);position:relative;transition:background .2s}.clsw span::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgb(0 0 0/.25)}
+.clsw input:checked+span{background:#10b981}.clsw input:checked+span::after{transform:translateX(16px)}
+.clsw em{font-style:normal;font-size:12px;color:var(--mute);width:38px}
+@media(max-width:600px){.clr{grid-template-columns:minmax(0,1fr) auto auto}.clr select{grid-column:1/2;grid-row:2}}
 .flopt{margin-top:12px}.flopt summary{cursor:pointer;font-size:13px;color:var(--mute);font-weight:600}.flopt textarea{margin-top:8px}
 
 .flstats{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}.flstats h2{margin:0 0 8px;font-size:16px}
@@ -3570,7 +3597,7 @@ function flParse(raw){
 function flCode(){const L='ABCDEFGHJKMNPQRSTUVWXYZ',D='23456789',used=new Set(Object.values(S.fila).map(t=>t.code));
   for(let i=0;i<200;i++){const r=crypto.getRandomValues(new Uint8Array(5));const c=L[r[0]%L.length]+L[r[1]%L.length]+L[r[2]%L.length]+'-'+D[r[3]%D.length]+D[r[4]%D.length];if(!used.has(c))return c}
   return 'X'+Date.now().toString(36).toUpperCase().slice(-5)}
-function flCliOf(name){const n=(name||'').trim().toLowerCase();return n?Object.values(S.clients).find(x=>(x.name||'').toLowerCase()===n):null}
+function flCliOf(name){const n=(name||'').trim().toLowerCase();return n?Object.values(S.clients).find(x=>!x.del&&(x.name||'').toLowerCase()===n):null}
 function drawTierSel(){}
 let flLastId=null;
 async function flCreate(raw){
@@ -3710,6 +3737,33 @@ function drawFila(){
 // "Concluir e chamar próximo" quando alguém está em atendimento
 document.addEventListener('click',e=>{const b=e.target.closest('#flNow [data-fl="next"]');if(!b)return;const s=flServing();if(s){e.stopImmediatePropagation();flPutT({...s,st:'done',doneAt:Date.now()});if(s.wa&&flCfg().waDone)flNotify(s,'done');const nx=flWaiting()[0];if(nx)flCall(nx)}},true);
 setInterval(()=>{if(document.visibilityState==='visible'&&$('#fila').classList.contains('on'))drawFila()},30000);
+
+/* ---------- clientes da fila (categoria e fila liga/desliga) ---------- */
+let clQ='';
+function drawCl(){
+  const box=$('#clList');if(!box)return;
+  const q=clQ.trim().toLowerCase();
+  const L=Object.values(S.clients).filter(c=>!c.del&&(!q||(c.name||'').toLowerCase().includes(q)||String(c.phone||'').includes(q.replace(/\D/g,'')||'§'))).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+  box.innerHTML=L.length?L.map(c=>{const tr=TIERS[c.tier]||TIERS.novo;const on=c.fila!==false;
+    return `<div class="clr${on?'':' off'}" style="--tc:${tr[1]}"><div class="clm"><b>${esc(c.name||'Sem nome')}</b><input class="clph" data-clph="${esc(c.id)}" value="${esc(c.phone||'')}" placeholder="WhatsApp" inputmode="tel"></div>
+    <select data-clt="${esc(c.id)}">${Object.entries(TIERS).map(([k,v])=>`<option value="${k}"${(c.tier||'novo')===k?' selected':''}>${v[0]}${k==='ouro'?' ★':''}</option>`).join('')}</select>
+    <label class="clsw" title="${on?'Entra na fila':'Fila desligada: atendimento direto'}"><input type="checkbox" data-clf="${esc(c.id)}" ${on?'checked':''}><span></span><em>${on?'Fila':'Direto'}</em></label>
+    <button class="dwx" type="button" data-cldel="${esc(c.id)}" aria-label="Excluir cliente">×</button></div>`}).join(''):'<p class="sub">Nenhum cliente ainda. Adicione acima ou eles aparecem aqui quando você der nome a uma senha.</p>';
+}
+$('#flCliB').addEventListener('click',()=>{drawCl();$('#clSheet').classList.add('on')});
+$('#clQ').addEventListener('input',e=>{clQ=e.target.value;drawCl()});
+$('#clAdd').addEventListener('submit',e=>{e.preventDefault();const name=$('#clN').value.trim();if(!name)return;const phone=$('#clP').value.trim(),tier=$('#clT').value;
+  const ex=Object.values(S.clients).find(c=>!c.del&&((c.name||'').toLowerCase()===name.toLowerCase()||(phone&&flPhone(c.phone)&&flPhone(c.phone)===flPhone(phone))));
+  put('clients',{...(ex||{id:uid(),created:Date.now(),fila:true}),name,phone:phone||(ex&&ex.phone)||'',tier,last:Date.now()});
+  $('#clAdd').reset();drawCl();toast(name+' salvo.')});
+$('#clList').addEventListener('change',e=>{
+  const t=e.target,id=t.dataset.clt||t.dataset.clf||t.dataset.clph,c=id&&S.clients[id];if(!c)return;
+  if(t.dataset.clt)put('clients',{...c,tier:t.value});
+  else if(t.dataset.clf){put('clients',{...c,fila:t.checked});toast(t.checked?(c.name+' volta a entrar na fila.'):(c.name+': fila desligada, o bot não responde e você atende direto.'))}
+  else put('clients',{...c,phone:t.value.trim()});
+  drawCl();
+});
+$('#clList').addEventListener('click',e=>{const b=e.target.closest('[data-cldel]');if(!b)return;const c=S.clients[b.dataset.cldel];if(!c)return;put('clients',{...c,del:1});drawCl();toast(c.name+' removido.',()=>{put('clients',{...c,del:0});drawCl()},'Desfazer')});
 
 /* ---------- iniciar / finalizar o dia (rotinas obrigatórias) ---------- */
 const DW_DEF={start:['Conferir agenda e reuniões de hoje','Varredura: Agendor, e-mail e WhatsApp','Cobrar retornos do que está em espera','Reservar o primeiro bloco de foco'],end:['Responder ou anotar as pendências do e-mail e WhatsApp','Conferir prazos de amanhã','Organizar mesa e arquivos']};

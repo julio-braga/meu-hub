@@ -75,6 +75,11 @@ async function handle(pnid: string, m: any, contacts: any[]) {
   const owner = cfg.owner, from = m.from, text = textOf(m).slice(0, 2000);
   const hub = (Deno.env.get("HUB_URL") || "").replace(/\/+$/, "");
 
+  // cliente conhecido? (categoria, nome e se usa a fila, salvos no hub)
+  const { data: cl } = await db.from("items").select("data").eq("user_id", owner).eq("col", "clients");
+  const cli: any = (cl || []).map((r: any) => r.data).find((c: any) => c && !c.del && sameNum(c.phone, from)) || null;
+  if (cli && cli.fila === false) return; // fila desativada para este cliente: o bot não responde
+
   // já tem senha aberta? então só informa a posição (no máximo 1 vez a cada 10 min)
   const { data: open } = await db.from("fila").select("id,code,status,sid").eq("owner", owner).eq("wa_from", from).in("status", ["wait", "serving"]).limit(1);
   if (open && open.length) {
@@ -94,9 +99,6 @@ async function handle(pnid: string, m: any, contacts: any[]) {
     return;
   }
 
-  // cliente conhecido? (categoria e nome salvos no hub)
-  const { data: cl } = await db.from("items").select("data").eq("user_id", owner).eq("col", "clients");
-  const cli: any = (cl || []).map((r: any) => r.data).find((c: any) => c && sameNum(c.phone, from)) || null;
   const prof = contacts?.find((c: any) => c.wa_id === from)?.profile?.name || "";
   const tier = cli?.tier || "novo";
   const prio = tier === "ouro" ? 1 : 0;

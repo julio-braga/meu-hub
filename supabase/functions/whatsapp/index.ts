@@ -11,14 +11,15 @@ const sameNum = (a: string, b: string) => { a = digits(a); b = digits(b); if (!a
 const dayKey = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
 
 async function validSig(req: Request, body: string) {
-  const secret = Deno.env.get("WA_APP_SECRET");
-  if (!secret) return false; // sem o segredo do app, nada é aceito
+  const secret = (Deno.env.get("WA_APP_SECRET") || "").trim();
+  if (!secret) { console.error("WA_APP_SECRET não configurado"); return false; }
   const sig = req.headers.get("x-hub-signature-256") || "";
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body)));
   const hex = "sha256=" + Array.from(mac, (b) => b.toString(16).padStart(2, "0")).join("");
-  if (hex.length !== sig.length) return false;
+  if (hex.length !== sig.length) { console.error("assinatura inválida: confira WA_APP_SECRET (tamanho do segredo:", secret.length, ")"); return false; }
   let diff = 0; for (let i = 0; i < hex.length; i++) diff |= hex.charCodeAt(i) ^ sig.charCodeAt(i);
+  if (diff !== 0) console.error("assinatura não confere: WA_APP_SECRET diferente da Chave secreta do app (tamanho:", secret.length, ")");
   return diff === 0;
 }
 
@@ -27,7 +28,7 @@ async function send(pnid: string, to: string, text: string): Promise<string> {
   if (!token) return "WA_TOKEN não configurado";
   const r = await fetch(`${GRAPH}/${pnid}/messages`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${token.trim()}`, "Content-Type": "application/json" },
     body: JSON.stringify({ messaging_product: "whatsapp", to, type: "text", text: { body: text, preview_url: true } }),
   });
   if (r.ok) return "";
@@ -71,9 +72,9 @@ async function position(owner: string, id: string) {
 
 async function handle(pnid: string, m: any, contacts: any[]) {
   const { data: cfg } = await db.from("wa_cfg").select("owner,active").eq("phone_number_id", pnid).maybeSingle();
-  if (!cfg || !cfg.active) return;
+  if (!cfg || !cfg.active) { console.error("número sem bot configurado:", pnid); return; }
   const owner = cfg.owner, from = m.from, text = textOf(m).slice(0, 2000);
-  const hub = (Deno.env.get("HUB_URL") || "").replace(/\/+$/, "");
+  const hub = (Deno.env.get("HUB_URL") || "").trim().replace(/\/+$/, "");
 
   // cliente conhecido? (categoria, nome e se usa a fila, salvos no hub)
   const { data: cl } = await db.from("items").select("data").eq("user_id", owner).eq("col", "clients");
@@ -120,13 +121,14 @@ async function handle(pnid: string, m: any, contacts: any[]) {
   const link = hub ? `\nAcompanhe: ${hub}/fila.html?t=${id}` : "";
   const pos = p <= 1 ? "Você é o primeiro da fila" : `Você é o ${p}º da fila`;
   const pause = c && c.open === false ? "\nNo momento o atendimento está pausado, mas sua posição está garantida." : "";
-  await send(pnid, from, `Recebido ✅ Sua senha é *${code}*. ${pos}, já te respondo.${tier === "ouro" ? " Seu atendimento é prioritário." : ""}${pause}${link}`);
+  const err = await send(pnid, from, `Recebido ✅ Sua senha é *${code}*. ${pos}, já te respondo.${tier === "ouro" ? " Seu atendimento é prioritário." : ""}${pause}${link}`);
+  if (err) console.error("resposta não enviada:", err);
 }
 
 Deno.serve(async (req) => {
   const url = new URL(req.url);
   if (req.method === "GET") {
-    const ok = url.searchParams.get("hub.mode") === "subscribe" && url.searchParams.get("hub.verify_token") === Deno.env.get("WA_VERIFY_TOKEN");
+    const ok = url.searchParams.get("hub.mode") === "subscribe" && url.searchParams.get("hub.verify_token") === (Deno.env.get("WA_VERIFY_TOKEN") || "").trim();
     return ok ? new Response(url.searchParams.get("hub.challenge") || "", { status: 200 }) : new Response("forbidden", { status: 403 });
   }
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });

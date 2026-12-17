@@ -1943,6 +1943,23 @@ html.dark .flgc{background:rgb(15 23 42/.55)}
 .flgi{min-width:0}.flgi b{display:block;color:#3d2a00;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.flgi small{color:#7a5200;font-size:12px}.flgi p{margin:3px 0 0;font-size:12.5px;color:#5c4511;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html.dark .flgi b{color:#fef3c7}html.dark .flgi small,html.dark .flgi p{color:#fcd34d}
 .flgc .btn{background:#b45309!important;border-color:#b45309!important;color:#fff!important}
+.flbotoff{position:relative;z-index:1;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:rgb(120 53 15/.12);color:#7a3e00;font-size:12.5px;margin-bottom:10px}
+.flbotoff i{font-style:normal}.flbotoff b{color:#5c2d00}
+html.dark .flbotoff{background:rgb(0 0 0/.3);color:#fcd34d}html.dark .flbotoff b{color:#fde68a}
+.flroster{position:relative;z-index:1;display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin}
+.flra{flex:none;width:68px;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;cursor:pointer;padding:0;color:#5c3d00}
+.flra b{font-size:11.5px;max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#5c3d00}
+html.dark .flra b{color:#fde68a}
+.flra em{font-style:normal;font-size:10.5px;font-weight:700;color:#fff;background:#dc2626;border-radius:999px;padding:1px 7px;margin-top:-2px}
+.flra.sv em{background:#10b981}
+.flav.sm{width:52px;height:52px;animation:none;background:linear-gradient(135deg,#f59e0b,#fde047);box-shadow:0 2px 8px rgb(217 119 6/.3)}
+.flav.sm span{animation:none;font-size:17px}.flav.sm i{font-size:12px;top:-4px;right:-2px}
+.flra:not(.wt):not(.sv) .flav.sm{filter:saturate(.75);opacity:.9}
+.flra.wt .flav.sm{animation:flring 1.6s ease-out infinite}
+@keyframes flring{0%{box-shadow:0 0 0 0 rgb(220 38 38/.55)}100%{box-shadow:0 0 0 12px rgb(220 38 38/0)}}
+.flra.sv .flav.sm{outline:3px solid #10b981;outline-offset:2px}
+.flav.add{background:rgb(255 255 255/.6);border:2px dashed #d97706;box-shadow:none}.flav.add span{background:none;color:#b45309;font-size:24px}
+.flra:hover .flav.sm{transform:translateY(-2px)}
 .flbotnote{display:block;padding:8px 10px;border-radius:10px;background:var(--bg);line-height:1.5}
 .flhd{display:flex;gap:4px}.flhd button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:700;color:var(--mute)}.flhd button.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .flhr{display:flex;gap:10px;align-items:center;font-size:13.5px}.flhr input{min-height:36px;margin-left:4px}
@@ -3903,15 +3920,25 @@ $('#fichaBody').addEventListener('click',e=>{
 function drawOuro(w){
   const box=$('#flGold');if(!box)return;
   const G=w.map((t,i)=>[t,i]).filter(([t])=>t.tier==='ouro'),SG=flServingAll().filter(t=>t.tier==='ouro');
-  if(!G.length&&!SG.length){box.hidden=true;return}
+  const ini=n=>(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'?';
+  const sameC=(c,t)=>(flPhone(c.phone)&&flPhone(t.phone)&&flPhone(c.phone).slice(-8)===flPhone(t.phone).slice(-8))||(c.name&&t.name&&c.name.toLowerCase()===t.name.toLowerCase());
+  const open=[...SG,...G.map(x=>x[0])];
+  const roster=Object.values(S.clients).filter(c=>!c.del&&c.tier==='ouro').sort((a,b)=>{const ta=open.find(t=>sameC(a,t)),tb=open.find(t=>sameC(b,t));return (tb?1:0)-(ta?1:0)||(a.name||'').localeCompare(b.name||'')});
   box.hidden=false;
-  const ini=n=>(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
-  box.innerHTML=`<div class="flgh"><span>★</span><b>Clientes Ouro</b><small>${G.length?G.length+(G.length===1?' esperando':' esperando'):''}${SG.length?(G.length?' · ':'')+SG.length+' em atendimento':''}</small></div>`+
+  const av=(c)=>{const t=open.find(x=>sameC(c,x)),st=t?(t.st==='serving'?'sv':'wt'):'';
+    return `<button type="button" class="flra ${st}" ${t?`data-fl="ficha" data-id="${esc(t.id)}"`:`data-orc="${esc(c.id)}"`} title="${esc(c.name||'')}${t?(t.st==='serving'?' · em atendimento':' · aguardando você há '+flAge(t.created)):''}"><span class="flav sm"><span>${esc(ini(c.name))}</span><i>★</i></span><b>${esc((c.name||'Cliente').split(/\s+/)[0])}</b>${t?`<em>${t.st==='serving'?'atendendo':flAge(t.created)}</em>`:''}</button>`};
+  box.innerHTML=`<div class="flgh"><span>★</span><b>Clientes Ouro</b><small>${roster.length} ${roster.length===1?'cliente':'clientes'}${open.length?' · '+open.length+' chamando':''}</small></div>
+  <div class="flbotoff"><i>🔕</i><span><b>Bot desativado para Ouro</b> · atendimento manual por você</span></div>
+  <div class="flroster">${roster.map(av).join('')}<button type="button" class="flra add" data-oadd title="Adicionar cliente Ouro"><span class="flav sm add"><span>+</span></span><b>Adicionar</b></button></div>`+
   [...SG.map(t=>[t,-1]),...G].map(([t,i])=>`<div class="flgc${i<0?' sv':''}" data-fl="ficha" data-id="${esc(t.id)}">
     <div class="flav"><span>${esc(ini(t.name))}</span><i>★</i></div>
     <div class="flgi"><b>${esc(t.name||'Cliente Ouro')}</b><small>${i<0?'em atendimento há '+flAge(t.calledAt):`aguardando você há ${flAge(t.created)}`}</small>${t.msg?`<p>${esc((t.msgs&&t.msgs.length?t.msgs[t.msgs.length-1].t:t.msg.split('\n').pop()).slice(0,90))}</p>`:''}</div>
     ${i<0?`<button class="btn sm y" type="button" data-fl="done" data-id="${esc(t.id)}">✓</button>`:`<button class="btn sm y" type="button" data-fl="call" data-id="${esc(t.id)}">Atender</button>`}</div>`).join('');
 }
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-oadd]')){drawCl();$('#clSheet').classList.add('on');$('#clT').value='ouro';setTimeout(()=>$('#clN').focus(),80);return}
+  const o=e.target.closest('[data-orc]');if(o){const c=S.clients[o.dataset.orc];if(!c)return;const ph=flPhone(c.phone);if(ph)window.open('https://wa.me/'+ph,'_blank','noopener');else{clQ=c.name||'';drawCl();$('#clSheet').classList.add('on');$('#clQ').value=clQ}}
+});
 $('#flGold').addEventListener('click',e=>{if(e.target.closest('button'))return;const c=e.target.closest('[data-fl="ficha"]');if(c){e.stopPropagation();openFicha(c.dataset.id)}},true);
 
 /* ---------- iniciar / finalizar o dia (rotinas obrigatórias) ---------- */

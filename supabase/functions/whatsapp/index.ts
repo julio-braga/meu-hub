@@ -40,25 +40,6 @@ async function send(pnid: string, to: string, text: string): Promise<string> {
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
-// Aviso enviado pelo hub (ex.: "É a sua vez"), só para o dono da senha
-async function notify(req: Request, j: any) {
-  const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-  const { data: u } = await db.auth.getUser(jwt);
-  const uidv = u?.user?.id;
-  if (!uidv) return json({ error: "não autenticado" }, 401);
-  const { data: t } = await db.from("fila").select("id,code,wa_from,owner").eq("id", j.id).eq("owner", uidv).maybeSingle();
-  if (!t || !t.wa_from) return json({ error: "senha sem WhatsApp" }, 404);
-  const { data: itn } = await db.from("items").select("data").eq("user_id", uidv).eq("col", "fila").eq("id", t.id).maybeSingle();
-  const dd: any = itn?.data || {};
-  if (dd.silent || dd.tier === "ouro") return json({ ok: true, skipped: "cliente Ouro: o bot não manda mensagem" });
-  const { data: cfg } = await db.from("wa_cfg").select("phone_number_id").eq("owner", uidv).eq("active", true).limit(1).maybeSingle();
-  if (!cfg) return json({ error: "bot não configurado" }, 400);
-  const custom = typeof j.text === "string" && j.text.trim() ? j.text.trim().slice(0, 1000) : "";
-  const text = custom || (j.kind === "serve" ? `É a sua vez! 🙋 Estou com o seu atendimento agora (senha *${t.code}*).` : j.kind === "next" ? `Você é o próximo da fila (senha *${t.code}*). Já já falo com você!` : `Atendimento concluído ✅ Obrigado! Se precisar de algo novo, é só chamar.`);
-  const err = await send(cfg.phone_number_id, t.wa_from, text);
-  return err ? json({ error: err }, 502) : json({ ok: true });
-}
-
 function textOf(m: any): string {
   if (m.type === "text") return m.text?.body || "";
   if (m.type === "button") return m.button?.text || "";
@@ -68,9 +49,18 @@ function textOf(m: any): string {
 }
 
 async function position(owner: string, id: string) {
-  const { data } = await db.from("fila").select("id,prio,created_at").eq("owner", owner).eq("status", "wait");
+  const { data } = await db.from("fila").select("id,prio,created_at").eq("owner", owner).eq("status", "wait").gte("prio", 0);
   const arr = (data || []).sort((a: any, b: any) => b.prio - a.prio || a.created_at.localeCompare(b.created_at));
   return arr.findIndex((x: any) => x.id === id) + 1;
+}
+
+// horário comercial (fuso de Fortaleza, UTC-3)
+function inHours(h: any): boolean {
+  const cfg = h || { days: [1, 2, 3, 4, 5], start: "08:00", end: "18:00" };
+  const d = new Date(Date.now() - 3 * 3600e3);
+  const dow = d.getUTCDay(), min = d.getUTCHours() * 60 + d.getUTCMinutes();
+  const toMin = (x: string) => { const [hh, mm] = String(x || "0:0").split(":").map(Number); return (hh || 0) * 60 + (mm || 0); };
+  return (cfg.days || []).includes(dow) && min >= toMin(cfg.start) && min < toMin(cfg.end);
 }
 
 async function handle(pnid: string, m: any, contacts: any[]) {
@@ -82,31 +72,30 @@ async function handle(pnid: string, m: any, contacts: any[]) {
   // cliente conhecido? (categoria, nome e se usa a fila, salvos no hub)
   const { data: cl } = await db.from("items").select("data").eq("user_id", owner).eq("col", "clients");
   const cli: any = (cl || []).map((r: any) => r.data).find((c: any) => c && !c.del && sameNum(c.phone, from)) || null;
-  if (cli && cli.fila === false) return; // fila desativada para este cliente: o bot não responde
+  if (cli && cli.fila === false) return; // número ignorado: o bot não faz nada
 
-  // já tem senha aberta? então só informa a posição (no máximo 1 vez a cada 10 min)
-  const { data: open } = await db.from("fila").select("id,code,status,sid").eq("owner", owner).eq("wa_from", from).in("status", ["wait", "serving"]).limit(1);
-  if (open && open.length) {
-    const t = open[0];
-    const { data: it } = await db.from("items").select("data").eq("user_id", owner).eq("col", "fila").eq("id", t.id).maybeSingle();
-    const d: any = it?.data || {};
-    const now = Date.now();
-    const upd: any = { ...d, msg: [d.msg, text].filter(Boolean).join("\n").slice(-2000), msgs: [...(d.msgs || []), { t: text, at }].slice(-50), lastMsg: at };
-    let reply = "";
-    if (!d.silent && d.tier !== "ouro" && t.status === "wait" && (!d.waNotified || now - d.waNotified > 600000)) {
-      const p = await position(owner, t.id);
-      reply = `Sua senha *${t.code}* continua na fila: você é o ${p}º. Já te respondo.`;
-      upd.waNotified = now;
+  // conversa travada? o cliente já recebeu ficha: o bot fica em silêncio até você liberar no hub
+  const { data: lock } = await db.from("wa_lock").select("ticket_id").eq("owner", owner).eq("wa_from", from).maybeSingle();
+  if (lock) {
+    if (lock.ticket_id) {
+      const { data: it } = await db.from("items").select("data").eq("user_id", owner).eq("col", "fila").eq("id", lock.ticket_id).maybeSingle();
+      if (it?.data) {
+        const d: any = it.data;
+        const upd = { ...d, msg: [d.msg, text].filter(Boolean).join("\n").slice(-2000), msgs: [...(d.msgs || []), { t: text, at }].slice(-50), lastMsg: at };
+        await db.from("items").upsert({ user_id: owner, col: "fila", id: lock.ticket_id, data: upd, updated_at: new Date().toISOString() });
+      }
     }
-    await db.from("items").upsert({ user_id: owner, col: "fila", id: t.id, data: upd, updated_at: new Date().toISOString() });
-    if (reply) await send(pnid, from, reply);
-    return;
+    return; // nenhuma resposta: evita gastar mensagens com spam
   }
+
+  const { data: fc } = await db.from("fila_cfg").select("open,hours").eq("owner", owner).maybeSingle();
+  const hours = fc?.hours || null, open = inHours(hours);
+  if (!open && hours && hours.out === "ignore") return; // fora do horário e configurado para ignorar
 
   const prof = contacts?.find((c: any) => c.wa_id === from)?.profile?.name || "";
   const tier = cli?.tier || "novo";
-  const prio = tier === "ouro" ? 1 : 0;
-  const silent = tier === "ouro"; // cliente Ouro: entra na frente e não recebe nenhuma mensagem do bot
+  const prio = tier === "ouro" ? -1 : 0; // ordem de chegada; Ouro fica fora da fila (atendimento manual)
+  const silent = tier === "ouro" || !open; // Ouro e fora do horário: ficha criada sem mensagem
 
   // senha única
   const { data: used } = await db.from("fila").select("code").eq("owner", owner);
@@ -117,16 +106,15 @@ async function handle(pnid: string, m: any, contacts: any[]) {
 
   const { error } = await db.from("fila").insert({ id, owner, sid, code, prio, status: "wait", created_at: new Date(now).toISOString(), wa_from: from });
   if (error) { console.error(error); return; }
-  const ticket = { id, sid, code, n: now, day: dayKey(), name: cli?.name || prof, phone: from, tier, urg: false, msg: text, msgs: [{ t: text, at }], lastMsg: at, st: "wait", created: now, wa: 1, silent: silent ? 1 : 0, waNotified: now };
+  await db.from("wa_lock").upsert({ owner, wa_from: from, ticket_id: id, locked_at: new Date(now).toISOString() });
+  const ticket = { id, sid, code, n: now, day: dayKey(), name: cli?.name || prof, phone: from, tier, urg: false, msg: text, msgs: [{ t: text, at }], lastMsg: at, st: "wait", created: now, wa: 1, silent: tier === "ouro" ? 1 : 0, offHours: open ? 0 : 1, waNotified: now };
   await db.from("items").upsert({ user_id: owner, col: "fila", id, data: ticket, updated_at: new Date(now).toISOString() });
 
   if (silent) return;
   const p = await position(owner, id);
-  const { data: c } = await db.from("fila_cfg").select("open").eq("owner", owner).maybeSingle();
   const link = hub ? `\nAcompanhe: ${hub}/fila.html?t=${id}` : "";
   const pos = p <= 1 ? "Você é o primeiro da fila" : `Você é o ${p}º da fila`;
-  const pause = c && c.open === false ? "\nNo momento o atendimento está pausado, mas sua posição está garantida." : "";
-  const err = await send(pnid, from, `Recebido ✅ Sua senha é *${code}*. ${pos}, já te respondo.${pause}${link}`);
+  const err = await send(pnid, from, `Recebido ✅ Sua senha é *${code}*. ${pos}, já te respondo.${link}`);
   if (err) console.error("resposta não enviada:", err);
 }
 
@@ -141,7 +129,7 @@ Deno.serve(async (req) => {
   const body = await req.text();
   let j: any = {};
   try { j = JSON.parse(body); } catch { return new Response("ok"); }
-  if (j && j.notify) return notify(req, j);
+  if (j && j.notify) return json({ ok: true, skipped: "o bot só envia a mensagem da ficha" });
   if (!(await validSig(req, body))) return new Response("bad signature", { status: 401 });
   const jobs: Promise<void>[] = [];
   for (const e of j.entry || []) for (const ch of e.changes || []) {

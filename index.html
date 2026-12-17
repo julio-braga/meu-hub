@@ -508,7 +508,7 @@ body.dragging{cursor:grabbing;user-select:none}
 </section>
 <div class="ov" id="clSheet" role="dialog" aria-modal="true" aria-labelledby="clH">
   <div class="sheet plw">
-    <div class="plhead"><div><h2 id="clH">Clientes</h2><small class="dwsub">Categoria e se o cliente entra na fila. Com a fila desligada, o bot não responde: você atende direto.</small></div><button class="ib" type="button" data-close aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="plhead"><div><h2 id="clH">Clientes</h2><small class="dwsub">Categoria e se o cliente entra na fila. Com a fila desligada, o bot não responde: você atende direto. Para pôr foto: copie a imagem, passe o mouse no cliente e aperte <b>Ctrl+V</b>.</small></div><button class="ib" type="button" data-close aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <form class="cladd" id="clAdd" autocomplete="off">
       <input id="clN" placeholder="Nome ou empresa" required>
       <input id="clP" inputmode="tel" placeholder="WhatsApp (com DDD)">
@@ -1961,6 +1961,7 @@ html.dark .flra b{color:#fde68a}
 .flav.add{background:rgb(255 255 255/.6);border:2px dashed #d97706;box-shadow:none}.flav.add span{background:none;color:#b45309;font-size:24px}
 .flra:hover .flav.sm{transform:translateY(-2px)}
 .clpic{position:relative;width:42px;height:42px;border-radius:50%;border:0;padding:0;cursor:pointer;background:linear-gradient(135deg,var(--tc),color-mix(in srgb,var(--tc) 60%,#fff));display:grid;place-items:center;overflow:visible}
+.clr.pt{border-color:color-mix(in srgb,var(--pri) 45%,var(--line))}.clr.pt .clpic i::after{content:'Ctrl+V';position:absolute;left:22px;top:0;font-size:10px;white-space:nowrap;background:var(--head);color:var(--bg);padding:1px 6px;border-radius:6px}
 .clpic img{width:100%;height:100%;border-radius:50%;object-fit:cover}.clpic span{color:#fff;font-weight:700;font-size:14px}
 .clpic i{position:absolute;right:-4px;bottom:-4px;font-style:normal;font-size:11px;background:var(--bg);border-radius:50%;width:18px;height:18px;display:grid;place-items:center;box-shadow:0 1px 3px rgb(0 0 0/.2)}
 .flav img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
@@ -3848,7 +3849,7 @@ function drawCl(){
   const q=clQ.trim().toLowerCase();
   const L=Object.values(S.clients).filter(c=>!c.del&&(!q||(c.name||'').toLowerCase().includes(q)||String(c.phone||'').includes(q.replace(/\D/g,'')||'§'))).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
   box.innerHTML=L.length?L.map(c=>{const tr=TIERS[c.tier]||TIERS.novo;const on=c.fila!==false;
-    return `<div class="clr${on?'':' off'}" style="--tc:${tr[1]}"><button type="button" class="clpic" data-clpic="${esc(c.id)}" title="Trocar foto">${c.photo?`<img src="${c.photo}" alt="">`:`<span>${esc(((c.name||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('')||'?').toUpperCase())}</span>`}<i>📷</i></button><div class="clm"><b>${esc(c.name||'Sem nome')}</b><input class="clph" data-clph="${esc(c.id)}" value="${esc(c.phone||'')}" placeholder="WhatsApp" inputmode="tel"></div>
+    return `<div class="clr${on?'':' off'}" style="--tc:${tr[1]}"><button type="button" class="clpic" data-clpic="${esc(c.id)}" title="Clique para escolher a foto, ou passe o mouse aqui e aperte Ctrl+V">${c.photo?`<img src="${c.photo}" alt="">`:`<span>${esc(((c.name||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('')||'?').toUpperCase())}</span>`}<i>📷</i></button><div class="clm"><b>${esc(c.name||'Sem nome')}</b><input class="clph" data-clph="${esc(c.id)}" value="${esc(c.phone||'')}" placeholder="WhatsApp" inputmode="tel"></div>
     <select data-clt="${esc(c.id)}">${Object.entries(TIERS).map(([k,v])=>`<option value="${k}"${(c.tier||'novo')===k?' selected':''}>${v[0]}${k==='ouro'?' ★':''}</option>`).join('')}</select>
     <label class="clsw" title="${on?'Entra na fila':'Fila desligada: atendimento direto'}"><input type="checkbox" data-clf="${esc(c.id)}" ${on?'checked':''}><span></span><em>${on?'Fila':'Direto'}</em></label>
     <button class="dwx" type="button" data-cldel="${esc(c.id)}" aria-label="Excluir cliente">×</button></div>`}).join(''):'<p class="sub">Nenhum cliente ainda. Adicione acima ou eles aparecem aqui quando você der nome a uma senha.</p>';
@@ -3870,10 +3871,22 @@ $('#clList').addEventListener('change',e=>{
   drawCl();
 });
 const clFile=Object.assign(document.createElement('input'),{type:'file',accept:'image/*'});let clPicId=null;
-clFile.addEventListener('change',()=>{const f=clFile.files&&clFile.files[0],id=clPicId;clFile.value='';if(!f||!id)return;const img=new Image(),url=URL.createObjectURL(f);
+function clSetPhoto(id,f){if(!f||!id)return;const img=new Image(),url=URL.createObjectURL(f);
   img.onload=()=>{const S0=128,cv=document.createElement('canvas');cv.width=cv.height=S0;const x=cv.getContext('2d'),m=Math.min(img.width,img.height);x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,S0,S0);URL.revokeObjectURL(url);
     const c=S.clients[id];if(!c)return;put('clients',{...c,photo:cv.toDataURL('image/jpeg',.82)});drawCl();toast('Foto salva.')};
-  img.onerror=()=>{URL.revokeObjectURL(url);toast('Não consegui abrir essa imagem.')};img.src=url});
+  img.onerror=()=>{URL.revokeObjectURL(url);toast('Não consegui abrir essa imagem.')};img.src=url}
+clFile.addEventListener('change',()=>{const f=clFile.files&&clFile.files[0];clFile.value='';clSetPhoto(clPicId,f)});
+/* Ctrl+V: passe o mouse (ou toque) no cliente e cole a imagem */
+let clHover=null;
+$('#clList').addEventListener('mouseover',e=>{const r=e.target.closest('.clr');if(r){const b=r.querySelector('[data-clpic]');clHover=b&&b.dataset.clpic;$('#clList').querySelectorAll('.clr.pt').forEach(x=>x!==r&&x.classList.remove('pt'));r.classList.add('pt')}});
+$('#clList').addEventListener('focusin',e=>{const r=e.target.closest('.clr');if(r){const b=r.querySelector('[data-clpic]');clHover=b&&b.dataset.clpic}});
+document.addEventListener('paste',e=>{
+  if(!$('#clSheet').classList.contains('on'))return;
+  const it=[...((e.clipboardData||{}).items||[])].find(i=>i.type&&i.type.startsWith('image/'));if(!it)return;
+  e.preventDefault();const id=clHover||clPicId;
+  if(!id||!S.clients[id]){toast('Passe o mouse em cima do cliente e aperte Ctrl+V de novo.');return}
+  clSetPhoto(id,it.getAsFile());
+});
 function clPickPhoto(id){clPicId=id;clFile.click()}
 $('#clList').addEventListener('click',e=>{const pb=e.target.closest('[data-clpic]');if(pb){clPickPhoto(pb.dataset.clpic);return}
   const b=e.target.closest('[data-cldel]');if(!b)return;const c=S.clients[b.dataset.cldel];if(!c)return;put('clients',{...c,del:1});drawCl();toast(c.name+' removido.',()=>{put('clients',{...c,del:0});drawCl()},'Desfazer')});

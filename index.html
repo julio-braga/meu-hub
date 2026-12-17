@@ -1839,7 +1839,7 @@ nav a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:1
 .cladd input,.cladd select{min-height:42px}
 .clq{width:100%;margin-top:10px;min-height:40px}
 .cll{display:grid;gap:6px;margin-top:10px}
-.clr{--tc:#64748b;display:grid;grid-template-columns:minmax(0,1fr) 110px auto auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-left:4px solid var(--tc);border-radius:12px}
+.clr{--tc:#64748b;display:grid;grid-template-columns:auto minmax(0,1fr) 110px auto auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-left:4px solid var(--tc);border-radius:12px}
 .clr.off{background:var(--plane)}.clr.off b{color:var(--mute)}
 .clm{min-width:0;display:grid;gap:2px}.clm b{color:var(--head);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .clph{border:0!important;background:transparent!important;padding:0!important;min-height:0!important;font-size:12.5px;color:var(--mute);box-shadow:none!important}
@@ -1848,7 +1848,7 @@ nav a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:1
 .clsw span{width:38px;height:22px;border-radius:999px;background:var(--line);position:relative;transition:background .2s}.clsw span::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgb(0 0 0/.25)}
 .clsw input:checked+span{background:#10b981}.clsw input:checked+span::after{transform:translateX(16px)}
 .clsw em{font-style:normal;font-size:12px;color:var(--mute);width:38px}
-@media(max-width:600px){.clr{grid-template-columns:minmax(0,1fr) auto auto}.clr select{grid-column:1/2;grid-row:2}}
+@media(max-width:600px){.clr{grid-template-columns:auto minmax(0,1fr) auto auto}.clr select{grid-column:2/3;grid-row:2}}
 .flb[data-fl=ficha]{cursor:pointer;border-radius:10px}.flb[data-fl=ficha]:hover .flt b{color:var(--pri)}
 .fch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fch span{font-family:var(--fd);font-size:26px}.fch i{font-style:normal}
 .fcg{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:10px}.fcg label{grid-row:1}.fcg>input,.fcg>.fcph{grid-row:2}@media(max-width:560px){.fcg{grid-template-columns:1fr}.fcg label,.fcg>input,.fcg>.fcph{grid-row:auto}}
@@ -1960,6 +1960,12 @@ html.dark .flra b{color:#fde68a}
 .flra.sv .flav.sm{outline:3px solid #10b981;outline-offset:2px}
 .flav.add{background:rgb(255 255 255/.6);border:2px dashed #d97706;box-shadow:none}.flav.add span{background:none;color:#b45309;font-size:24px}
 .flra:hover .flav.sm{transform:translateY(-2px)}
+.clpic{position:relative;width:42px;height:42px;border-radius:50%;border:0;padding:0;cursor:pointer;background:linear-gradient(135deg,var(--tc),color-mix(in srgb,var(--tc) 60%,#fff));display:grid;place-items:center;overflow:visible}
+.clpic img{width:100%;height:100%;border-radius:50%;object-fit:cover}.clpic span{color:#fff;font-weight:700;font-size:14px}
+.clpic i{position:absolute;right:-4px;bottom:-4px;font-style:normal;font-size:11px;background:var(--bg);border-radius:50%;width:18px;height:18px;display:grid;place-items:center;box-shadow:0 1px 3px rgb(0 0 0/.2)}
+.flav img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.flav span:has(img){animation:none!important;background:none}
+.flav:has(img){animation:none}
 .flbotnote{display:block;padding:8px 10px;border-radius:10px;background:var(--bg);line-height:1.5}
 .flhd{display:flex;gap:4px}.flhd button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:700;color:var(--mute)}.flhd button.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .flhr{display:flex;gap:10px;align-items:center;font-size:13.5px}.flhr input{min-height:36px;margin-left:4px}
@@ -3842,7 +3848,7 @@ function drawCl(){
   const q=clQ.trim().toLowerCase();
   const L=Object.values(S.clients).filter(c=>!c.del&&(!q||(c.name||'').toLowerCase().includes(q)||String(c.phone||'').includes(q.replace(/\D/g,'')||'§'))).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
   box.innerHTML=L.length?L.map(c=>{const tr=TIERS[c.tier]||TIERS.novo;const on=c.fila!==false;
-    return `<div class="clr${on?'':' off'}" style="--tc:${tr[1]}"><div class="clm"><b>${esc(c.name||'Sem nome')}</b><input class="clph" data-clph="${esc(c.id)}" value="${esc(c.phone||'')}" placeholder="WhatsApp" inputmode="tel"></div>
+    return `<div class="clr${on?'':' off'}" style="--tc:${tr[1]}"><button type="button" class="clpic" data-clpic="${esc(c.id)}" title="Trocar foto">${c.photo?`<img src="${c.photo}" alt="">`:`<span>${esc(((c.name||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('')||'?').toUpperCase())}</span>`}<i>📷</i></button><div class="clm"><b>${esc(c.name||'Sem nome')}</b><input class="clph" data-clph="${esc(c.id)}" value="${esc(c.phone||'')}" placeholder="WhatsApp" inputmode="tel"></div>
     <select data-clt="${esc(c.id)}">${Object.entries(TIERS).map(([k,v])=>`<option value="${k}"${(c.tier||'novo')===k?' selected':''}>${v[0]}${k==='ouro'?' ★':''}</option>`).join('')}</select>
     <label class="clsw" title="${on?'Entra na fila':'Fila desligada: atendimento direto'}"><input type="checkbox" data-clf="${esc(c.id)}" ${on?'checked':''}><span></span><em>${on?'Fila':'Direto'}</em></label>
     <button class="dwx" type="button" data-cldel="${esc(c.id)}" aria-label="Excluir cliente">×</button></div>`}).join(''):'<p class="sub">Nenhum cliente ainda. Adicione acima ou eles aparecem aqui quando você der nome a uma senha.</p>';
@@ -3863,7 +3869,14 @@ $('#clList').addEventListener('change',e=>{
   else put('clients',{...c,phone:t.value.trim()});
   drawCl();
 });
-$('#clList').addEventListener('click',e=>{const b=e.target.closest('[data-cldel]');if(!b)return;const c=S.clients[b.dataset.cldel];if(!c)return;put('clients',{...c,del:1});drawCl();toast(c.name+' removido.',()=>{put('clients',{...c,del:0});drawCl()},'Desfazer')});
+const clFile=Object.assign(document.createElement('input'),{type:'file',accept:'image/*'});let clPicId=null;
+clFile.addEventListener('change',()=>{const f=clFile.files&&clFile.files[0],id=clPicId;clFile.value='';if(!f||!id)return;const img=new Image(),url=URL.createObjectURL(f);
+  img.onload=()=>{const S0=128,cv=document.createElement('canvas');cv.width=cv.height=S0;const x=cv.getContext('2d'),m=Math.min(img.width,img.height);x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,S0,S0);URL.revokeObjectURL(url);
+    const c=S.clients[id];if(!c)return;put('clients',{...c,photo:cv.toDataURL('image/jpeg',.82)});drawCl();toast('Foto salva.')};
+  img.onerror=()=>{URL.revokeObjectURL(url);toast('Não consegui abrir essa imagem.')};img.src=url});
+function clPickPhoto(id){clPicId=id;clFile.click()}
+$('#clList').addEventListener('click',e=>{const pb=e.target.closest('[data-clpic]');if(pb){clPickPhoto(pb.dataset.clpic);return}
+  const b=e.target.closest('[data-cldel]');if(!b)return;const c=S.clients[b.dataset.cldel];if(!c)return;put('clients',{...c,del:1});drawCl();toast(c.name+' removido.',()=>{put('clients',{...c,del:0});drawCl()},'Desfazer')});
 
 /* ---------- ficha do atendimento ---------- */
 let fichaId=null;
@@ -3926,15 +3939,17 @@ function drawOuro(w){
   const ini=n=>(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'?';
   const sameC=(c,t)=>(flPhone(c.phone)&&flPhone(t.phone)&&flPhone(c.phone).slice(-8)===flPhone(t.phone).slice(-8))||(c.name&&t.name&&c.name.toLowerCase()===t.name.toLowerCase());
   const open=[...SG,...G.map(x=>x[0])];
+  const photoOf=t=>{const c=Object.values(S.clients).find(c=>!c.del&&sameC(c,t));return c&&c.photo};
+  const face=(p,n)=>p?`<img src="${p}" alt="">`:esc(ini(n));
   const roster=Object.values(S.clients).filter(c=>!c.del&&c.tier==='ouro').sort((a,b)=>{const ta=open.find(t=>sameC(a,t)),tb=open.find(t=>sameC(b,t));return (tb?1:0)-(ta?1:0)||(a.name||'').localeCompare(b.name||'')});
   box.hidden=false;
   const av=(c)=>{const t=open.find(x=>sameC(c,x)),st=t?(t.st==='serving'?'sv':'wt'):'';
-    return `<button type="button" class="flra ${st}" ${t?`data-fl="ficha" data-id="${esc(t.id)}"`:`data-orc="${esc(c.id)}"`} title="${esc(c.name||'')}${t?(t.st==='serving'?' · em atendimento':' · aguardando você há '+flAge(t.created)):''}"><span class="flav sm"><span>${esc(ini(c.name))}</span><i>★</i></span><b>${esc((c.name||'Cliente').split(/\s+/)[0])}</b>${t?`<em>${t.st==='serving'?'atendendo':flAge(t.created)}</em>`:''}</button>`};
+    return `<button type="button" class="flra ${st}" ${t?`data-fl="ficha" data-id="${esc(t.id)}"`:`data-orc="${esc(c.id)}"`} title="${esc(c.name||'')}${t?(t.st==='serving'?' · em atendimento':' · aguardando você há '+flAge(t.created)):''}"><span class="flav sm"><span>${face(c.photo,c.name)}</span><i>★</i></span><b>${esc((c.name||'Cliente').split(/\s+/)[0])}</b>${t?`<em>${t.st==='serving'?'atendendo':flAge(t.created)}</em>`:''}</button>`};
   setHTML(box,`<div class="flgh"><span>★</span><b>Clientes Ouro</b><small>${roster.length} ${roster.length===1?'cliente':'clientes'}${open.length?' · '+open.length+' chamando':''}</small></div>
   <div class="flbotoff"><i>🔕</i><span><b>Bot desativado para Ouro</b> · atendimento manual por você</span></div>
   <div class="flroster">${roster.map(av).join('')}<button type="button" class="flra add" data-oadd title="Adicionar cliente Ouro"><span class="flav sm add"><span>+</span></span><b>Adicionar</b></button></div>`+
   [...SG.map(t=>[t,-1]),...G].map(([t,i])=>`<div class="flgc${i<0?' sv':''}" data-fl="ficha" data-id="${esc(t.id)}">
-    <div class="flav"><span>${esc(ini(t.name))}</span><i>★</i></div>
+    <div class="flav"><span>${face(photoOf(t),t.name)}</span><i>★</i></div>
     <div class="flgi"><b>${esc(t.name||'Cliente Ouro')}</b><small>${i<0?'em atendimento há '+flAge(t.calledAt):`aguardando você há ${flAge(t.created)}`}</small>${t.msg?`<p>${esc((t.msgs&&t.msgs.length?t.msgs[t.msgs.length-1].t:t.msg.split('\n').pop()).slice(0,90))}</p>`:''}</div>
     ${i<0?`<button class="btn sm y" type="button" data-fl="done" data-id="${esc(t.id)}">✓</button>`:`<button class="btn sm y" type="button" data-fl="call" data-id="${esc(t.id)}">Atender</button>`}</div>`).join(''));
 }

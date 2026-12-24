@@ -303,6 +303,8 @@ body.dragging{cursor:grabbing;user-select:none}
 .qcat .chip2 i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
 .qcat .chip2.on{background:var(--cc,var(--pri));border-color:var(--cc,var(--pri))}
 .qcat input{min-height:36px;border-radius:999px;width:170px;padding:0 14px;flex:none}
+.catnew{display:inline-flex;gap:6px;align-items:center;flex:none}.catnew .btn{min-height:36px;border-radius:999px}
+.qcat .catadd{border-style:dashed;color:var(--pri);font-weight:600}
 @media(max-width:600px){.qa3 .qrw>.qlab{width:100%}.qa3 .qp4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kstk{position:relative;border-radius:12px}
 .kstk:not(.open){margin-bottom:8px}
@@ -686,7 +688,7 @@ nav .nb{display:none}
   <form class="sheet" id="tForm" autocomplete="off">
     <h2 id="tsH">Tarefa</h2>
     <label class="f" for="fT">Título</label><input id="fT" required>
-    <label class="f" for="fCat">Categoria <span class="hint">aparece como [CATEGORIA] - título</span></label><input id="fCat" list="catList" placeholder="Ex.: SmartSun (opcional)" autocomplete="off"><datalist id="catList"></datalist>
+    <label class="f" for="fCat">Categoria <span class="hint">aparece como [CATEGORIA] - título</span></label><input type="hidden" id="fCat"><div class="chips2 qcat" id="fCatP"></div>
     <label class="f">Área</label><div class="chips2" id="fAc"></div><select id="fA" hidden></select>
     <div class="two"><div><label class="f">Data / prazo</label><input type="hidden" id="fD" class="pk wide" data-k="d" data-ph="Sem prazo"></div><div><label class="f">Horário</label><input type="hidden" id="fTm" class="pk wide" data-k="t" data-ph="Sem horário"></div></div>
     <label class="f">Etiquetas <span class="hint">toque para marcar</span></label>
@@ -2142,8 +2144,11 @@ function drawAcct(){
   if(sb&&!user)setSync('Entre para sincronizar');
 }
 const ptErr=m=>/Invalid login/i.test(m)?'E-mail ou senha incorretos.':/already registered/i.test(m)?'Esse e-mail já tem conta. Use Entrar.':/not confirmed/i.test(m)?'Confirme seu e-mail antes de entrar.':/Password/i.test(m)?'A senha precisa ter pelo menos 6 caracteres.':/Signups not allowed/i.test(m)?'Criação de contas desativada.':m;
+let migBusy=false;function migCats(){if(migBusy)return;const L=Object.values(S.tasks||{}).filter(t=>/^\s*\[[^\]]{1,30}\]\s*[-–—:]?\s*\S/.test(t.title||''));if(!L.length)return;migBusy=true;setTimeout(()=>{try{for(const t of L)if(S.tasks[t.id])put('tasks',S.tasks[t.id])}finally{migBusy=false}},0)}
+function splitCat(o){const m=/^\s*\[([^\]]{1,30})\]\s*[-–—:]?\s*/.exec(o.title||'');if(!m)return o;const rest=(o.title||'').slice(m[0].length).trim();if(!rest)return o;return {...o,cat:ckey(m[1]),title:rest}}
 function put(col,obj){
   let step=null,fin=false;
+  if(col==='tasks')obj=splitCat(obj);
   if(col==='tasks'){
     const prev=S.tasks[obj.id],a=prev?(prev.done?'done':(prev.st||'todo')):'',b=obj.done?'done':(obj.st||'todo');
     if(!obj.created)obj={...obj,created:Date.now()};
@@ -2267,7 +2272,7 @@ const byOrder=(a,b)=>(a.done-b.done)||((a.date||'9')>(b.date||'9')?1:-1)||((a.cr
 /* ---------- render ---------- */
 let wkOff=0,wkDay=null;
 let seenIds=null,fresh=new Set(),popId=null;
-function render(){drawArq();
+function render(){drawArq();migCats();
   if(seenIds){const nw=Object.keys(S.tasks).filter(i=>!seenIds.has(i));fresh=new Set(nw.length<=8?nw:[])}
   seenIds=new Set(Object.keys(S.tasks));
   renderInner();
@@ -2426,7 +2431,7 @@ let editing=null;
 function openTask(t){
   editing=t.id?t:null;
   $('#tsH').textContent=t.id?'Editar atividade':'Nova atividade';
-  $('#fT').value=t.title||'';$('#fCat').value=ckey(t.cat);$('#catList').innerHTML=allCats().map(c=>`<option value="${esc(c)}">`).join('');$('#fA').value=t.area||'fac';$('#fA').dispatchEvent(new Event('change'));$('#fD').value=t.date||'';$('#fTm').value=t.time||'';qPicker('#fQ',baseQ(t));$('#fN').value=t.note||'';
+  $('#fT').value=t.title||'';$('#fCat').value=ckey(t.cat);fCatNew=false;drawFCat();$('#fA').value=t.area||'fac';$('#fA').dispatchEvent(new Event('change'));$('#fD').value=t.date||'';$('#fTm').value=t.time||'';qPicker('#fQ',baseQ(t));$('#fN').value=t.note||'';
   $('#fSt').value=stOf(t);edTags=[...(t.tags||[])];drawTl(t);$('#fRes').value=t.result||'';$('#fResW').hidden=!t.done;setTimeout(drawLog,0);$('#fTgNew').hidden=true;drawTgP();edCl=(t.cl||[]).map(x=>({...x}));drawCl();$('#fClI').value='';
   $('#fDel').style.display=t.id?'':'none';$('#fFocus').style.display=t.id?'':'none';
   $('#tSheet').classList.add('on');setTimeout(()=>$('#fT').focus(),50);
@@ -4345,12 +4350,20 @@ $('#fTgOk').addEventListener('click',createTag);
 $('#fTgN').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();createTag()}});
 /* criação rápida: prévia, sugestões e etiquetas frequentes */
 let qaSel=[];
-let qaCat='',qaCatNew=false,qaKeepD=false;
+let qaCat='',qaCatNew=false,qaKeepD=false,fCatNew=false;
+function catChips(cur,isNew,attr,inId){const cs=allCats().slice(0,12);if(cur&&!cs.includes(cur))cs.unshift(cur);
+  return `<button type="button" class="chip2${!cur?' on':''}" ${attr}="">Nenhuma</button>`+cs.map(c=>`<button type="button" class="chip2${c===cur?' on':''}" ${attr}="${esc(c)}" style="--cc:${catColor(c)}"><i style="background:${catColor(c)}"></i>${esc(c)}</button>`).join('')+(isNew?`<span class="catnew"><input id="${inId}" placeholder="Nome da categoria" aria-label="Nova categoria" maxlength="30"><button type="button" class="btn sm y" ${attr}="=">Criar</button></span>`:`<button type="button" class="chip2 catadd" ${attr}="+">+ Nova categoria</button>`)}
+function drawFCat(){$('#fCatP').innerHTML=catChips($('#fCat').value,fCatNew,'data-fcat','fCatIn')}
+$('#fCatP').addEventListener('click',e=>{const b=e.target.closest('[data-fcat]');if(!b)return;const v=b.dataset.fcat;
+  if(v==='+'){fCatNew=true;drawFCat();setTimeout(()=>$('#fCatIn').focus(),0);return}
+  if(v==='='){const n=ckey($('#fCatIn').value);fCatNew=false;if(n)$('#fCat').value=n;drawFCat();return}
+  $('#fCat').value=v===$('#fCat').value?'':v;drawFCat()});
+$('#fCatP').addEventListener('keydown',e=>{if(e.target.id!=='fCatIn')return;if(e.key==='Enter'){e.preventDefault();e.stopPropagation();const n=ckey(e.target.value);fCatNew=false;if(n)$('#fCat').value=n;drawFCat()}else if(e.key==='Escape'){e.stopPropagation();fCatNew=false;drawFCat()}});
 function openQa(){$('#qaSheet').classList.add('on');drawQa();setTimeout(()=>$('#qaT').focus(),60)}
 addEventListener('keydown',e=>{if(e.key!=='n'&&e.key!=='N')return;if(e.ctrlKey||e.metaKey||e.altKey)return;const a=document.activeElement;if(a&&(a.matches('input,textarea,select,[contenteditable]')))return;if(document.querySelector('.ov.on'))return;
   if(!document.querySelector('#atividades.on,#atividades.view.on'))return;e.preventDefault();openQa()});
 function drawQaCat(){const el=$('#qaCat');if(!el)return;const cs=allCats().slice(0,10);if(qaCat&&!cs.includes(qaCat))cs.unshift(qaCat);
-  el.innerHTML=`<button type="button" class="chip2${!qaCat?' on':''}" data-qcat="">Nenhuma</button>`+cs.map(c=>`<button type="button" class="chip2${c===qaCat?' on':''}" data-qcat="${esc(c)}" style="--cc:${catColor(c)}"><i style="background:${catColor(c)}"></i>${esc(c)}</button>`).join('')+(qaCatNew?`<input id="qaCatIn" placeholder="Nova categoria" aria-label="Nova categoria" maxlength="30">`:`<button type="button" class="chip2" data-qcat="+">+ Nova</button>`);
+  el.innerHTML=catChips(qaCat,qaCatNew,'data-qcat','qaCatIn');
   const $wd=$('#qaWhen');if($wd){const d=$('#qaD').value,td=today(),tm=ds(addD(new Date(),1));
     $wd.innerHTML=[['',`Sem prazo`],[td,'Hoje'],[tm,'Amanhã']].map(([v,n])=>`<button type="button" class="chip2${d===v?' on':''}" data-qd="${v}">${n}</button>`).join('')}}
 function drawQa(){
@@ -4373,10 +4386,11 @@ function drawQa(){
 }
 $('#qaCat').addEventListener('click',e=>{const b=e.target.closest('[data-qcat]');if(!b)return;const v=b.dataset.qcat;
   if(v==='+'){qaCatNew=true;drawQa();setTimeout(()=>$('#qaCatIn')&&$('#qaCatIn').focus(),0);return}
+  if(v==='='){const n=ckey(($('#qaCatIn')||{}).value);qaCatNew=false;if(n)qaCat=n;drawQa();$('#qaT').focus();return}
   qaCat=v===qaCat?'':v;drawQa();$('#qaT').focus()});
 $('#qaCat').addEventListener('keydown',e=>{if(e.target.id!=='qaCatIn')return;
-  if(e.key==='Enter'){e.preventDefault();const v=ckey(e.target.value);qaCatNew=false;if(v)qaCat=v;drawQa();$('#qaT').focus()}
-  else if(e.key==='Escape'){qaCatNew=false;drawQa()}});
+  if(e.key==='Enter'){e.preventDefault();e.stopPropagation();const v=ckey(e.target.value);qaCatNew=false;if(v)qaCat=v;drawQa();$('#qaT').focus()}
+  else if(e.key==='Escape'){e.stopPropagation();qaCatNew=false;drawQa()}});
 $('#qaCat').addEventListener('focusout',e=>{if(e.target.id==='qaCatIn')setTimeout(()=>{if(qaCatNew&&document.activeElement?.id!=='qaCatIn'){const v=ckey(e.target.value);qaCatNew=false;if(v)qaCat=v;drawQa()}},150)});
 $('#qaWhen').addEventListener('click',e=>{const b=e.target.closest('[data-qd]');if(!b)return;$('#qaD').value=b.dataset.qd;qaKeepD=!!b.dataset.qd;drawQa();$('#qaT').focus()});
 $('#qaD').addEventListener('change',()=>drawQa());

@@ -319,21 +319,31 @@ body.dragging{cursor:grabbing;user-select:none}
 .kgi{display:none;flex-direction:column;gap:8px;margin-top:8px;padding-left:10px;border-left:2px solid color-mix(in srgb,var(--cc,var(--pri)) 40%,transparent)}
 .kstk.open .kgi{display:flex}
 .kstk.open .kgh{border-style:solid;background:color-mix(in srgb,var(--cc,var(--pri)) 6%,var(--bg))}
+
+.qabtn{display:flex;align-items:center;gap:12px;width:100%;margin-top:18px;min-height:54px;padding:0 16px;border-radius:14px;border:1px dashed color-mix(in srgb,var(--pri) 45%,var(--line));background:var(--bg);color:var(--mute);font-size:16px;text-align:left;cursor:pointer;transition:border-color .2s,background .2s,color .2s,transform .15s}
+.qabtn:hover{border-style:solid;border-color:var(--pri);color:var(--head);background:color-mix(in srgb,var(--pri) 5%,var(--bg))}
+.qabtn:active{transform:scale(.99)}
+.qabtn .qapl{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--pri);color:#fff;font-size:20px;line-height:1;font-weight:500;flex:none}
+.qabtn kbd{margin-left:auto;font:600 12px/1 inherit;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:4px 7px;background:var(--plane)}
+@media(hover:none){.qabtn kbd{display:none}}
+.sheet.qash{max-width:720px;padding:0;border-radius:18px;overflow:visible}
+.qash #qaWhen{flex:none}
+.qash .qa2{margin:0;background:var(--bg)!important;border:0!important;box-shadow:none!important;border-radius:18px;padding:22px}
+.qash .chips2{flex-wrap:wrap;overflow:visible}
+.qash .qa3 .qp4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.qash .qa3 .qp4 button{justify-content:flex-start;border-radius:12px;min-height:40px}
+.qash .qa3 .qp4 button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qash .qrw{align-items:flex-start}.qash .qrw>.qlab{padding-top:10px}
+.qash .qa2 .chip2,.qash .qa2 .qp button,.qash .qa2 .pkb{background:var(--plane)}
+.qash .qa2 .chip2.on{background:var(--pri)}
+.qash .qcat .chip2.on{background:var(--cc,var(--pri))}
+.qahd{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
+.qahd h2{margin:0;font-size:18px}
 </style>
 <section class="view" id="atividades">
   <div class="hhead"><h1 class="big">Atividades</h1><button class="btn y" data-act="plan">Planejar o dia</button></div>
   <p class="sub">Cadastre tudo aqui: trabalhos, entregas, estudos, compromissos. A tela Hoje organiza sozinha pela prioridade.</p>
-  <form class="qa2 qa3" id="qa" autocomplete="off">
-    <div class="qin"><input id="qaT" placeholder="O que precisa fazer?" aria-label="Nova atividade"><button class="btn y" type="submit">Adicionar</button>
-      <div class="qsug" id="qaSug" hidden></div></div>
-    <div class="qprev" id="qaPrev"></div>
-    <div class="qrw"><span class="qlab">Categoria</span><div class="chips2 qcat" id="qaCat"></div></div>
-    <div class="qrw"><span class="qlab">Prioridade</span><div class="qp qp4" id="qaQ" aria-label="Prioridade"></div></div>
-    <div class="qrw"><span class="qlab">Quando</span><div class="chips2" id="qaWhen"></div><input type="hidden" id="qaD" class="pk" data-k="d" data-ph="Outra data"><input type="hidden" id="qaH" class="pk" data-k="t" data-ph="Horário"></div>
-    <div class="qrw"><span class="qlab">Área</span><div class="chips2" id="qaAc" aria-label="Área"></div><select id="qaA" aria-label="Área" hidden></select></div>
-    <div class="qtags" id="qaTags"></div>
-    <p class="qhint">Atalhos ao digitar: <b>[smartsun]</b> no começo para categoria, <b>amanhã</b>, <b>sexta</b>, <b>14h</b>, <b>#etiqueta</b> e <b>!1</b> a <b>!4</b> para prioridade. <b>Enter</b> adiciona.</p>
-  </form>
+  <button type="button" class="qabtn" data-act="qaopen"><span class="qapl">+</span><span>Nova atividade</span><kbd>N</kbd></button>
   <div class="flt">
     <div class="seg" id="aView"><button type="button" data-v="list">Lista</button><button type="button" data-v="matrix">Matriz</button><button type="button" data-v="board">Quadro</button></div>
     <select id="aCol" aria-label="Cor dos cartões"><option value="q">Cor: prioridade</option><option value="tag">Cor: etiqueta</option></select>
@@ -346,6 +356,22 @@ body.dragging{cursor:grabbing;user-select:none}
   <div id="aList"></div>
   <div id="aBoard" class="kb" hidden></div>
 </section>
+<div class="ov" id="qaSheet" role="dialog" aria-modal="true" aria-labelledby="qaH2">
+  <div class="sheet qash">
+  <form class="qa2 qa3" id="qa" autocomplete="off">
+    <div class="qahd"><h2 id="qaH2">Nova atividade</h2><button class="ib" type="button" data-close aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="qin"><input id="qaT" placeholder="O que precisa fazer?" aria-label="Nova atividade"><button class="btn y" type="submit">Adicionar</button>
+      <div class="qsug" id="qaSug" hidden></div></div>
+    <div class="qprev" id="qaPrev"></div>
+    <div class="qrw"><span class="qlab">Categoria</span><div class="chips2 qcat" id="qaCat"></div></div>
+    <div class="qrw"><span class="qlab">Prioridade</span><div class="qp qp4" id="qaQ" aria-label="Prioridade"></div></div>
+    <div class="qrw"><span class="qlab">Quando</span><div class="chips2" id="qaWhen"></div><input type="hidden" id="qaD" class="pk" data-k="d" data-ph="Outra data"><input type="hidden" id="qaH" class="pk" data-k="t" data-ph="Horário"></div>
+    <div class="qrw"><span class="qlab">Área</span><div class="chips2" id="qaAc" aria-label="Área"></div><select id="qaA" aria-label="Área" hidden></select></div>
+    <div class="qtags" id="qaTags"></div>
+    <p class="qhint">Atalhos ao digitar: <b>[smartsun]</b> no começo para categoria, <b>amanhã</b>, <b>sexta</b>, <b>14h</b>, <b>#etiqueta</b> e <b>!1</b> a <b>!4</b> para prioridade. <b>Enter</b> adiciona e já deixa pronto para a próxima. <b>Esc</b> fecha.</p>
+  </form>
+  </div>
+</div>
 
 
 <style>
@@ -2458,6 +2484,7 @@ document.addEventListener('click',e=>{
   if(act==='toggle'&&S.tasks[id]){const t=S.tasks[id],d=!t.done;popId=id;setTimeout(()=>{if(popId===id)popId=null},600);put('tasks',{...t,done:d,doneAt:d?today():'',st:d?'done':(t.st==='done'||!t.st?'todo':t.st)})}
   else if(act==='new'){openTask({q:2})}
   else if(act==='plan'){openPlan()}
+  else if(act==='qaopen'){openQa()}
   else if(act==='weekrev'){openWeek()}
   else if(act==='ftask'&&S.tasks[id]){focusTask(id,true)}
   else if(act==='review'){openReview(b.dataset.day)}
@@ -4319,6 +4346,9 @@ $('#fTgN').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault()
 /* criação rápida: prévia, sugestões e etiquetas frequentes */
 let qaSel=[];
 let qaCat='',qaCatNew=false,qaKeepD=false;
+function openQa(){$('#qaSheet').classList.add('on');drawQa();setTimeout(()=>$('#qaT').focus(),60)}
+addEventListener('keydown',e=>{if(e.key!=='n'&&e.key!=='N')return;if(e.ctrlKey||e.metaKey||e.altKey)return;const a=document.activeElement;if(a&&(a.matches('input,textarea,select,[contenteditable]')))return;if(document.querySelector('.ov.on'))return;
+  if(!document.querySelector('#atividades.on,#atividades.view.on'))return;e.preventDefault();openQa()});
 function drawQaCat(){const el=$('#qaCat');if(!el)return;const cs=allCats().slice(0,10);if(qaCat&&!cs.includes(qaCat))cs.unshift(qaCat);
   el.innerHTML=`<button type="button" class="chip2${!qaCat?' on':''}" data-qcat="">Nenhuma</button>`+cs.map(c=>`<button type="button" class="chip2${c===qaCat?' on':''}" data-qcat="${esc(c)}" style="--cc:${catColor(c)}"><i style="background:${catColor(c)}"></i>${esc(c)}</button>`).join('')+(qaCatNew?`<input id="qaCatIn" placeholder="Nova categoria" aria-label="Nova categoria" maxlength="30">`:`<button type="button" class="chip2" data-qcat="+">+ Nova</button>`);
   const $wd=$('#qaWhen');if($wd){const d=$('#qaD').value,td=today(),tm=ds(addD(new Date(),1));

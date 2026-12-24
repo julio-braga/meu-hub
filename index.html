@@ -1355,7 +1355,9 @@ input[type=range]{width:100%;min-height:32px;padding:0;border:0;background:none;
 .kc .mt{align-items:center}
 .wk .fx{display:none}
 .ftk{margin-top:12px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--pri) 7%,var(--bg));border:1px solid color-mix(in srgb,var(--pri) 25%,transparent);animation:cardIn .3s var(--ease) both}
-.ftkh b{display:block;color:var(--head)}.ftkh small{color:var(--mute);font-size:13px}
+.ftkh b{display:block;color:var(--head)}
+.ftkt{display:flex;align-items:flex-start;gap:10px;margin-bottom:2px}.ftko{flex:1;min-width:0;background:none;border:0;padding:0;text-align:left;cursor:pointer;font:inherit;color:inherit}.ftko:hover b{text-decoration:underline;text-underline-offset:3px}
+.ftkb{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:32px}.ftkb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2}.ftkh small{color:var(--mute);font-size:13px}
 .ftk .clbar{margin-top:8px}
 .ftcl{list-style:none;margin:8px 0 0;padding:0}
 .ftcl li{border-top:1px solid var(--line)}
@@ -3573,14 +3575,14 @@ function drawFocusChrome(running,pn){
   $('#fMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.fm==='flow')===!!T.flow));
   $('#fPh').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.ph===T.phase);b.disabled=running&&b.dataset.ph!==T.phase});
   const ft=T.task&&S.tasks[T.task];
-  $('#fIntentT').textContent=ft&&!ft.done?ft.title:(T.mode==='estudo'&&S.subjects[T.sub]?S.subjects[T.sub].name:'Escolha uma atividade na fila');
+  $('#fIntentT').textContent=ft&&!ft.done?ttl(ft):(T.mode==='estudo'&&S.subjects[T.sub]?S.subjects[T.sub].name:'Escolha uma atividade na fila');
   $('#fIntent').classList.toggle('empty',!(ft&&!ft.done)&&!(T.mode==='estudo'&&S.subjects[T.sub]));
   const brk=T.phase!=='foco';$('#fBrk').hidden=!brk;if(brk&&!$('#fBrkT').textContent)$('#fBrkT').textContent=BRK[brkI];
   $('#fHint').textContent=brk?(T.phase==='longa'?'Pausa longa: você completou um ciclo inteiro. Saia da tela.':'Pausas curtas aumentam a disposição e reduzem o cansaço.'):T.flow?'Trabalhe até perder o foco e toque em ⏭ para fazer a pausa proporcional.':running?'Uma coisa de cada vez. Se lembrar de algo, anote abaixo.':'';
 }
 $('#fMode').addEventListener('click',e=>{const b=e.target.closest('[data-fm]');if(!b)return;if(T.endAt||T.runAt){toast('Pause o timer para trocar o modo.');return}T.flow=b.dataset.fm==='flow';T.phase='foco';T.left=T.len*60;T.acc=0;T.runAt=null;saveT();tick()});
 $('#fPh').addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(!b||b.disabled)return;if(T.endAt||T.runAt)return;T.phase=b.dataset.ph;T.left=phaseLen(T.phase)*60;saveT();tick()});
-$('#fIntent').addEventListener('click',()=>{const p=$('#fAct');p&&p.scrollIntoView({behavior:'smooth',block:'start'})});
+$('#fIntent').addEventListener('click',()=>{const t=S.tasks[T.task];if(t&&!t.done){openTask(t);return}const p=$('#fAct');p&&p.scrollIntoView({behavior:'smooth',block:'start'})});
 $('#fSet').addEventListener('click',()=>{drawPset();drawPresets();$('#fsSheet').classList.add('on')});
 function drawFToday(){
   const td=today(),ss=Object.values(S.sessions).filter(s=>s.date===td);
@@ -4238,14 +4240,15 @@ function drawFocusTask(t){
   const box=$('#tTask');if(!t){box.hidden=true;box.innerHTML='';return}
   const sp=spentOn(t.id),cl=t.cl||[],est=t.est||0,pomo=Math.max(1,Math.round((est||25)/T.len));
   const lg=t.log||[],td=today(),lt=lg.filter(x=>x.d===td);
-  const k=t.id+'|'+sp+'|'+cl.map(x=>x.d?1:0).join('')+'|'+est+'|'+T.len+'|'+lg.length;if(box.dataset.k===k&&!box.hidden)return;box.dataset.k=k;
+  const k=t.id+'|'+ttl(t)+'|'+(t.notes||'').length+'|'+cl.length+'|'+sp+'|'+cl.map(x=>x.d?1:0).join('')+'|'+est+'|'+T.len+'|'+lg.length;if(box.dataset.k===k&&!box.hidden)return;box.dataset.k=k;
   const keep=document.activeElement&&document.activeElement.id==='lgI'?document.activeElement.value:null;
   box.hidden=false;
-  box.innerHTML=`<div class="ftkh"><b>${ttlH(t)}</b><small>${sp?'⏱ '+fmtMin(sp)+' focados nesta atividade':'Ainda sem foco nesta atividade'}${est?` · estimativa ${fmtMin(est)} (~${pomo} ${pomo===1?'pomodoro':'pomodoros'})`:''}</small>${est?`<div class="clbar"><div style="width:${Math.min(100,sp/est*100)}%"></div></div>`:''}</div>${cl.length?`<ul class="ftcl">${cl.map((x,i)=>`<li class="${x.d?'d':''}"><label><input type="checkbox" data-fci="${i}" ${x.d?'checked':''}><span>${esc(x.t)}</span></label></li>`).join('')}</ul>`:''}
+  box.innerHTML=`<div class="ftkh"><div class="ftkt"><button type="button" class="ftko" data-ftopen title="Abrir a atividade"><b>${ttlH(t)}</b></button><button type="button" class="btn sm ftkb" data-ftopen><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Abrir</button></div><small>${sp?'⏱ '+fmtMin(sp)+' focados nesta atividade':'Ainda sem foco nesta atividade'}${est?` · estimativa ${fmtMin(est)} (~${pomo} ${pomo===1?'pomodoro':'pomodoros'})`:''}</small>${est?`<div class="clbar"><div style="width:${Math.min(100,sp/est*100)}%"></div></div>`:''}</div>${cl.length?`<ul class="ftcl">${cl.map((x,i)=>`<li class="${x.d?'d':''}"><label><input type="checkbox" data-fci="${i}" ${x.d?'checked':''}><span>${esc(x.t)}</span></label></li>`).join('')}</ul>`:''}
   <div class="lgb"><div class="lgh"><b>Ações</b><span class="lgc">${lt.length} hoje · ${lg.length} no total</span></div>
   ${lt.length?`<ol class="lgl">${lt.slice().reverse().slice(0,8).map(x=>`<li><time>${new Date(x.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</time><span>${esc(stepTxt(x))}</span><button type="button" class="lge" data-lgn="${esc(x.id)}" aria-label="Anotar">✎</button></li>`).join('')}</ol>`:'<p class="fem">Cada vez que a atividade sai de Em andamento para Em espera (ou Concluído) conta +1 ação automaticamente.</p>'}</div>`;
   if(keep!=null){const i=$('#lgI');i.value=keep;i.focus()}
 }
+$('#tTask').addEventListener('click',e=>{if(!e.target.closest('[data-ftopen]'))return;const t=S.tasks[T.task];if(t)openTask(t)});
 $('#tTask').addEventListener('change',e=>{const i=e.target.dataset.fci;const t=S.tasks[T.task];if(i==null||!t)return;const cl=(t.cl||[]).map(x=>({...x}));cl[+i].d=e.target.checked;put('tasks',{...t,cl});if(cl.every(x=>x.d))toast('Checklist completa! Quer concluir a atividade?',()=>{$('#tDone').click()},'Concluir')});
 
 /* ---------- seletor bonito de data e hora ---------- */

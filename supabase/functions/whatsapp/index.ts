@@ -29,13 +29,21 @@ async function send(pnid: string, to: string, text: string): Promise<string> {
   const token = raw.replace(/^\s*Bearer\s+/i, "").replace(/[^A-Za-z0-9_\-.]/g, "");
   if (!token) return "WA_TOKEN não configurado";
   if (token.length !== raw.length) console.log(`WA_TOKEN limpo: ${raw.length} → ${token.length} caracteres`);
-  const r = await fetch(`${GRAPH}/${pnid}/messages`, {
+  const post = (dest: string) => fetch(`${GRAPH}/${pnid}/messages`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ messaging_product: "whatsapp", to, type: "text", text: { body: text, preview_url: true } }),
+    body: JSON.stringify({ messaging_product: "whatsapp", to: dest, type: "text", text: { body: text, preview_url: true } }),
   });
+  let r = await post(to);
   if (r.ok) return "";
-  const j = await r.json().catch(() => ({}));
+  let j: any = await r.json().catch(() => ({}));
+  // celular do Brasil chega sem o 9 (55 + DDD + 8 dígitos): tenta de novo com o 9
+  const br = /^55(\d{2})([6-9]\d{7})$/.exec(digits(to));
+  if (br && (j?.error?.code === 131030 || j?.error?.code === 131026)) {
+    r = await post(`55${br[1]}9${br[2]}`);
+    if (r.ok) return "";
+    j = await r.json().catch(() => ({}));
+  }
   console.error("send", r.status, JSON.stringify(j));
   return j?.error?.error_data?.details || j?.error?.message || ("erro " + r.status);
 }

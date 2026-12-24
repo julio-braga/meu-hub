@@ -24,11 +24,14 @@ async function validSig(req: Request, body: string) {
 }
 
 async function send(pnid: string, to: string, text: string): Promise<string> {
-  const token = Deno.env.get("WA_TOKEN");
+  const raw = Deno.env.get("WA_TOKEN") || "";
+  // limpa sujeira de copiar/colar (aspas, espaços, "Bearer ", caracteres invisíveis)
+  const token = raw.replace(/^\s*Bearer\s+/i, "").replace(/[^A-Za-z0-9_\-.]/g, "");
   if (!token) return "WA_TOKEN não configurado";
+  if (token.length !== raw.length) console.log(`WA_TOKEN limpo: ${raw.length} → ${token.length} caracteres`);
   const r = await fetch(`${GRAPH}/${pnid}/messages`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${token.trim()}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ messaging_product: "whatsapp", to, type: "text", text: { body: text, preview_url: true } }),
   });
   if (r.ok) return "";

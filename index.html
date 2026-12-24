@@ -117,6 +117,7 @@ label.f{display:block;font-size:14px;color:var(--mute);margin:14px 0 4px}
 .lv p{font-size:17px;line-height:1.7;color:#dbe9f6;margin:0 0 14px;text-align:left}
 .lv .sig{text-align:right;color:#fff;font-weight:700;margin-top:22px}
 .lv .btn{margin-top:26px;background:#fff;color:#001a33;border-color:#fff;border-radius:999px;padding:0 28px}
+
 </style>
 <div id="love" hidden>
   <div class="snow" id="snow"></div>
@@ -220,19 +221,20 @@ ul.tasks{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 </style>
 <section class="view" id="hoje">
   <div class="hhead"><div><p class="sub" id="greet" style="margin:0 0 4px"></p>
-  <h1 class="big" id="hojeDate"></h1></div><div class="hbtns"><button class="btn ghost" data-act="plan">Planejar o dia</button><button class="btn y" data-act="new">+ Nova atividade</button></div></div>
+  <h1 class="big" id="hojeDate"></h1></div><div class="hbtns"><button class="btn y" data-act="qaopen">+ Nova atividade</button></div></div>
   <div id="dayw"></div>
-  <div id="now"></div>
   <div id="esAlert"></div>
+  <div id="now"></div>
   <div id="rocks"></div>
-  <div class="stats">
+  <div class="hj-today" id="hjToday"></div>
+  <div class="stats hj-stats">
     <div class="hl"><b id="stQ1">0</b><span>para fazer agora</span></div>
     <div><b id="stDone">0</b><span>concluídas hoje</span></div>
     <div><b id="stFocus">0 min</b><span>focado hoje</span></div>
     <div><b id="stAct">0</b><span>ações hoje</span></div>
   </div>
-  <p class="sub mx-help">Tudo o que está aberto em Atividades, organizado pela matriz de Eisenhower. Prazo em até 2 dias conta como urgente.</p>
-  <div class="mx" id="mx"></div>
+  <details class="hj-mx" id="hjMx"><summary><b>Matriz de prioridades</b><small>tudo o que está aberto, por urgência e importância · prazo em até 2 dias conta como urgente</small></summary>
+  <div class="mx" id="mx"></div></details>
   <div class="block"><h2>Concluídas hoje <small id="doneHint"></small></h2><div id="doneToday"></div></div>
 </section>
 
@@ -345,7 +347,7 @@ body.dragging{cursor:grabbing;user-select:none}
 </style>
 <section class="view" id="atividades">
   <div class="hhead"><h1 class="big">Atividades</h1><button class="btn y" data-act="plan">Planejar o dia</button></div>
-  <p class="sub">Cadastre tudo aqui: trabalhos, entregas, estudos, compromissos. A tela Hoje organiza sozinha pela prioridade.</p>
+  <p class="sub">Trabalho, pessoal e finanças. A tela Hoje organiza sozinha pela prioridade. Estudos ficam na aba Estudos.</p>
   <button type="button" class="qabtn" data-act="qaopen"><span class="qapl">+</span><span>Nova atividade</span><kbd>N</kbd></button>
   <div class="flt">
     <div class="seg" id="aView"><button type="button" data-v="list">Lista</button><button type="button" data-v="matrix">Matriz</button><button type="button" data-v="board">Quadro</button></div>
@@ -640,23 +642,24 @@ body.dragging{cursor:grabbing;user-select:none}
 </div>
 <section class="view" id="relatorio">
   <div class="hhead"><h1 class="big">Relatório</h1><div class="seg" id="rPer"><button type="button" data-p="7" class="on">7 dias</button><button type="button" data-p="30">30 dias</button></div></div>
-  <div class="rtop" id="rToday"></div>
-  <div class="block kpi" id="rKpi"></div>
-  <div class="block" id="rAtend"></div>
-  <div id="rWeek"></div>
-  <div class="ast" id="rStats"></div>
-  <div class="block"><div class="hhead"><h2 style="font-size:18px">O que eu fiz</h2><div class="wnav"><button class="ib" type="button" id="rdPrev" aria-label="Dia anterior"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button class="wtoday" type="button" id="rdToday"><b id="rdLabel">Hoje</b></button><button class="ib" type="button" id="rdNext" aria-label="Próximo dia"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
+  <div class="seg rtabs" id="rTab" role="tablist"><button type="button" role="tab" data-rt="res" class="on" aria-selected="true">Resumo</button><button type="button" role="tab" data-rt="atv" aria-selected="false">Atividades</button><button type="button" role="tab" data-rt="atd" aria-selected="false">Atendimentos</button><button type="button" role="tab" data-rt="aj" aria-selected="false">Ajustes</button></div>
+  <div class="rtop" id="rToday" data-rp="res"></div>
+  <div class="block kpi" id="rKpi" data-rp="res"></div>
+  <div id="rWeek" data-rp="res"></div>
+  <div class="block" id="rAtend" data-rp="atd"></div>
+  <div class="ast" id="rStats" data-rp="atv"></div>
+  <div class="block" data-rp="atv"><div class="hhead"><h2 style="font-size:18px">O que eu fiz</h2><div class="wnav"><button class="ib" type="button" id="rdPrev" aria-label="Dia anterior"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button class="wtoday" type="button" id="rdToday"><b id="rdLabel">Hoje</b></button><button class="ib" type="button" id="rdNext" aria-label="Próximo dia"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
     <div id="rDid"></div>
   </div>
-  <div class="block"><h2>Atividades e ações <small>no período</small></h2>
+  <div class="block" data-rp="atv"><h2>Atividades e ações <small>no período</small></h2>
     <div class="ast" id="rMacroS"></div>
     <h3 class="rsub">Ações por dia</h3><div class="rchart sm" id="rActChart"></div>
     <h3 class="rsub">Por atividade</h3><div id="rMacro"></div>
   </div>
-  <div class="block"><h2>Produtividade por dia <small>nota de 0 a 100</small></h2><div class="rchart" id="rChart"></div></div>
-  <div class="block"><h2>Onde foi sua energia <small>atividades concluídas no período</small></h2><div id="rQ"></div><p class="sub" id="rIns"></p></div>
-  <div class="block"><h2>Dia a dia</h2><div id="rDays"></div></div>
-  <div class="block"><h2>Como a nota é calculada</h2><p class="sub">60% vem da execução: atividades do plano concluídas, somadas às ações do dia. Cada vez que uma atividade sai de Em andamento para Em espera (ou Concluído) conta +1 ação, e cada grupo de ações vale uma atividade concluída, para um dia inteiro numa tarefa de vai e volta também contar. Os outros 40% vêm do tempo focado em relação à sua meta diária. A partir de 70 o dia conta como produtivo.</p>
+  <div class="block" data-rp="atv"><h2>Nota do dia <small>execução do plano + foco, de 0 a 100</small></h2><div class="rchart" id="rChart"></div></div>
+  <div class="block" data-rp="atv"><h2>Onde foi sua energia <small>atividades concluídas no período</small></h2><div id="rQ"></div><p class="sub" id="rIns"></p></div>
+  <div class="block" data-rp="atv"><h2>Dia a dia</h2><div id="rDays"></div></div>
+  <div class="block" data-rp="aj"><h2>Como a nota do dia é calculada</h2><p class="sub">60% vem da execução: atividades do plano concluídas, somadas às ações do dia. Cada vez que uma atividade sai de Em andamento para Em espera (ou Concluído) conta +1 ação, e cada grupo de ações vale uma atividade concluída, para um dia inteiro numa tarefa de vai e volta também contar. Os outros 40% vêm do tempo focado em relação à sua meta diária. A partir de 70 o dia conta como produtivo.</p>
   <label class="f" for="rAE">Quantas ações valem uma atividade concluída</label><input id="rAE" type="number" min="1" max="50" inputmode="numeric" style="max-width:200px">
   <label class="f" for="rGoal">Meta diária de foco (minutos)</label><input id="rGoal" type="number" min="15" max="720" step="15" inputmode="numeric" style="max-width:200px"></div>
 </section>
@@ -1873,7 +1876,7 @@ nav a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:1
 .flm{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--plane);font-size:14px;color:var(--ink);white-space:pre-wrap;max-height:9.5em;overflow:auto}
 .flcb{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
 .flcall{margin-top:12px;min-height:52px;font-size:16px;width:100%;max-width:420px}
-.tgb{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:color-mix(in srgb,var(--tc) 16%,transparent);color:color-mix(in srgb,var(--tc) 75%,var(--head))}
+.tierb{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:color-mix(in srgb,var(--tc) 16%,transparent);color:color-mix(in srgb,var(--tc) 75%,var(--head))}
 .flq{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:14px}
 .flqh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.flqh h2{margin:0;font-size:18px}.flqh small{color:var(--mute);font-weight:600}
 .flleg{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}.flleg i{width:8px;height:8px;border-radius:50%;background:#d4a017}
@@ -1970,7 +1973,7 @@ nav a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:1
 .atl{margin-top:14px;border-top:1px solid var(--line)}
 .atr{display:grid;grid-template-columns:64px minmax(0,1.6fr) 96px 64px 64px 104px;gap:8px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--ink)}
 .atr b{font-family:var(--fd);color:var(--head)}.ath2{font-size:11.5px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.3px}
-.atc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;gap:6px;align-items:center}.atc .tgb{font-style:normal;flex:none}
+.atc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;gap:6px;align-items:center}.atc .tierb{font-style:normal;flex:none}
 .ats{font-size:12px;font-weight:600}.st-done .ats{color:light-dark(#047857,#6ee7b7)}.st-canceled{opacity:.6}.st-canceled .ats{color:var(--mute)}.st-wait .ats,.st-serving .ats{color:var(--pri)}
 @media(max-width:700px){.atr{grid-template-columns:52px minmax(0,1fr) 58px 58px;font-size:12.5px}.atr>span:nth-child(3),.atr>span:nth-child(6){display:none}}
 #atMore{margin-top:10px}
@@ -2078,6 +2081,62 @@ html.dark .flra b{color:#fde68a}
  body.navmin.navhov nav{box-shadow:12px 0 40px rgb(0 0 0 / .22)}
  body.navmin .toast,body.navmin .alarm{left:calc(50% + 38px)}
 }
+/* ---- fase 1: hierarquia e acessibilidade ---- */
+:root{--mute:light-dark(#526175,#9fb2c8)}
+.qt{font-weight:600;font-size:11.5px;background:transparent!important;border:1px solid currentColor;padding:1px 8px}
+.qt.q1{color:#c4321b}.qt.q2{color:#1665b0}.qt.q3{color:#a86a00}.qt.q4{color:var(--mute)}
+@media(hover:hover){.task .dl{opacity:0;transition:opacity .15s}.task:hover .dl,.task:focus-within .dl{opacity:1}}
+@media(hover:none){.task .dl{display:none}}
+.fab.sec{background:var(--bg);color:var(--pri);border:1px solid color-mix(in srgb,var(--pri) 35%,var(--line))}
+.fab.sec:hover{background:color-mix(in srgb,var(--pri) 8%,var(--bg))}
+.fmore{display:block;margin:4px auto 10px;font-weight:600}
+@media(max-width:1023px){main.wrap{padding-top:14px}}
+
+/* ---- fase 2: hoje ---- */
+.dstrip{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:14px;padding:12px 14px;border-radius:16px;background:var(--bg);border:1px solid var(--line);box-shadow:var(--sh)}
+.dsteps{display:flex;gap:4px;list-style:none;margin:0;padding:0;flex:none}
+.dsteps li{display:flex;align-items:center}.dsteps li+li::before{content:"";width:18px;height:2px;background:var(--line);margin:0 2px;border-radius:2px}
+.dsteps li.ok+li::before{background:#1aa260}
+.dsteps button{display:flex;align-items:center;gap:7px;border:0;background:none;padding:6px 8px;border-radius:999px;cursor:pointer;font:inherit;font-size:13.5px;color:var(--mute);min-height:36px}
+.dsteps button:hover:not(:disabled){background:var(--plane)}.dsteps button:disabled{cursor:default;opacity:.7}
+.dsteps span{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;border:2px solid var(--line);color:var(--mute);flex:none}
+.dsteps .ok span{background:#1aa260;border-color:#1aa260;color:#fff}.dsteps .ok button{color:var(--ink)}
+.dsteps .cur span{border-color:var(--pri);color:var(--pri)}.dsteps .cur button{color:var(--head);font-weight:600}
+.dsinfo{flex:1;min-width:200px;margin:0;color:var(--mute);font-size:13.5px}
+.dstrip>.btn{flex:none}
+@media(max-width:700px){.dstrip{gap:10px}.dsteps{width:100%;justify-content:space-between}.dsteps li{flex:1}.dsteps li button{flex-direction:column;gap:3px;font-size:12px;width:100%}.dsteps li+li::before{display:none}.dstrip>.btn{width:100%}}
+#esAlert .es-alert{margin-top:10px;padding:9px 12px;font-size:13.5px}
+#now .nowc{margin-top:14px}
+.hj-today{display:none;margin-top:18px}
+@media(max-width:1023px){.hj-today{display:block}}
+.hj-stats{margin-top:16px}
+.hj-stats>div{padding:12px 14px!important}.hj-stats b{font-size:22px!important}
+.hj-mx{margin-top:18px}
+.hj-mx>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:6px 0 10px}
+.hj-mx>summary::-webkit-details-marker{display:none}
+.hj-mx>summary b{font-size:19px;color:var(--head)}.hj-mx>summary small{color:var(--mute);font-size:13px;flex:1}
+.hj-mx>summary::after{content:"Mostrar";margin-left:auto;color:var(--pri);font-weight:600;font-size:13.5px}
+.hj-mx[open]>summary::after{content:"Ocultar"}
+
+.nowc:not(.nowe):not(.nowdone) .catp{color:color-mix(in srgb,var(--cc) 40%,#fff)}
+.nowc:not(.nowe):not(.nowdone) .qt{color:#fff!important;border-color:rgb(255 255 255 / .45)}
+
+/* ---- fase 3: relatório ---- */
+.rtabs{margin-top:14px;display:inline-flex;flex-wrap:wrap}
+#relatorio [data-rp]{display:none!important}
+#relatorio[data-tab="res"] [data-rp="res"],#relatorio[data-tab="atv"] [data-rp="atv"],#relatorio[data-tab="atd"] [data-rp="atd"],#relatorio[data-tab="aj"] [data-rp="aj"]{display:block!important}
+#relatorio[data-tab="atv"] .ast[data-rp="atv"]{display:grid!important}
+#relatorio[data-tab="res"] .rtop[data-rp="res"]{display:flex!important}
+#rToday .rsc{display:none}
+.rempty{color:var(--mute);font-size:14px;margin:6px 0;padding:14px;border:1px dashed var(--line);border-radius:12px;text-align:center}
+.rchart:has(.rempty){display:block;height:auto}
+
+/* ---- fase 4: semana ---- */
+.tgb>.tgc{display:block;border-radius:0;padding:0;min-height:0;border:0;border-left:1px solid var(--line);font-size:inherit;font-weight:inherit;color:inherit;transform:none!important}
+.tgb>.tgc{background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(color-mix(in srgb,var(--line) 30%,transparent) 1px,transparent 1px)!important;background-size:100% 52px,100% 26px!important;cursor:cell}.tgb>.tgc:not(.td){background-color:transparent}.tgb>.tgc:hover{border-color:var(--line);background-color:color-mix(in srgb,var(--pri) 4%,transparent)}
+.wi .catw{display:block;font-size:0;line-height:1.25;margin-bottom:1px}.wi .catw .catp{font-size:11px;letter-spacing:.03em}
+.wq1{font-style:normal;font-weight:800;color:#c4321b;margin-right:4px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 <nav aria-label="Seções"><div class="wrap"><div class="brand nb"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect class="bl" x="2" y="9" width="21" height="21" rx="6"/><rect class="cy" x="15" y="2" width="15" height="15" rx="4.5"/></svg><span>Meu <b>hub</b></span><button class="npin" id="navPin" type="button" aria-label="Fixar barra lateral aberta" title="Fixar barra aberta"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/></svg></button></div>
   <a href="#hoje" data-v="hoje"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Hoje</span></a>
@@ -2272,6 +2331,8 @@ const ARQ=['materias','notas'];
 const arqOn=v=>!!(((S.prefs||{}).arq||{}).show||{})[v];
 function drawArq(){document.querySelectorAll('nav a[data-arq]').forEach(a=>a.hidden=!arqOn(a.dataset.v));document.querySelectorAll('[data-arqv]').forEach(c=>c.checked=arqOn(c.dataset.arqv))}
 document.addEventListener('change',e=>{const c=e.target.closest('[data-arqv]');if(!c)return;const show={...(((S.prefs||{}).arq||{}).show||{}),[c.dataset.arqv]:c.checked};put('prefs',{id:'arq',show});drawArq();toast(c.checked?'Aba de volta no menu':'Aba arquivada')});
+try{history.scrollRestoration='manual'}catch(e){}
+addEventListener('load',()=>{scrollTo(0,0);setTimeout(()=>scrollTo(0,0),60)});
 function route(){
   let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'hoje';
   if(ARQ.includes(v)){v='estudos';try{history.replaceState(null,'','#estudos')}catch(e){}}
@@ -2294,6 +2355,7 @@ const minsBy=(from,to)=>{const o={};for(const s of Object.values(S.sessions)){if
 const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
 const QS=[null,{n:'Urgente e importante',d:'Faça agora'},{n:'Não urgente e importante',d:'Agende um horário'},{n:'Urgente e não importante',d:'Delegue ou resolva rápido'},{n:'Nem urgente nem importante',d:'Deixe para depois ou elimine'}];
 const QC=[null,'#e8452c','#1f7fd1','#f5a524','#94a3b8'];
+const QSN=[null,'Fazer agora','Agendar','Delegar','Depois'];
 const QSH=[null,'Urgente e importante','Importante','Urgente','Nem um nem outro'];
 const URG_DAYS=2;
 const daysTo=d=>Math.round((pd(d)-pd(today()))/864e5);
@@ -2312,6 +2374,7 @@ function qPicker(sel,cur){
   $(sel).innerHTML=[1,2,3,4].map(q=>`<button type="button" data-q="${q}" class="${q===cur?'on':''}" title="${QS[q].d}"><i style="background:${QC[q]}"></i><span>${QS[q].n}<small>${QS[q].d}</small></span></button>`).join('');
   $(sel).dataset.v=cur;
 }
+let faAll=false,hjAll=false;
 function taskRow(t,o={}){
   const stu=isStudy(t),sj=stu&&S.subjects[t.sub];
   const meta=[stu?`<b class="es-k">${esc(KIND[t.kind]||'Tarefa')}</b>${sj?' · '+esc(sj.name):''}`:esc(AN[t.area]||'Pessoal'),dueLabel(t)];
@@ -2321,7 +2384,7 @@ function taskRow(t,o={}){
   if(t.st==='doing'&&!t.done)meta.push('em andamento');if(t.st==='wait'&&!t.done)meta.push(waitTxt(t));
   if((t.tags||[]).length)meta.push(t.tags.map(x=>'#'+esc(x)).join(' '));
   const q=effQ(t),auto=q!==baseQ(t);
-  const tag=o.noTag?'':`<span class="qt q${q}" title="${auto?'Ficou urgente pelo prazo':''}">${QS[q].n}</span>`;
+  const tag=o.noTag?'':`<span class="qt q${q}" title="${esc(QS[q].n)}${auto?' (ficou urgente pelo prazo)':''}">${QSN[q]}</span>`;
   const tc=cardColor(t);
   return `<li class="task${t.done?' done':''}${fresh.has(t.id)?' enter':''}${popId===t.id?' pop':''}" data-id="${esc(t.id)}" style="--qb:${t.done?'transparent':QC[q]}"><button class="ck" data-act="toggle" aria-label="Concluir"><span></span></button><button class="tt" data-act="edit"><span>${ttlH(t)}</span><small>${meta.join(' · ')}${auto&&o.noTag&&!stu?' · <b>urgente pelo prazo</b>':''}</small></button><span class="rt">${tag}${t.done?'':`<button class="fx" data-act="${stu?'esstudy':'ftask'}" aria-label="${stu?'Estudar agora':'Focar com Pomodoro'}" title="${stu?'Estudar agora':'Focar com Pomodoro'}">${PLAY}</button>`}<button class="dl" data-act="del" aria-label="Excluir" title="Excluir"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></span></li>`;
 }
@@ -2363,7 +2426,10 @@ function renderInner(){
   const EMP=[null,'Nada urgente e importante. Ótimo sinal.','Nada agendado. Coloque aqui o que faz você avançar.','Nada aqui.','Nada aqui.'];
   $('#mx').innerHTML=[1,2,3,4].map(q=>`<div class="qb" style="--qc:${QC[q]};--i:${q}"><h2>${QS[q].n}<span>${by[q].length}</span></h2><p>${QS[q].d}</p>${by[q].length?list(by[q],'',{noTag:true}):`<div class="empty">${EMP[q]}</div>`}</div>`).join('');
   $('#doneHint').textContent=doneT.length?'bom trabalho':'';
-  drawEsAlert();drawNow(all,td);drawRocks();drawDayW();drawFila();drawReport();drawWeekCard();
+  drawEsAlert();drawNow(all,td);drawRocks();
+  {const hl=all.filter(t=>!t.done&&(effQ(t)===1||(t.date&&t.date<=td))).sort((a,b)=>effQ(a)-effQ(b)||byDue(a,b));
+   $('#hjToday').innerHTML=`<div class="es-h"><h2>Para hoje</h2><small>${hl.length?hl.length+(hl.length===1?' atividade':' atividades'):''}</small></div>`+list(hl.slice(0,hjAll?99:7),'Nada urgente para hoje. Veja a matriz abaixo para escolher o próximo passo.',{noTag:true})+(hl.length>7?`<button type="button" class="link fmore" data-act="hjmore">${hjAll?'Mostrar menos':'Ver todas as '+hl.length}</button>`:'');
+   const mx=$('#hjMx');if(mx&&!mx.dataset.init){mx.dataset.init=1;mx.open=innerWidth>=1024}}drawDayW();drawFila();drawReport();drawWeekCard();
   $('#doneToday').innerHTML=list(doneT,'Nada concluído ainda hoje.',{noTag:true});
 
   // atividades
@@ -2390,7 +2456,7 @@ function renderInner(){
   const wi=(x,big)=>{
     if(x.s){const s=x.s;return `<button type="button" class="wi sub${big?' big':''}" data-act="editsub" data-sub="${esc(s.id)}" style="--c:${esc(s.color)}"><i></i>${x.time?`<b>${esc(x.time)}</b>`:''}<span>Estudar ${esc(s.name)}</span></button>`}
     const t=x.t,tc=cardColor(t);
-    return `<div class="wi${t.done?' done':''}${big?' big':''}${fresh.has(t.id)?' enter':''}" data-id="${esc(t.id)}"${tc?` style="--c:${tc}"`:` style="--c:${QC[effQ(t)]}"`}><button class="wck" data-act="toggle" aria-label="Concluir"></button><button class="wt" data-act="edit">${x.time?`<b>${esc(x.time)}</b>`:''}<span>${ttlH(t)}</span></button></div>`;
+    return `<div class="wi${t.done?' done':''}${big?' big':''}${fresh.has(t.id)?' enter':''}" data-id="${esc(t.id)}"${tc?` style="--c:${tc}"`:` style="--c:${QC[effQ(t)]}"`}><button class="wck" data-act="toggle" aria-label="Concluir"></button><button class="wt" data-act="edit" title="${esc(ttl(t))} · ${esc(QS[effQ(t)].n)}">${x.time?`<b>${esc(x.time)}</b>`:''}${effQ(t)===1&&!t.done?'<em class="wq1" aria-label="Urgente e importante">!</em>':''}<span>${ttlH(t)}</span><span class="sr">${esc(QS[effQ(t)].n)}</span></button></div>`;
   };
   const H0=6,H1=24,PX=52,toMin=tm=>{const[a,b]=tm.split(':').map(Number);return a*60+(b||0)};
   let g=`<div class="tg"><div class="tgrow tgh"><div></div>${days.map(D=>`<div class="wh${D.k===td?' td':''}"><span>${DN[D.dw]}</span><b>${D.d.getDate()}</b></div>`).join('')}</div>`;
@@ -2524,6 +2590,11 @@ document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheets()});
 
 
+/* relatório em abas */
+let rTab=LS.get('hub.rtab')||'res';
+function drawRTab(){const sec=$('#relatorio');if(!sec)return;sec.dataset.tab=rTab;$('#rTab').querySelectorAll('[data-rt]').forEach(b=>{const on=b.dataset.rt===rTab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)})}
+$('#rTab').addEventListener('click',e=>{const b=e.target.closest('[data-rt]');if(!b)return;rTab=b.dataset.rt;LS.set('hub.rtab',rTab);drawRTab()});
+drawRTab();
 /* ---------- estudos ---------- */
 const KIND={prova:'Prova',trabalho:'Trabalho',tarefa:'Tarefa'};
 let esSel=LS.get('hub.esSel')||'',esNf='',fSub='',fKind='tarefa';
@@ -2631,6 +2702,7 @@ document.addEventListener('click',e=>{
   else if(act==='new'){openTask({q:2})}
   else if(act==='plan'){openPlan()}
   else if(act==='qaopen'){openQa()}
+  else if(act==='hjmore'){hjAll=!hjAll;render()}
   else if(act==='weekrev'){openWeek()}
   else if(act==='ftask'&&S.tasks[id]){focusTask(id,true)}
   else if(act==='review'){openReview(b.dataset.day)}
@@ -3357,7 +3429,10 @@ function dayStats(k){
 const lvl=s=>s==null?['sem registro','none']:s>=70?['Produtivo','ok']:s>=40?['Razoável','mid']:['Pouco produtivo','low'];
 function drawNow(all,td){
   const st=dayStats(td),box=$('#now');
-  if(!st.plan){box.innerHTML=`<div class="nowc nowe"><div><b>Comece o dia planejando</b><small>Liste tudo, classifique por urgência e importância e o hub te diz por onde começar.</small></div><button class="btn y" type="button" data-act="plan">Planejar o dia</button></div>`;return}
+  if(!st.plan){const open=all.filter(t=>!t.done);const sug=open.find(t=>stOf(t)==='doing')||open.slice().sort((a,b)=>effQ(a)-effQ(b)||byDue(a,b))[0];
+    if(!sug){box.innerHTML=`<div class="nowc nowe"><div><b>Nada pendente</b><small>Tudo em dia. Crie uma atividade ou aproveite para planejar a semana.</small></div><button class="btn y" type="button" data-act="qaopen">+ Nova atividade</button></div>`;return}
+    const q=effQ(sug),doing=stOf(sug)==='doing';
+    box.innerHTML=`<div class="nowc" data-id="${esc(sug.id)}"><div class="nowl"><span class="nowk">${doing?'Em andamento · continue':'Sugestão do hub · comece por aqui'}</span><b>${ttlH(sug)}</b><small><span class="qt q${q}">${QSN[q]}</span>${sug.date?' · '+dueLabel(sug):''} · ${esc(AN[sug.area]||'')}</small></div><div class="nowb"><button class="btn y" type="button" data-act="nowfocus">${doing?'Continuar':'Começar'}</button><button class="btn" type="button" data-act="toggle">Concluir</button></div></div>`;return}
   const ord=st.ids.map(i=>S.tasks[i]);
   const fr=st.plan.frog&&S.tasks[st.plan.frog];
   const next=(fr&&!fr.done)?fr:ord.find(t=>!t.done);
@@ -3473,9 +3548,9 @@ function drawReport(){
   const rec=days.filter(d=>d.score!=null),avg=rec.length?Math.round(rec.reduce((a,d)=>a+d.score,0)/rec.length):0;
   const prod=rec.filter(d=>d.score>=70).length,fmin=days.reduce((a,d)=>a+d.focus,0),dn=days.reduce((a,d)=>a+d.doneDay.length,0);
   let streak=0;for(let i=days.length-1;i>=0;i--){const d=days[i];if(i===days.length-1&&d.score==null)continue;if(d.score!=null&&d.score>=70)streak++;else break}
-  $('#rStats').innerHTML=`<div class="hl"><b>${avg}</b><span>nota média</span></div><div><b>${prod}/${rPer}</b><span>dias produtivos</span></div><div><b>${fmtMin(fmin)}</b><span>de foco</span></div><div><b>${dn}</b><span>atividades concluídas</span></div>`+(streak>1?`<div><b>${streak}</b><span>dias produtivos seguidos</span></div>`:'');
+  $('#rStats').innerHTML=`<div class="hl"><b>${avg}</b><span>nota média do dia</span></div><div><b>${prod}/${rPer}</b><span>dias produtivos</span></div><div><b>${fmtMin(fmin)}</b><span>de foco</span></div><div><b>${dn}</b><span>atividades concluídas</span></div>`+(streak>1?`<div><b>${streak}</b><span>dias produtivos seguidos</span></div>`:'');
   window._lastDays=days;drawMacro(days);drawDid();drawKpi(days);drawAtend(days);
-  $('#rChart').innerHTML=days.map(d=>{const[,c]=lvl(d.score);const dt=pd(d.k);return `<div class="rc" title="${esc(dt.toLocaleDateString('pt-BR'))}: ${d.score??'sem registro'}"><div class="rcb"><i class="rs-${c}" style="height:${d.score??0}%"></i></div><small>${rPer>7?dt.getDate():DN[dt.getDay()]}</small></div>`}).join('');
+  if(!days.some(d=>d.score!=null&&d.score>0)){$('#rChart').innerHTML='<p class="rempty">Ainda sem notas no período. Planeje e conclua alguns dias para ver a tendência.</p>'}else $('#rChart').innerHTML=days.map(d=>{const[,c]=lvl(d.score);const dt=pd(d.k);return `<div class="rc" title="${esc(dt.toLocaleDateString('pt-BR'))}: ${d.score??'sem registro'}"><div class="rcb"><i class="rs-${c}" style="height:${d.score??0}%"></i></div><small>${rPer>7?dt.getDate():DN[dt.getDay()]}</small></div>`}).join('');
   const qc={1:0,2:0,3:0,4:0};for(const d of days)for(const x of d.doneDay)qc[baseQ(x)]++;
   const qt=qc[1]+qc[2]+qc[3]+qc[4];
   $('#rQ').innerHTML=qt?[1,2,3,4].map(q=>`<div class="bar"><div class="row"><b>${QS[q].n}</b><span>${qc[q]} · ${Math.round(qc[q]/qt*100)}%</span></div><div class="trk"><div style="width:${qc[q]/qt*100}%;background:${QC[q]}"></div></div></div>`).join(''):'<div class="empty">Conclua atividades para ver a distribuição.</div>';
@@ -3496,13 +3571,14 @@ function drawFocusList(md,all){
   for(const t of ts){if(t.done){if(t.doneAt===td)done.push(t)}else by[stOf(t)==='done'?'todo':stOf(t)].push(t)}
   const srt=(a,b)=>effQ(a)-effQ(b)||byDue(a,b);for(const k in by)by[k].sort(srt);
   const nm={todas:'Suas atividades',trabalho:'Atividades de trabalho',estudo:'Atividades de estudo',pessoal:'Atividades pessoais'}[md];
+  const firstTodo=!by.doing.length&&by.todo[0]?by.todo[0].id:'';
   const row=t=>{const st=stOf(t),cur=T.task===t.id,sp=spentOn(t.id),q=effQ(t);
     const meta=[`<span class="qd" style="background:${QC[q]}"></span>${esc(QS[q].n)}`];if(md==='todas')meta.push(esc(AN[t.area]||'Pessoal'));if(t.date)meta.push(dueLabel(t));if(sp)meta.push('⏱ '+fmtMin(sp));
     const cl=t.cl||[];if(cl.length)meta.push(cl.filter(x=>x.d).length+'/'+cl.length);
     if(st==='wait')meta.push(waitTxt(t));
     const la=(t.log||[]).filter(x=>x.d===today()).length;if(la)meta.push('⚡ '+la+' hoje');
     const B=(a,l,c='')=>`<button type="button" class="fab ${c}" data-fst="${a}">${l}</button>`;
-    const acts=st==='todo'?B('start','▶ Começar','pri'):st==='doing'?B('back','‹','ic')+B('hold','Em espera')+B('done','✓ Concluir','ok'):st==='wait'?B('back','‹','ic')+B('resume','▶ Retomar','pri')+B('done','✓ Concluir','ok'):B('reopen','Reabrir');
+    const acts=st==='todo'?B('start','▶ Começar',t.id===firstTodo?'pri':'sec'):st==='doing'?B('back','‹','ic')+B('hold','Em espera')+B('done','✓ Concluir','ok'):st==='wait'?B('back','‹','ic')+B('resume','▶ Retomar','pri')+B('done','✓ Concluir','ok'):B('reopen','Reabrir');
     return `<div class="far fs-${st}${cur?' cur':''}${fresh.has(t.id)?' enter':''}" data-id="${esc(t.id)}"><button type="button" class="fat" data-fst="pick" title="Focar nesta"><b>${cur?'<i class="fcur">Focando</i>':''}${ttlH(t)}</b><small>${meta.join(' · ')}</small></button><div class="fabs">${acts}</div></div>`};
   const sec=(k,n,c,arr,emp)=>`<div class="fsec"><h3><i style="background:${c}"></i>${n}<span>${arr.length}</span></h3>${arr.length?arr.map(row).join(''):`<p class="fem">${emp}</p>`}</div>`;
   const keepV=document.activeElement&&document.activeElement.id==='faI'?document.activeElement.value:null;
@@ -3510,12 +3586,12 @@ function drawFocusList(md,all){
    <form class="faf" id="faF" autocomplete="off"><input id="faI" placeholder="Nova atividade aqui mesmo… (ex.: Ligar para cliente 15h !1)"><button class="btn y sm" type="submit">Criar</button></form>
    ${by.doing.length>WIP?`<p class="wipw">${by.doing.length} atividades em andamento ao mesmo tempo. Tente terminar ou pôr em espera até ficar com ${WIP} ou menos: trocar de tarefa custa foco.</p>`:''}${sec('doing','Em andamento','#47c7f6',by.doing,'Nada em andamento. Toque em Começar numa atividade.')}
    ${sec('wait','Em espera','#f5b544',by.wait,'Nada em espera.')}
-   ${sec('todo','A fazer','#bdd7ee',by.todo,ts.length?'Tudo começado.':'Nenhuma atividade neste contexto ainda.')}
+   ${sec('todo','A fazer','#bdd7ee',faAll?by.todo:by.todo.slice(0,5),ts.length?'Tudo começado.':'Nenhuma atividade neste contexto ainda.').replace(/<span>\d+<\/span>/,'<span>'+by.todo.length+'</span>')}${by.todo.length>5?`<button type="button" class="link fmore" data-fst="more">${faAll?'Mostrar menos':'Ver todas as '+by.todo.length}</button>`:''}
    ${done.length?`<details class="fsec fdone"><summary><i style="background:#1aa260"></i>Concluídas hoje<span>${done.length}</span></summary>${done.map(row).join('')}</details>`:''}`;
   if(keepV!=null){const i=$('#faI');i.value=keepV;i.focus({preventScroll:true})}
 }
 $('#fAct').addEventListener('click',e=>{
-  const b=e.target.closest('[data-fst]');if(!b)return;const a=b.dataset.fst;
+  const b=e.target.closest('[data-fst]');if(!b)return;const a=b.dataset.fst;if(a==='more'){faAll=!faAll;render();return}
   if(a==='add'){faAdd=!faAdd;render();return}
   const id=b.closest('[data-id]')?.dataset.id,t=S.tasks[id];if(!t)return;
   const setSt=k=>{const nt=setKey(t,'st',k);put('tasks',nt);return nt};
@@ -3583,7 +3659,7 @@ function drawMacro(days){
   const N=rows.length,A=rows.reduce((a,r)=>a+r.acts,0),F=rows.filter(r=>r.fin).length,open=N-F;
   $('#rMacroS').innerHTML=`<div class="hl"><b>${N}</b><span>atividades macro trabalhadas</span></div><div><b>${A}</b><span>ações no total</span></div><div><b>${F}</b><span>concluídas</span></div><div><b>${N?(A/N).toFixed(1).replace('.',','):'0'}</b><span>ações por atividade, em média</span></div>`+(open?`<div><b>${open}</b><span>ainda em andamento ou em espera</span></div>`:'');
   const mx=Math.max(1,...days.map(d=>d.acts));
-  $('#rActChart').innerHTML=days.map(d=>{const dt=pd(d.k);return `<div class="rc" title="${esc(dt.toLocaleDateString('pt-BR'))}: ${d.acts} ações"><span class="rcv">${d.acts||''}</span><div class="rcb"><i class="ra" style="height:${d.acts/mx*100}%"></i></div><small>${days.length>7?dt.getDate():DN[dt.getDay()]}</small></div>`}).join('');
+  if(!days.some(d=>d.acts)){$('#rActChart').innerHTML='<p class="rempty">Nenhuma ação registrada no período. Cada vez que uma atividade muda de Em andamento para Em espera ou Concluída, conta uma ação.</p>'}else $('#rActChart').innerHTML=days.map(d=>{const dt=pd(d.k);return `<div class="rc" title="${esc(dt.toLocaleDateString('pt-BR'))}: ${d.acts} ações"><span class="rcv">${d.acts||''}</span><div class="rcb"><i class="ra" style="height:${d.acts/mx*100}%"></i></div><small>${days.length>7?dt.getDate():DN[dt.getDay()]}</small></div>`}).join('');
   const show=rMacroAll?rows:rows.slice(0,10),ma=Math.max(1,...rows.map(r=>r.acts));
   $('#rMacro').innerHTML=rows.length?`<div class="mtab">${show.map(r=>{const st=stOf(r.t),[sn,sc]={todo:['A fazer','#bdd7ee'],doing:['Em andamento','#47c7f6'],wait:['Em espera','#f5b544'],done:['Concluída','#1aa260']}[st];
     return `<div class="mrow" data-id="${esc(r.t.id)}"><button type="button" class="mt1" data-act="edit"><b>${ttlH(r.t)}</b><small><span class="sdot" style="background:${sc}"></span>${sn}${r.fin?' · concluída '+esc(pd(r.t.doneAt).toLocaleDateString('pt-BR',{day:'numeric',month:'short'})):''}${r.foc?' · ⏱ '+fmtMin(r.foc):''}</small></button><div class="mbar"><div class="trk"><div style="width:${r.acts/ma*100}%"></div></div><span>${r.acts} ${r.acts===1?'ação':'ações'}</span></div></div>`}).join('')}</div>${rows.length>10?`<button type="button" class="link" id="rMore">${rMacroAll?'Mostrar menos':'Ver todas as '+rows.length}</button>`:''}`
@@ -3598,7 +3674,7 @@ function kWait(t){
   const s=!t.waitSince?'':m<60?Math.max(1,Math.round(m))+' min':m<1440?Math.round(m/60)+'h':Math.round(m/1440)+(Math.round(m/1440)===1?' dia':' dias');
   return `<div class="kst kst-wait${late?' is-late':''}"><span class="kchip" title="${late?'Parado há bastante tempo: vale cobrar retorno':'Aguardando algo ou alguém'}"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="2" width="2.4" height="8" rx="1"/><rect x="7.1" y="2" width="2.4" height="8" rx="1"/></svg>${late?'Cobrar':'Em espera'}${s?' · '+s:''}</span><button type="button" class="kres" data-act="kresume" title="Voltar para Em andamento"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.2v7.6L10 6z"/></svg>Retomar</button></div>`;
 }
-function waitTxt(t){if(!t.waitSince)return 'em espera';const m=(Date.now()-t.waitSince)/60000;const s=m<60?Math.round(m)+' min':m<1440?Math.round(m/60)+'h':Math.round(m/1440)+(Math.round(m/1440)===1?' dia':' dias');return m>=2880?`<span class="late">em espera há ${s} · cobrar retorno</span>`:'em espera há '+s}
+function waitTxt(t){if(!t.waitSince)return 'em espera';const m=(Date.now()-t.waitSince)/60000;if(m<60)return 'em espera';const s=m<60?Math.round(m)+' min':m<1440?Math.round(m/60)+'h':Math.round(m/1440)+(Math.round(m/1440)===1?' dia':' dias');return m>=2880?`<span class="late">em espera há ${s} · cobrar retorno</span>`:'em espera há '+s}
 const wkKey=()=>'week:'+ds(monday(new Date()));
 const getWeek=()=>(S.prefs||{})[wkKey()]||{};
 function drawRocks(){
@@ -4042,7 +4118,7 @@ $('#flAvg').addEventListener('change',e=>flSave({avg:Math.max(1,Math.min(120,+e.
 const flAge=ts=>{const m=Math.max(0,Math.round((Date.now()-ts)/60000));return m<60?m+' min':Math.floor(m/60)+'h'+(m%60?pad(m%60):'')};
 function flItem(t,i){
   const tr=TIERS[t.tier]||TIERS.novo,p=i+1,lbl=t.name||((t.msg||'').split('\n')[0].slice(0,60))||'Cliente';
-  return `<div class="flit${t.urg?' urg':''}" style="--tc:${tr[1]}"><div class="flpos">${p}º</div><div class="flb" data-fl="ficha" data-id="${esc(t.id)}" title="Abrir ficha"><div class="flt"><b>${esc(t.code)}</b>${t.urg||t.tier!=='novo'?`<span class="tgb">${t.urg?'Urgente':tr[0]+(t.tier==='ouro'?' ★':'')}</span>`:''}${t.wa?'<span class="tgb" style="--tc:#25d366" title="Senha criada pelo bot">bot</span>':''}${flLocked(t)?'<span class="tgb" style="--tc:#64748b" title="O bot já deu a ficha e está em silêncio para este cliente">🔒</span>':''}<span class="flname">${esc(lbl)}</span></div>${t.name&&t.msg?`<p class="flm">${esc(t.msg)}</p>`:''}<small>esperando há ${flAge(t.created)}</small></div>
+  return `<div class="flit${t.urg?' urg':''}" style="--tc:${tr[1]}"><div class="flpos">${p}º</div><div class="flb" data-fl="ficha" data-id="${esc(t.id)}" title="Abrir ficha"><div class="flt"><b>${esc(t.code)}</b>${t.urg||t.tier!=='novo'?`<span class="tierb">${t.urg?'Urgente':tr[0]+(t.tier==='ouro'?' ★':'')}</span>`:''}${t.wa?'<span class="tierb" style="--tc:#25d366" title="Senha criada pelo bot">bot</span>':''}${flLocked(t)?'<span class="tierb" style="--tc:#64748b" title="O bot já deu a ficha e está em silêncio para este cliente">🔒</span>':''}<span class="flname">${esc(lbl)}</span></div>${t.name&&t.msg?`<p class="flm">${esc(t.msg)}</p>`:''}<small>esperando há ${flAge(t.created)}</small></div>
   <div class="fla"><button class="ib sm fldel" type="button" data-fl="cancel" data-id="${esc(t.id)}" aria-label="Excluir senha" title="Excluir senha"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>${t.wa?`<button class="btn sm ghost" type="button" data-fl="ficha" data-id="${esc(t.id)}">Ficha</button>`:`<button class="btn sm ghost" type="button" data-fl="msg" data-id="${esc(t.id)}" title="Copiar a resposta com a senha de novo">Copiar resposta</button>`}<button class="btn sm${p===1?' y':' ghost'}" type="button" data-fl="call" data-id="${esc(t.id)}">Atender</button><button class="ib sm" type="button" data-fl="more" aria-label="Mais opções"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button></div>
   <div class="flx">${flLocked(t)?`<button class="link" type="button" data-fl="unlock" data-id="${esc(t.id)}">Liberar nova ficha</button>`:''}<button class="link" type="button" data-fl="edit" data-id="${esc(t.id)}">Categoria / nome</button><button class="link" type="button" data-fl="task" data-id="${esc(t.id)}">Virar atividade</button></div></div>`;
 }
@@ -4062,7 +4138,7 @@ function drawFila(){
   else if(c.link&&!user&&sb){su.hidden=false;setHTML(su,'<b>Entre na sua conta</b><small>O link de acompanhamento para o cliente só funciona com a conta conectada.</small>')}
   else su.hidden=true;
   const SV=flServingAll();
-  const svCard=s=>{const tr=TIERS[s.tier]||TIERS.novo;return `<div class="flsv${s.waitCli?' wc':''}" style="--tc:${tr[1]}"><div class="flsvh"><b class="flsvc" data-fl="ficha" data-id="${esc(s.id)}" title="Abrir ficha">${esc(s.code)}</b><span class="flsvn" data-fl="ficha" data-id="${esc(s.id)}">${esc(s.name||(s.msg||'').split('\n')[0].slice(0,50)||'Cliente')}</span>${s.urg||s.tier!=='novo'?`<i class="tgb">${s.urg?'Urgente':tr[0]}</i>`:''}<small>${s.waitCli?'⏳ aguardando resposta há '+flAge(s.waitCli):'atendendo há '+flAge(s.calledAt)}</small></div>
+  const svCard=s=>{const tr=TIERS[s.tier]||TIERS.novo;return `<div class="flsv${s.waitCli?' wc':''}" style="--tc:${tr[1]}"><div class="flsvh"><b class="flsvc" data-fl="ficha" data-id="${esc(s.id)}" title="Abrir ficha">${esc(s.code)}</b><span class="flsvn" data-fl="ficha" data-id="${esc(s.id)}">${esc(s.name||(s.msg||'').split('\n')[0].slice(0,50)||'Cliente')}</span>${s.urg||s.tier!=='novo'?`<i class="tierb">${s.urg?'Urgente':tr[0]}</i>`:''}<small>${s.waitCli?'⏳ aguardando resposta há '+flAge(s.waitCli):'atendendo há '+flAge(s.calledAt)}</small></div>
     <div class="flcb"><button class="btn sm y" type="button" data-fl="done" data-id="${esc(s.id)}">✓ Concluir</button><button class="btn sm ghost" type="button" data-fl="waitcli" data-id="${esc(s.id)}">${s.waitCli?'Cliente respondeu':'Aguardando cliente'}</button><button class="link" type="button" data-fl="ficha" data-id="${esc(s.id)}">Ficha</button><button class="link" type="button" data-fl="back" data-id="${esc(s.id)}">Devolver</button></div></div>`};
   setHTML($('#flNow'),`<div class="flcur${SV.length?'':' idle'}"><div class="flch">${SV.length?`<span class="flpulse"></span>Atendendo agora · ${SV.length} ${SV.length===1?'cliente':'clientes'}${SV.filter(x=>x.waitCli).length?' · '+SV.filter(x=>x.waitCli).length+' aguardando resposta':''}`:'Ninguém sendo atendido'}</div>
     ${SV.map(svCard).join('')}
@@ -4152,7 +4228,7 @@ function drawFicha(){
   const hist=fichaHist(t),hd=hist.filter(x=>x.st==='done');
   const st={wait:pos?pos+'º na fila':'Na fila',serving:'Em atendimento',done:'Concluído',canceled:'Excluído'}[t.st]||t.st;
   const silent=t.wa&&(t.tier==='ouro'||t.silent);
-  box.innerHTML=`<div class="plhead"><div><h2 id="fcH" class="fch"><span>${esc(t.code)}</span><i class="tgb" style="--tc:${tr[1]}">${tr[0]}${t.tier==='ouro'?' ★':''}</i>${t.wa?'<i class="tgb" style="--tc:#25d366">bot</i>':''}</h2><small class="dwsub">${st} · chegou ${new Date(t.created).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${hm(t.created)} · ${t.st==='wait'?'esperando há '+flAge(t.created):t.calledAt?'atendido às '+hm(t.calledAt):''}</small></div><button class="ib" type="button" data-close aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  box.innerHTML=`<div class="plhead"><div><h2 id="fcH" class="fch"><span>${esc(t.code)}</span><i class="tierb" style="--tc:${tr[1]}">${tr[0]}${t.tier==='ouro'?' ★':''}</i>${t.wa?'<i class="tierb" style="--tc:#25d366">bot</i>':''}</h2><small class="dwsub">${st} · chegou ${new Date(t.created).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${hm(t.created)} · ${t.st==='wait'?'esperando há '+flAge(t.created):t.calledAt?'atendido às '+hm(t.calledAt):''}</small></div><button class="ib" type="button" data-close aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="fcg">
     <label class="f">Cliente</label><input id="fcName" value="${esc(t.name||'')}" placeholder="Nome ou empresa">
     <label class="f">WhatsApp</label><div class="fcph"><input id="fcPhone" value="${esc(t.phone||'')}" inputmode="tel" placeholder="Número com DDD">${ph?`<a class="btn sm" href="https://wa.me/${ph}" target="_blank" rel="noopener">Abrir conversa</a>`:''}</div>
@@ -4298,6 +4374,12 @@ function drawDayW(){
   const box=$('#dayw');if(!box)return;const d=dwDay();
   if($('#dwSheet').classList.contains('on')&&!$('#dwList').hidden&&!document.activeElement?.closest?.('#dwList'))drawDw();
   if(!d.start&&!d.first){const prev=Object.values(S.plans).filter(p=>p.id&&p.id.startsWith('day:')&&p.id<'day:'+today()&&p.next).sort((a,b)=>b.id.localeCompare(a.id))[0];const nx=prev&&S.tasks[prev.next];if(nx&&!nx.done&&!d.firstSet){dwSet({first:nx.id,firstSet:1});if(!nx.date||nx.date>today())put('tasks',{...nx,date:today()});return}}
+  {const st=dayStats(today()),steps=[['Iniciar dia',!!d.start,'dwstart'],['Planejar',!!st.plan,'plan'],['Encerrar',!!d.end,'dwend']];
+    const nx=steps.findIndex(s=>!s[1]);
+    const info=!d.start?'Comece pela rotina de abertura: agenda, mensagens e retornos.':!st.plan?`Trabalhando desde ${hm(d.start)}. Liste o dia e o hub diz por onde começar.`:!d.end?`Trabalhando desde ${hm(d.start)} · ${dwDur(Date.now()-d.start)} · ${st.donePl.length} de ${st.ids.length} do plano`:`Dia encerrado: ${hm(d.start)} às ${hm(d.end)} · ${dwDur(d.end-d.start)}${d.next&&S.tasks[d.next]?' · amanhã começa por: '+esc(S.tasks[d.next].title):''}`;
+    const cta=nx<0?`<button class="link" type="button" data-act="dwreopen">Reabrir</button>`:`<button class="btn ${nx===2?'ghost':'y'}" type="button" data-act="${steps[nx][2]}">${nx===0?'Iniciar dia':nx===1?'Planejar o dia':'Finalizar dia'}</button>`;
+    box.innerHTML=`<div class="dstrip"><ol class="dsteps">${steps.map((s,i)=>`<li class="${s[1]?'ok':i===nx?'cur':''}"><button type="button" data-act="${i===2&&s[1]?'dwreopen':s[2]}" aria-label="${s[0]}${s[1]?' (feito)':''}"${!s[1]&&nx>=0&&i>nx?' disabled':''}><span>${s[1]?'✓':i+1}</span>${s[0]}</button></li>`).join('')}</ol><p class="dsinfo">${info}</p>${cta}</div>`;
+    return}
   if(!d.start){box.innerHTML=`<div class="dww dww-0"><div class="dwi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></div><div><b>Dia de trabalho não iniciado</b><small>Comece pela rotina de abertura: agenda, mensagens, retornos e planejamento.</small></div><button class="btn y" type="button" data-act="dwstart">Iniciar dia</button></div>`;return}
   if(!d.end){box.innerHTML=`<div class="dww dww-1"><div class="dwi"><i></i></div><div><b>Trabalhando desde ${hm(d.start)}</b><small>${dwDur(Date.now()-d.start)} de dia · finalize com a rotina de encerramento</small></div><button class="btn ghost" type="button" data-act="dwend">Finalizar dia</button></div>`;return}
   box.innerHTML=`<div class="dww dww-2"><div class="dwi"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><b>Dia encerrado</b><small>${hm(d.start)} às ${hm(d.end)} · ${dwDur(d.end-d.start)} de trabalho${d.next&&S.tasks[d.next]?' · amanhã começa por: '+esc(S.tasks[d.next].title):''}</small></div><button class="link" type="button" data-act="dwreopen">Reabrir</button></div>`;
@@ -4329,7 +4411,7 @@ function drawAtend(days){
   <div class="atm">${byT.map(([k,n])=>`<span style="--tc:${TIERS[k][1]}"><i></i>${TIERS[k][0]} ${n}</span>`).join('')}${cx.length?`<span><i style="background:#94a3b8"></i>Excluídas ${cx.length}</span>`:''}${peak?`<span>Pico: ${pad(+peak[0])}h–${pad(+peak[0]+1)}h</span>`:''}</div>
   <input class="atq" id="atQ" placeholder="Buscar senha, cliente ou mensagem (ex.: KMP-47)" value="${esc(atQ)}" autocomplete="off">
   <div class="atl"><div class="atr ath2"><span>Senha</span><span>Cliente</span><span>Chegada</span><span>Espera</span><span>Duração</span><span>Status</span></div>${show.map(t=>{const w=t.calledAt?(t.calledAt-t.created)/60000:null,d=t.calledAt&&t.doneAt?(t.doneAt-t.calledAt)/60000:null;const tr=TIERS[t.tier]||TIERS.novo;
-    return `<div class="atr st-${t.st}" style="--tc:${tr[1]}"><span><b>${esc(t.code)}</b></span><span class="atc">${esc(t.name||(t.msg||'').split('\n')[0].slice(0,50)||'Cliente')}${t.tier!=='novo'||t.urg?`<i class="tgb">${t.urg?'Urgente':tr[0]}</i>`:''}</span><span>${new Date(t.created).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} ${hm(t.created)}</span><span>${fm(w)}</span><span>${fm(d)}</span><span class="ats">${st[t.st]||t.st}</span></div>`}).join('')}</div>
+    return `<div class="atr st-${t.st}" style="--tc:${tr[1]}"><span><b>${esc(t.code)}</b></span><span class="atc">${esc(t.name||(t.msg||'').split('\n')[0].slice(0,50)||'Cliente')}${t.tier!=='novo'||t.urg?`<i class="tierb">${t.urg?'Urgente':tr[0]}</i>`:''}</span><span>${new Date(t.created).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} ${hm(t.created)}</span><span>${fm(w)}</span><span>${fm(d)}</span><span class="ats">${st[t.st]||t.st}</span></div>`}).join('')}</div>
   ${list.length>12?`<button class="link" type="button" id="atMore">${atMore?'Mostrar menos':'Ver todos ('+list.length+')'}</button>`:''}`;
 }
 document.addEventListener('click',e=>{if(e.target.closest('#atMore')){atMore=!atMore;drawAtend(window._lastDays||[])}});
@@ -4450,7 +4532,7 @@ const QW={'1':1,'2':2,'3':3,'4':4,agora:1,urgente:1,agendar:2,importante:2,deleg
 const ckey=s=>String(s||'').trim().toUpperCase();
 function allCats(){const cnt={},last={};for(const t of nsT()){const c=ckey(t.cat);if(!c||t.done||t.del)continue;cnt[c]=(cnt[c]||0)+1;last[c]=Math.max(last[c]||0,t.created||0)}
   return Object.keys(cnt).sort((a,b)=>(last[b]-last[a])||(cnt[b]-cnt[a]))}
-function catColor(c){c=ckey(c);if(!c)return '';const tc=tagColor(c.toLowerCase());if(tc)return tc;const CP=['#00569d','#1aa260','#ff8a00','#e8452c','#d6127e','#9b4dff','#0aa5b5','#c27c00'];let x=0;for(const ch of c)x=(x*31+ch.charCodeAt(0))>>>0;return CP[x%CP.length]}
+function catColor(c){c=ckey(c);if(!c)return '';const tc=tagColor(c.toLowerCase());if(tc)return tc;const CP=['#7c4dff','#3949ab','#00897b','#4527a0','#6d4c41','#5f7d1f','#8e24aa','#00838f'];let x=0;for(const ch of c)x=(x*31+ch.charCodeAt(0))>>>0;return CP[x%CP.length]}
 function ttl(t){const c=ckey(t&&t.cat);return (c?'['+c+'] - ':'')+((t&&t.title)||'')}
 function ttlH(t){const c=ckey(t&&t.cat);return (c?`<span class="catw"><span class="catp" style="--cc:${catColor(c)}">[${esc(c)}]</span> - </span>`:'')+esc((t&&t.title)||'')}
 function parseQuick(s){

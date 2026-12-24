@@ -4304,7 +4304,7 @@ const AREA_BY={trabalho:'trab',trab:'trab',faculdade:'fac',facul:'fac',estudo:'e
 const QW={'1':1,'2':2,'3':3,'4':4,agora:1,urgente:1,agendar:2,importante:2,delegar:3,rapido:3,'rápido':3,depois:4};
 /* ---------- categorias ---------- */
 const ckey=s=>String(s||'').trim().toUpperCase();
-function allCats(){const cnt={},last={};for(const t of Object.values(S.tasks)){const c=ckey(t.cat);if(!c)continue;cnt[c]=(cnt[c]||0)+(t.done?1:3);last[c]=Math.max(last[c]||0,t.created||0)}
+function allCats(){const cnt={},last={};for(const t of Object.values(S.tasks)){const c=ckey(t.cat);if(!c||t.done||t.del)continue;cnt[c]=(cnt[c]||0)+1;last[c]=Math.max(last[c]||0,t.created||0)}
   return Object.keys(cnt).sort((a,b)=>(last[b]-last[a])||(cnt[b]-cnt[a]))}
 function catColor(c){c=ckey(c);if(!c)return '';const tc=tagColor(c.toLowerCase());if(tc)return tc;const CP=['#00569d','#1aa260','#ff8a00','#e8452c','#d6127e','#9b4dff','#0aa5b5','#c27c00'];let x=0;for(const ch of c)x=(x*31+ch.charCodeAt(0))>>>0;return CP[x%CP.length]}
 function ttl(t){const c=ckey(t&&t.cat);return (c?'['+c+'] - ':'')+((t&&t.title)||'')}

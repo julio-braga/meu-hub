@@ -2502,11 +2502,12 @@ $('#tPip').addEventListener('click',()=>{ctx();openPip()});
 
 /* ---------- pomodoro ---------- */
 const RH0=[{id:'classico',name:'Clássico',f:25,b:5,lb:15,c:4},{id:'longo',name:'Longo',f:50,b:10,lb:20,c:3},{id:'imersao',name:'Imersão',f:90,b:15,lb:30,c:2}];
-const PDEF={rid:'classico',sF:'sino',sP:'marimba',vol:70,dur:'10',auto:true,notif:false,vib:true,pip:true,rhythms:[]};
+const PDEF={rid:'classico',sF:'sino',sP:'marimba',vol:70,dur:'10',auto:true,notif:true,vib:true,pip:true,rhythms:[]};
 const getP=()=>({...PDEF,...((S.prefs||{}).pomo||{})});
 const setP=o=>put('prefs',{...getP(),...o,id:'pomo'});
 const allRh=()=>[...RH0,...(getP().rhythms||[])];
 const curRh=()=>allRh().find(r=>r.id===T.rid)||RH0[0];
+let blinkT=null;
 let T={phase:'foco',len:25,brk:5,lbrk:15,cyc:4,n:0,rid:'classico',endAt:null,left:1500,sub:'',what:''};
 try{const t=JSON.parse(localStorage.getItem('hub.timer')||'null');if(t)T={...T,...t}}catch(e){}
 const saveT=()=>{try{localStorage.setItem('hub.timer',JSON.stringify(T))}catch(e){}};
@@ -2542,7 +2543,8 @@ function ring(title,sub,snd){
   $('#alT').textContent=title;$('#alS').textContent=sub;$('#alarm').hidden=false;
   playSound(snd);
   if(p.vib)try{navigator.vibrate&&navigator.vibrate([400,180,400,180,600])}catch(e){}
-  if(p.notif&&document.hidden&&window.Notification&&Notification.permission==='granted')try{new Notification(title,{body:sub,icon:'icon-192.png',tag:'pomodoro',renotify:true})}catch(e){}
+  if(p.notif!==false&&document.hidden&&window.Notification&&Notification.permission==='granted')try{const n=new Notification(title,{body:sub,icon:'icon-192.png',tag:'pomodoro',renotify:true,requireInteraction:true});n.onclick=()=>{window.focus();location.hash='#foco';n.close()}}catch(e){}
+  startBlink(title);
 }
 /* ritmos */
 function applyRh(r){T.rid=r.id;T.len=r.f;T.brk=r.b;T.lbrk=r.lb;T.cyc=r.c;T.n=0;T.phase='foco';T.left=r.f*60;T.endAt=null}
@@ -2570,7 +2572,7 @@ function drawPset(){
   ch('#sndF',p.sF);ch('#sndP',p.sP);
   $('#pVol').value=p.vol;$('#pVolN').textContent=p.vol+'%';
   $('#pDur').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.d===String(p.dur)));
-  $('#pAuto').checked=!!p.auto;$('#pPip').checked=!!p.pip;$('#pNot').checked=!!p.notif&&window.Notification&&Notification.permission==='granted';$('#pVib').checked=!!p.vib;
+  $('#pAuto').checked=!!p.auto;$('#pPip').checked=!!p.pip;$('#pNot').checked=p.notif!==false&&window.Notification&&Notification.permission==='granted';$('#pVib').checked=!!p.vib;
   $('#psSum').textContent=`${SOUNDS[p.sF]?SOUNDS[p.sF].n:''} · ${SOUNDS[p.sP]?SOUNDS[p.sP].n:''} · ${p.vol}%`;
 }
 $('#sndF').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;setP({sF:b.dataset.s});drawPset();playSound(b.dataset.s,true)});
@@ -2625,7 +2627,7 @@ function tick(){
   drawFocusChrome(running,pn);
   const n=(T.n||0)%T.cyc,curIdx=T.phase==='foco'?n:(n===0?T.cyc:n);
   $('#tCyc').innerHTML=Array.from({length:T.cyc},(_,i)=>`<i class="${i<curIdx-(T.phase==='foco'?0:0)&&!(T.phase==='foco'&&i===n)?'d':''}${T.phase==='foco'&&i===n?' c':''}"></i>`).join('')+`<span>Ciclo ${Math.min(T.phase==='foco'?n+1:curIdx,T.cyc)} de ${T.cyc}</span>`;
-  document.title=running?txt+' · '+(T.phase==='foco'?'Foco':pn):'Meu hub';
+  if(!blinkT)document.title=running?txt+' · '+(T.phase==='foco'?'Foco':pn):'Meu hub';
   updPip(txt,pn,tot);
   if(typeof drawFocusWarn==='function')drawFocusWarn();
 }
@@ -2636,6 +2638,7 @@ $('#tStart').addEventListener('click',()=>{
   else{starting=!T.endAt;if(T.endAt){T.left=Math.max(0,(T.endAt-Date.now())/1000);T.endAt=null}else{T.endAt=Date.now()+T.left*1000}}
   $('#fRef').hidden=true;
   saveT();tick();
+  if(starting){keepAudio(true);if(window.Notification&&Notification.permission==='default'&&!LS.get('hub.notAsk')){LS.set('hub.notAsk','1');Notification.requestPermission().then(r=>{if(r==='granted'){setP({notif:true});toast('Pronto: o hub avisa por notificação quando o timer acabar, mesmo em outra aba.')}})}}
   if(starting&&getP().pip&&!pipOn())openPip();
   if(starting){const w=focusWarnState();drawFocusWarn();if(w){lastWarn=Date.now();toast('Atenção: '+w);uiSound('warn')}else uiSound('start')}
 });
@@ -2647,6 +2650,17 @@ $('#tDone').addEventListener('click',()=>{const t=S.tasks[T.task];if(!t)return;p
 $('#tWhat').addEventListener('input',e=>{T.what=e.target.value;saveT()});
 $('#capF').addEventListener('submit',e=>{e.preventDefault();const t=$('#capT').value.trim();if(!t)return;T.intr=(T.intr||0)+1;saveT();$('#capN').textContent=T.intr+(T.intr===1?' interrupção anotada neste ciclo':' interrupções anotadas neste ciclo');put('tasks',{id:uid(),title:t,area:'pes',date:'',q:4,done:false,note:'',created:Date.now()});$('#capT').value='';$('#capT').placeholder='Anotado. Volte ao foco.'});
 setInterval(tick,500);
+/* relógio em segundo plano: worker não é freado pelo navegador quando a aba está escondida */
+try{const wk=new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessage(0),1000)"],{type:'text/javascript'})));wk.onmessage=()=>{if(document.hidden)tick()}}catch(e){}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();stopBlink()}});
+/* mantém o áudio acordado enquanto o timer roda, para o alarme tocar mesmo com a aba escondida */
+let keepNode=null;
+function keepAudio(on){const c=on?ctx():actx;if(!c)return;
+  if(on&&!keepNode){try{const o=c.createOscillator(),g=c.createGain();g.gain.value=0.00001;o.frequency.value=40;o.connect(g);g.connect(c.destination);o.start();keepNode=o}catch(e){}}
+  if(!on&&keepNode){try{keepNode.stop()}catch(e){}keepNode=null}}
+setInterval(()=>{const run=flowOn()?!!T.runAt:!!T.endAt;if(run&&!keepNode)return;if(!run&&keepNode&&!alarmGain)keepAudio(false)},5000);
+function startBlink(msg){if(!document.hidden)return;stopBlink();let k=0;document.title='⏰ '+msg;blinkT=setInterval(()=>{document.title=(k++%2)?'Meu hub':'⏰ '+msg},1000)}
+function stopBlink(){if(blinkT){clearInterval(blinkT);blinkT=null;tick()}}
 
 /* ---------- quadro (kanban) ---------- */
 const STS=[['todo','A fazer','#bdd7ee'],['doing','Em andamento','#47c7f6'],['wait','Em espera','#f5b544'],['done','Concluído','#1aa260']];
@@ -3424,7 +3438,7 @@ setInterval(()=>{
 },5000);
 
 /* ---------- foco: flowtime, fases, reflexão e pausas ---------- */
-window._hub={get T(){return T},get S(){return S}};
+window._hub={get T(){return T},get S(){return S},audio:()=>actx&&actx.state+(keepNode?"+keep":"")};
 function endFlow(){
   const m=flowEl()/60;T.acc=0;T.runAt=null;
   if(m>=1){logSession(m);T.n=(T.n||0)+1;showRef()}

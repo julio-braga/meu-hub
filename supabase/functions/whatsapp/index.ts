@@ -35,13 +35,13 @@ async function send(pnid: string, to: string, text: string): Promise<string> {
     body: JSON.stringify({ messaging_product: "whatsapp", to: dest, type: "text", text: { body: text, preview_url: true } }),
   });
   let r = await post(to);
-  if (r.ok) return "";
+  if (r.ok) { console.log("resposta aceita pela Meta:", to); return ""; }
   let j: any = await r.json().catch(() => ({}));
   // celular do Brasil chega sem o 9 (55 + DDD + 8 dígitos): tenta de novo com o 9
   const br = /^55(\d{2})([6-9]\d{7})$/.exec(digits(to));
   if (br && (j?.error?.code === 131030 || j?.error?.code === 131026)) {
     r = await post(`55${br[1]}9${br[2]}`);
-    if (r.ok) return "";
+    if (r.ok) { console.log("resposta aceita pela Meta (com o 9):", to); return ""; }
     j = await r.json().catch(() => ({}));
   }
   console.error("send", r.status, JSON.stringify(j));
@@ -150,6 +150,10 @@ Deno.serve(async (req) => {
   for (const e of j.entry || []) for (const ch of e.changes || []) {
     if (ch.field !== "messages") continue; // ignora ecos do app (coexistência), status etc.
     const v = ch.value || {}, pnid = v.metadata?.phone_number_id;
+    for (const st of v.statuses || []) { // confirmação de entrega da resposta do bot
+      if (st.status === "failed") console.error("entrega falhou:", st.recipient_id, JSON.stringify(st.errors || []));
+      else console.log("entrega:", st.status, st.recipient_id);
+    }
     for (const m of v.messages || []) if (pnid && m.from) jobs.push(handle(pnid, m, v.contacts || []).catch((x) => console.error(x)));
   }
   await Promise.all(jobs);

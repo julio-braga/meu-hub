@@ -682,7 +682,7 @@ body.dragging{cursor:grabbing;user-select:none}
   </div>
   <div class="es-sec"><div class="es-h"><h2>Provas e entregas</h2><small id="esDueN"></small></div><div id="esDue"></div></div>
   <div class="es-sec" id="esRevBox"><div class="es-h"><h2>Revisar hoje</h2><small id="esRevN"></small></div><div id="esRev"></div></div>
-  <div class="es-sec"><div class="es-h"><h2>Cadernos</h2><small>abra uma matéria para ver as páginas</small></div><div class="es-subg" id="subs"></div></div>
+  <div class="es-sec"><div class="es-h"><h2>Cadernos</h2><small>abra uma matéria para ver as páginas</small><button type="button" class="btn ghost sm es-snb" data-snimp>⇣ Importar do Samsung Notes</button></div><div class="es-subg" id="subs"></div></div>
   <div class="es-sec"><div class="es-h"><h2>Cronograma da semana</h2><small>monte pelos dias e horário de cada matéria</small></div><div class="es-wk" id="esWk"></div></div>
   <div class="es-sec" id="nlistBox" hidden><div class="es-h"><h2>Anotações</h2><div class="es-nb"><button class="btn ghost sm" type="button" id="esSN">Abrir Samsung Notes</button><button class="btn y sm" type="button" id="addNote">Nova anotação</button></div></div>
     <div class="chips2" id="esNf"></div>
@@ -705,7 +705,7 @@ body.dragging{cursor:grabbing;user-select:none}
     <div class="chips2 nb-flt" id="nbFlt"></div>
     <button type="button" class="btn y sm nb-new" data-nb="new">+ Nova página</button>
     <div class="nb-tree" id="nbTree" role="navigation" aria-label="Páginas"></div>
-    <div class="nb-sideb"><button type="button" class="btn ghost sm" data-nb="study">▶ Estudar esta matéria</button><button type="button" class="btn ghost sm" data-essn>Samsung Notes</button></div>
+    <div class="nb-sideb"><button type="button" class="btn ghost sm" data-nb="study">▶ Estudar esta matéria</button><button type="button" class="btn ghost sm" data-snimp>⇣ Importar do Samsung Notes</button></div>
   </aside>
   <article class="nb-page" id="nbPage">
     <div class="nb-top"><button type="button" class="ib nb-menu" data-nb="side" aria-label="Mostrar páginas"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="nb-crumb" id="nbCrumb"></span><span class="nb-saved" id="nbSaved" aria-live="polite"></span>
@@ -736,6 +736,23 @@ body.dragging{cursor:grabbing;user-select:none}
 </div>
 </section>
 <div class="ov nb-lb" id="nbLb" role="dialog" aria-modal="true" aria-label="Imagem ampliada"><figure><img id="nbLbI" alt=""><figcaption id="nbLbC"></figcaption></figure><button type="button" class="ib nb-lbx" data-close aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="ov" id="snImp" role="dialog" aria-modal="true" aria-labelledby="snH"><div class="sheet sn-sheet">
+  <h2 id="snH">Importar do Samsung Notes</h2>
+  <div class="chips2 sn-tabs" role="tablist"><button type="button" class="chip2 on" data-snt="imp" role="tab">Importar notas</button><button type="button" class="chip2" data-snt="rules" role="tab">Destinos automáticos</button></div>
+  <div id="snP1">
+    <label class="sn-drop" id="snDrop"><input type="file" id="snFile" accept=".sdocx,.pdf,application/pdf,image/*" multiple hidden>
+      <b>Arraste as notas aqui ou toque para escolher</b>
+      <span>Aceita arquivos do Samsung Notes (.sdocx), PDF e imagens. No Samsung Notes: selecione as notas › <i>Salvar como arquivo</i> › <i>Arquivo do Samsung Notes</i> ou <i>PDF</i>.</span></label>
+    <div class="sn-bulk" id="snBulk" hidden><span>Para todas:</span><select id="snBS" aria-label="Matéria para todas"></select><input id="snBSec" placeholder="Seção" aria-label="Seção para todas" autocomplete="off"><button type="button" class="btn sm ghost" id="snBA">Aplicar</button></div>
+    <div class="sn-list" id="snList"></div>
+    <div class="acts"><button class="btn y" type="button" id="snGo" disabled>Importar</button><button class="btn ghost" type="button" data-close>Fechar</button></div>
+  </div>
+  <div id="snP2" hidden>
+    <p class="sub sn-hint">Quando o <b>nome da nota</b> (ou, na sincronização automática, o nome da <b>pasta</b> do Samsung Notes) contém o texto da regra, a nota já chega com a matéria e a seção escolhidas. Você ainda pode mudar antes de importar.</p>
+    <div class="sn-rules" id="snRules"></div>
+    <div class="acts"><button class="btn ghost sm" type="button" id="snRAdd">+ Nova regra</button></div>
+  </div>
+</div></div>
 <div class="ov" id="nbRmd" role="dialog" aria-modal="true" aria-labelledby="nbRmH"><form class="sheet" id="nbRmF" autocomplete="off">
   <h2 id="nbRmH">Lembrete de estudo</h2><p class="sub" id="nbRmS" style="margin:0 0 6px"></p>
   <label class="f" for="nbRmT">O que lembrar</label><input id="nbRmT" required maxlength="140">
@@ -2364,6 +2381,34 @@ html.dark .nb-body mark,html[data-theme="dark"] .nb-body mark{color:#111}
 .nb-figbar{position:fixed;z-index:30;display:flex;gap:4px;padding:4px;border-radius:10px;background:rgb(15 29 48 / .82);backdrop-filter:blur(6px)}
 .nb-figbar button{border:0;background:none;color:#fff;font:inherit;font-size:12.5px;font-weight:600;padding:5px 9px;border-radius:7px;cursor:pointer}.nb-figbar button:hover{background:rgb(255 255 255 / .16)}
 ul.nbck>li::before{transition:background-color .15s,transform .15s}ul.nbck>li:hover::before{transform:scale(1.06)}
+
+/* importar do Samsung Notes */
+.sn-sheet{max-width:720px}
+.sn-tabs{margin:2px 0 12px}
+.sn-drop{display:grid;gap:6px;place-items:center;text-align:center;padding:22px 16px;border:2px dashed var(--line);border-radius:14px;cursor:pointer;transition:border-color .15s,background .15s}
+.sn-drop:hover,.sn-drop.drop{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 8%,transparent)}
+.sn-drop span{font-size:.85rem;color:var(--mute);max-width:46ch}
+.sn-bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 0;font-size:.85rem;color:var(--mute)}
+.sn-bulk select,.sn-bulk input{flex:1 1 140px;min-width:0}
+.sn-list{display:grid;gap:10px;margin:12px 0}
+.sn-it{display:grid;grid-template-columns:72px 1fr auto;gap:12px;align-items:start;padding:10px;border:1px solid var(--line);border-radius:12px}
+.sn-it.err{border-color:#e5484d55}.sn-it.err .sn-inf{color:#e5484d}
+.sn-it.done{opacity:.7}.sn-it.done .sn-inf{color:#1aa260}
+.sn-th{width:72px;height:96px;border-radius:8px;overflow:hidden;background:#fff;border:1px solid var(--line);display:grid;place-items:center}
+.sn-th img{width:100%;height:100%;object-fit:cover;object-position:top}
+.sn-th span{font-size:.75rem;font-weight:700;color:#64748b}
+.sn-main{display:grid;gap:6px;min-width:0}
+.sn-ti{font-weight:600;width:100%}
+.sn-inf{color:var(--mute);font-size:.8rem}
+.sn-dst{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.sn-dst label,.sn-rule label{display:grid;gap:3px;font-size:.75rem;color:var(--mute);min-width:0}
+.sn-dst select,.sn-dst input,.sn-rule select,.sn-rule input{width:100%;min-width:0}
+.sn-tx{display:flex;gap:6px;align-items:center;font-size:.82rem;color:var(--mute)}
+.sn-hint{margin:0 0 10px}
+.sn-rules{display:grid;gap:8px}
+.sn-rule{display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:8px;align-items:end;padding:8px;border:1px solid var(--line);border-radius:10px}
+@media(max-width:560px){.sn-rule{grid-template-columns:1fr 1fr}.sn-it{grid-template-columns:56px 1fr auto}.sn-th{width:56px;height:76px}}
+.es-snb{margin-left:auto}
 </style>
 <nav aria-label="Seções"><div class="wrap"><div class="brand nb"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect class="bl" x="2" y="9" width="21" height="21" rx="6"/><rect class="cy" x="15" y="2" width="15" height="15" rx="4.5"/></svg><span>Meu <b>hub</b></span><button class="npin" id="navPin" type="button" aria-label="Fixar barra lateral aberta" title="Fixar barra aberta"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/></svg></button></div>
   <a href="#hoje" data-v="hoje"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Hoje</span></a>
@@ -2925,7 +2970,124 @@ function openSamsungNotes(){
   toast('Abra o Samsung Notes no celular, tablet ou Galaxy Book. Dica: crie uma pasta com o nome de cada matéria.');
 }
 $('#esSN').addEventListener('click',openSamsungNotes);
-document.addEventListener('click',e=>{const b=e.target.closest('[data-essn]');if(b){e.stopPropagation();openSamsungNotes()}},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-snimp]');if(b){e.stopPropagation();snOpen()}},true);
+/* ---------- importar do Samsung Notes (.sdocx, PDF, imagens) ---------- */
+let snItems=[],snLibP=null,snPdfP=null,snBusy=false;
+const snP=()=>(S.prefs||{}).sn||{};
+const snRules=()=>snP().rules||[];
+const snSaveRules=r=>put('prefs',{...snP(),id:'sn',rules:r});
+function snLib(){return snLibP||(snLibP=import('/vendor/sdocx/sdocx.js').then(async m=>{await m.default('/vendor/sdocx/sdocx_bg.wasm');return m}).catch(e=>{snLibP=null;throw e}))}
+function snPdf(){return snPdfP||(snPdfP=import('/vendor/pdfjs/pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc='/vendor/pdfjs/pdf.worker.min.mjs';return m}).catch(e=>{snPdfP=null;throw e}))}
+const snExt=f=>(f.name.match(/\.([a-z0-9]+)$/i)||[])[1]?.toLowerCase()||'';
+const snKind=f=>snExt(f)==='sdocx'?'sdocx':(snExt(f)==='pdf'||f.type==='application/pdf')?'pdf':/^image\//.test(f.type)?'img':'';
+const snBase=n=>n.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').trim();
+const snByKey=k=>Object.values(S.notes).find(n=>!n.del&&n.src&&n.src.key===k);
+function snSuggest(title){const t=title.toLowerCase();
+  for(const r of snRules())if(r.q&&t.includes(r.q.toLowerCase())&&(!r.sub||S.subjects[r.sub]))return{sub:r.sub||'',sec:r.sec||''};
+  for(const s of subs())if(s.name&&t.includes(s.name.toLowerCase()))return{sub:s.id,sec:''};
+  return{sub:!$('#nbk').hidden?nbSub:'',sec:''}}
+/* desenha uma imagem (SVG ou canvas) em fatias de até 3000px de altura */
+function snSlices(src,w,h,W){const s=W/w,H=Math.round(h*s),MX=3000,out=[];
+  for(let y=0;y<H;y+=MX){const ch=Math.min(MX,H-y);const c=document.createElement('canvas');c.width=W;c.height=ch;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,ch);x.drawImage(src,0,-y,W,H);out.push(c)}
+  return out}
+const snBlob=c=>new Promise(r=>c.toBlob(b=>r(b),'image/webp',.85));
+async function snSvgImg(svg){const u=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));const im=new Image();im.src=u;try{await im.decode()}finally{setTimeout(()=>URL.revokeObjectURL(u),5000)}
+  const vb=(svg.match(/viewBox="([^"]+)"/)||[])[1];let w=im.naturalWidth,h=im.naturalHeight;if(vb){const v=vb.split(/[\s,]+/).map(Number);if(v[2]>0){w=v[2];h=v[3]}}return{im,w,h}}
+/* lê o arquivo e prepara: título, páginas, texto e função que desenha cada página */
+async function snRead(it){const f=it.file;
+  if(it.kind==='sdocx'){const m=await snLib(),b=new Uint8Array(await f.arrayBuffer());const ses=new m.DocumentSession(b);let md={},n=0;
+    try{const d=m.parse(b);md=d.metadata||{};n=(d.pages||[]).length}catch(e){try{const ins=ses.inspection();md=(ins.document||{}).metadata||{};n=((ins.document||{}).pages||[]).length}catch(_){}}
+    if(!n){while(n<200){try{ses.render_svg(n,'light');n++}catch(e){break}}}
+    if(!n)throw new Error('sem páginas');
+    const tt=String(((md.note_title||{}).text)||'').replace(/\uFFFC/g,'').trim(),tx=String(((md.note_text||{}).text)||'').replace(/\uFFFC/g,'').trim();
+    it.title=tt||snBase(f.name);it.text=tx;it.n=n;it.mod=+md.modified_ms||f.lastModified||0;
+    it.key='sn:'+(+md.created_ms?md.created_ms+':':'')+(tt||snBase(f.name)).toLowerCase();
+    it.page=async(i,W)=>{const{im,w,h}=await snSvgImg(ses.render_svg(i,'light'));return snSlices(im,w,h,W>300?Math.min(W,Math.max(w,800)):W)};
+  }else if(it.kind==='pdf'){const m=await snPdf();const doc=await m.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
+    it.title=snBase(f.name);it.n=doc.numPages;it.mod=f.lastModified||0;it.key='sn:pdf:'+snBase(f.name).toLowerCase();
+    let tx=[];for(let i=1;i<=Math.min(doc.numPages,40);i++){try{const c=await (await doc.getPage(i)).getTextContent();tx.push(c.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('').trim())}catch(e){}}
+    it.text=tx.filter(Boolean).join('\n\n').trim();
+    it.page=async(i,W)=>{const pg=await doc.getPage(i+1),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:W/v0.width});const c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:v}).promise;return snSlices(c,c.width,c.height,c.width)};
+  }else{const bmp=await createImageBitmap(f);it.title=snBase(f.name);it.n=1;it.text='';it.mod=f.lastModified||0;it.key='sn:img:'+f.name.toLowerCase()+':'+f.size;
+    it.page=async(i,W)=>snSlices(bmp,bmp.width,bmp.height,Math.min(W,bmp.width))}
+  const ex=snByKey(it.key);
+  if(ex){it.mode='update';it.target=ex.id;it.sub=ex.sub||'';it.sec=ex.sec||''}else{const g=snSuggest(it.title);it.mode='new';it.sub=g.sub;it.sec=g.sec}
+  try{const c=(await it.page(0,260))[0];it.thumb=c.toDataURL('image/webp',.7)}catch(e){}
+  it.st='ok'}
+async function snAdd(files){files=[...files].filter(f=>snKind(f));if(!files.length){toast('Escolha arquivos .sdocx, PDF ou imagens.');return}
+  for(const f of files){if(snItems.some(x=>x.file.name===f.name&&x.file.size===f.size))continue;snItems.push({id:uid(),file:f,kind:snKind(f),title:snBase(f.name),st:'read',txt:false})}
+  drawSn();
+  for(const it of snItems.filter(x=>x.st==='read')){try{await snRead(it)}catch(e){console.warn(e);it.st='err';it.err=it.kind==='sdocx'?'Não consegui ler este arquivo do Samsung Notes. Tente exportar como PDF.':'Não consegui ler este arquivo.'}drawSn()}}
+function snSubOpts(v){return [['','Geral'],...subs().map(s=>[s.id,s.name])].map(([id,n])=>`<option value="${esc(id)}"${id===v?' selected':''}>${esc(n)}</option>`).join('')}
+function drawSn(){const L=$('#snList');$('#snBulk').hidden=snItems.length<2;
+  if(!$('#snBS').options.length||$('#snBS').dataset.n!=subs().length){$('#snBS').innerHTML=snSubOpts(nbSub);$('#snBS').dataset.n=subs().length}
+  L.innerHTML=snItems.map(it=>{const ready=it.st==='ok'||it.st==='done',ex=it.target&&S.notes[it.target];
+    const pages=ready?nbPages(it.sub).sort((a,b)=>(b.updated||0)-(a.updated||0)):[];
+    const secs=[...new Set(nbPages(it.sub).map(x=>x.sec).filter(Boolean))];
+    const info=it.st==='read'?'Lendo…':it.st==='err'?esc(it.err):it.st==='done'?'✓ Importada':it.st==='work'?esc(it.prog||'Importando…'):`${it.n} ${it.n===1?'página':'páginas'}${it.text?' · tem texto':''}${snByKey(it.key)?' · já importada antes':''}`;
+    return `<div class="sn-it${it.st==='err'?' err':''}${it.st==='done'?' done':''}" data-sni="${it.id}">
+      <div class="sn-th">${it.thumb?`<img src="${it.thumb}" alt="">`:`<span>${it.kind==='pdf'?'PDF':it.kind==='img'?'IMG':'SN'}</span>`}</div>
+      <div class="sn-main"><input class="sn-ti" data-snk="title" value="${esc(it.title)}" aria-label="Título da página"${ready&&it.st!=='done'?'':' disabled'}>
+        <small class="sn-inf">${info}</small>
+        ${ready&&it.st!=='done'?`<div class="sn-dst">
+          <label><span>Matéria</span><select data-snk="sub">${snSubOpts(it.sub)}</select></label>
+          <label><span>Seção</span><input data-snk="sec" value="${esc(it.sec)}" list="snSL${it.id}" placeholder="Ex.: Unidade 1" autocomplete="off"><datalist id="snSL${it.id}">${secs.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>
+          <label><span>Onde</span><select data-snk="mode"><option value="new"${it.mode==='new'?' selected':''}>Página nova</option>${pages.length?`<option value="append"${it.mode==='append'?' selected':''}>No fim de uma página</option>`:''}${ex?`<option value="update"${it.mode==='update'?' selected':''}>Atualizar a página importada</option>`:''}</select></label>
+          ${it.mode==='append'?`<label><span>Página</span><select data-snk="target">${pages.map(n=>`<option value="${esc(n.id)}"${n.id===it.target?' selected':''}>${esc((n.sec?n.sec+' › ':'')+(n.title||'Sem título'))}</option>`).join('')}</select></label>`:''}
+        </div>${it.text?`<label class="sn-tx"><input type="checkbox" data-snk="txt"${it.txt?' checked':''}> Copiar também o texto digitado, para editar no hub</label>`:''}`:''}
+      </div>${it.st==='work'?'':`<button type="button" class="ib sn-x" data-snx="${it.id}" aria-label="Tirar da lista">×</button>`}</div>`}).join('');
+  const n=snItems.filter(x=>x.st==='ok').length;$('#snGo').disabled=!n||snBusy;$('#snGo').textContent=snBusy?'Importando…':n?`Importar ${n} ${n===1?'nota':'notas'}`:'Importar'}
+function drawSnRules(){const R=snRules();
+  $('#snRules').innerHTML=R.length?R.map((r,i)=>`<div class="sn-rule" data-snr="${i}"><label><span>Se contém</span><input data-snrk="q" value="${esc(r.q||'')}" placeholder="Ex.: Cálculo" autocomplete="off"></label><label><span>Matéria</span><select data-snrk="sub">${snSubOpts(r.sub||'')}</select></label><label><span>Seção</span><input data-snrk="sec" value="${esc(r.sec||'')}" placeholder="opcional" autocomplete="off"></label><button type="button" class="ib" data-snrd="${i}" aria-label="Apagar regra">×</button></div>`).join(''):'<p class="nb-none">Nenhuma regra ainda. Sem regra, a nota vai para a matéria cujo nome aparece no título, ou para o caderno aberto.</p>'}
+function snOpen(files){document.body.classList.remove('nbside');$('#nbFigBar').hidden=true;$('#snImp').classList.add('on');snTab('imp');drawSn();if(files)snAdd(files)}
+function snTab(t){document.querySelectorAll('[data-snt]').forEach(b=>b.classList.toggle('on',b.dataset.snt===t));$('#snP1').hidden=t!=='imp';$('#snP2').hidden=t!=='rules';if(t==='rules')drawSnRules()}
+async function snImport(){if(snBusy)return;snBusy=true;let first=null,cnt=0;
+  for(const it of snItems.filter(x=>x.st==='ok')){it.st='work';it.prog='Preparando…';drawSn();
+    try{let pg=it.mode==='update'&&S.notes[it.target]?it.target:it.mode==='append'&&S.notes[it.target]?it.target:'';
+      if(!pg){pg=uid();put('notes',{id:pg,sub:it.sub,title:it.title,html:'',body:'',sec:it.sec,st:'novo',created:Date.now(),updated:Date.now()})}
+      const figs=[];let k=0;
+      for(let i=0;i<it.n;i++){it.prog=`Página ${i+1} de ${it.n}…`;drawSn();
+        for(const c of await it.page(i,it.kind==='img'?1600:1400)){const blob=await snBlob(c);const path=await nbUpload(blob,pg);let img;
+          if(path)img=`<img data-sp="${path}" alt="">`;else{if(blob.size>450e3)throw new Error('offline');img=`<img src="${await nbB64(blob)}" alt="">`}
+          k++;figs.push(`<figure class="nb-fig sn">${img}<figcaption>${it.n>1?'Página '+(i+1):''}</figcaption></figure>`)}}
+      const n=S.notes[pg];const t=document.createElement('template');t.innerHTML=nbSan(n.html!=null?n.html:nbPlain2Html(n.body));
+      const txt=it.txt&&it.text?'<h3>Texto da nota</h3>'+nbPlain2Html(it.text):'';
+      if(it.mode==='update'){const old=[...t.content.querySelectorAll('figure.sn')];const mk=document.createElement('template');mk.innerHTML=figs.join('');
+        if(old.length){old[0].replaceWith(mk.content);old.slice(1).forEach(f=>f.remove())}else t.content.prepend(mk.content)}
+      else if(it.mode==='append'){const h=document.createElement('template');h.innerHTML=`<hr><h2>${esc(it.title)}</h2>`+figs.join('')+txt+'<p><br></p>';t.content.append(h.content)}
+      else{const h=document.createElement('template');h.innerHTML=figs.join('')+txt+'<p><br></p>';t.content.append(h.content)}
+      const html=nbSan(t.innerHTML),body=(t.content.textContent||'').replace(/\s+/g,' ').trim().slice(0,4000);
+      const src={k:'sn',key:it.key,kind:it.kind,file:it.file.name,mod:it.mod,at:Date.now()};
+      put('notes',{...S.notes[pg],...(it.mode==='new'?{title:it.title,sub:it.sub,sec:it.sec}:{}),html,body,snText:(it.text||'').slice(0,8000),src:it.mode==='append'?(S.notes[pg].src||null):src,updated:Date.now()});
+      if(it.mode==='append'&&!snByKey(it.key)){/* guarda a origem para reimportar depois */const n2=S.notes[pg];put('notes',{...n2,srcs:[...(n2.srcs||[]).filter(x=>x.key!==it.key),src]})}
+      if(pg===nbPg){nbLoad()}
+      it.st='done';cnt++;if(!first)first={pg,sub:S.notes[pg].sub||''}}
+    catch(e){console.warn(e);it.st='err';it.err=e.message==='offline'?'Sem conexão com a nuvem: entre na conta para importar imagens grandes.':'Falhou ao importar. Tente de novo ou exporte como PDF.'}
+    drawSn()}
+  snBusy=false;drawSn();render&&render();
+  if(cnt){uiSound&&uiSound('done');toast(`${cnt} ${cnt===1?'nota importada':'notas importadas'} para o caderno.`,first?()=>{closeOv($('#snImp'));LS.set('hub.nbp.'+nbKey(first.sub),first.pg);nbGo(first.sub);$('#nbk').dataset.ready='';nbRoute(nbKey(first.sub))}:null,'Abrir')}
+  if(snItems.every(x=>x.st==='done'))setTimeout(()=>{closeOv($('#snImp'));snItems=[];if(first){LS.set('hub.nbp.'+nbKey(first.sub),first.pg);$('#nbk').dataset.ready='';nbGo(first.sub);nbRoute(nbKey(first.sub))}},700)}
+$('#snDrop').addEventListener('dragover',e=>{e.preventDefault();$('#snDrop').classList.add('drop')});
+$('#snDrop').addEventListener('dragleave',()=>$('#snDrop').classList.remove('drop'));
+$('#snDrop').addEventListener('drop',e=>{e.preventDefault();$('#snDrop').classList.remove('drop');snAdd(e.dataTransfer.files||[])});
+$('#snFile').addEventListener('change',e=>{snAdd(e.target.files||[]);e.target.value=''});
+$('#snGo').addEventListener('click',snImport);
+$('#snBA').addEventListener('click',()=>{const sub=$('#snBS').value,sec=$('#snBSec').value.trim();for(const it of snItems)if(it.st==='ok'){it.sub=sub;it.sec=sec;if(it.mode==='append')it.mode='new'}drawSn()});
+$('#snImp').addEventListener('click',e=>{const t=e.target.closest('[data-snt]');if(t){snTab(t.dataset.snt);return}
+  const x=e.target.closest('[data-snx]');if(x){snItems=snItems.filter(i=>i.id!==x.dataset.snx);drawSn();return}
+  const d=e.target.closest('[data-snrd]');if(d){const R=snRules().filter((r,i)=>i!==+d.dataset.snrd);snSaveRules(R);drawSnRules();return}});
+$('#snRAdd').addEventListener('click',()=>{snSaveRules([...snRules(),{q:'',sub:nbSub||'',sec:''}]);drawSnRules();const ins=$('#snRules').querySelectorAll('[data-snrk="q"]');ins[ins.length-1]&&ins[ins.length-1].focus()});
+$('#snImp').addEventListener('change',e=>{const el=e.target,row=el.closest('[data-sni]');
+  if(row){const it=snItems.find(i=>i.id===row.dataset.sni);if(!it)return;const k=el.dataset.snk;if(!k)return;
+    if(k==='txt')it.txt=el.checked;else it[k]=el.value.trim?el.value.trim():el.value;
+    if(k==='sub'){if(it.mode==='append')it.mode='new';it.target=it.mode==='update'?it.target:''}
+    if(k==='mode'&&it.mode==='append'){const ps=nbPages(it.sub).sort((a,b)=>(b.updated||0)-(a.updated||0));it.target=(ps[0]||{}).id||''}
+    if(k==='mode'&&it.mode==='update'){const ex=snByKey(it.key);it.target=ex?ex.id:''}
+    if(k==='sub'||k==='mode')drawSn();return}
+  const rr=el.closest('[data-snr]');if(rr&&el.dataset.snrk){const R=snRules().map(r=>({...r}));R[+rr.dataset.snr][el.dataset.snrk]=el.value.trim();snSaveRules(R)}});
+$('#snImp').addEventListener('input',e=>{const el=e.target,row=el.closest('[data-sni]');if(row&&(el.dataset.snk==='title'||el.dataset.snk==='sec')){const it=snItems.find(i=>i.id===row.dataset.sni);if(it)it[el.dataset.snk]=el.value}});
+/* arrastar .sdocx ou PDF direto na página do caderno abre o importador */
+setTimeout(()=>ED().addEventListener('drop',e=>{const fs=[...e.dataTransfer.files||[]];if(fs.some(f=>snKind(f)==='sdocx'||snKind(f)==='pdf')){e.preventDefault();e.stopImmediatePropagation();ED().classList.remove('drop');snOpen(fs)}},true));
 function drawEsAlert(){const el=$('#esAlert');if(!el)return;const td=today();
   const L=stT().filter(t=>!t.done&&t.date&&daysTo(t.date)<=3).sort(byDue).slice(0,3),rv=nbAllDue().length;
   if(!L.length&&!rv){el.innerHTML='';return}
@@ -2995,6 +3157,7 @@ async function nbResolveImgs(root){const imgs=[...root.querySelectorAll('img[dat
   for(const i of imgs){const u=nbUrl[i.dataset.sp];if(u&&i.src!==u.url)i.src=u.url;if(!u)i.alt='Imagem indisponível sem conexão'}}
 async function nbCompress(file){const bmp=await createImageBitmap(file);const M=1600,s=Math.min(1,M/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
   return await new Promise(r=>c.toBlob(b=>r(b),'image/webp',.82))}
+async function nbUpload(blob,pg){if(!(sb&&user))return '';try{const path=`${user.id}/${pg}/${uid()}.webp`;const r=await sb.storage.from('estudos').upload(path,blob,{contentType:'image/webp',upsert:false});if(r.error)throw r.error;const s=await sb.storage.from('estudos').createSignedUrl(path,3600);if(s.data)nbUrl[path]={url:s.data.signedUrl,exp:Date.now()+3500e3};return path}catch(e){return ''}}
 const nbB64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
 async function nbAddImages(files){
   files=[...files].filter(f=>/^image\//.test(f.type));if(!files.length||!nbPg)return;
@@ -3003,8 +3166,7 @@ async function nbAddImages(files){
     const local=URL.createObjectURL(blob);
     nbCaretAfterBlock();document.execCommand('insertHTML',false,`<figure class="nb-fig up" data-up="${id}" contenteditable="false"><img src="${local}" alt=""><figcaption contenteditable="true" data-ph="Escreva uma legenda (opcional)"></figcaption></figure><p><br></p>`);
     const fig=ed.querySelector(`[data-up="${id}"]`);uiSound&&uiSound('create');
-    let path='';
-    if(sb&&user){try{path=`${user.id}/${nbPg}/${uid()}.webp`;const r=await sb.storage.from('estudos').upload(path,blob,{contentType:'image/webp',upsert:false});if(r.error)throw r.error;const s=await sb.storage.from('estudos').createSignedUrl(path,3600);if(s.data)nbUrl[path]={url:s.data.signedUrl,exp:Date.now()+3500e3}}catch(e){path=''}}
+    const path=await nbUpload(blob,nbPg);
     if(!fig)continue;const img=fig.querySelector('img');
     if(path){img.dataset.sp=path;if(nbUrl[path])img.src=nbUrl[path].url}
     else{if(blob.size>450e3){fig.remove();toast('Sem conexão com a nuvem: imagem grande demais para guardar só no aparelho.');continue}img.src=await nbB64(blob);toast('Imagem guardada só neste aparelho (entre na conta para salvar na nuvem).')}
@@ -3032,7 +3194,7 @@ function nbRoute(p){const on=!!p;$('#nbk').hidden=!on;$('#esHome').hidden=on;doc
     nbLoad();}
   drawNb()}
 function nbGo(sub){location.hash='#estudos/'+encodeURIComponent(nbKey(sub))}
-function nbLoad(){const n=S.notes[nbPg];$('#nbEd').hidden=!n;$('#nbEmpty').hidden=!!n;
+function nbLoad(){const n=S.notes[nbPg];$('#nbFigBar').hidden=true;$('#nbEd').hidden=!n;$('#nbEmpty').hidden=!!n;
   if(!n){$('#nbEmpty').innerHTML=`<div class="empty es2"><b>${nbPages(nbSub).length?'Escolha uma página ao lado':'Caderno de '+esc(nbSubName(nbSub))+' vazio'}</b><span>Cada página guarda o resumo de uma aula ou tópico, com prints, checklist e lembretes.</span><button type="button" class="btn y sm" data-nb="new">+ Criar primeira página</button></div>`;return}
   LS.set('hub.nbp.'+nbKey(nbSub),nbPg);
   $('#nbT').value=n.title||'';$('#nbSec').value=n.sec||'';
@@ -3052,7 +3214,7 @@ function drawNb(){if($('#nbk').hidden)return;
   const all=nbPages(nbSub),due=all.filter(nbDue).length,q=$('#nbQ').value.trim().toLowerCase();
   $('#nbFlt').innerHTML=[['all','Todas',all.length],['due','Revisar hoje',due],['rev','A revisar',all.filter(n=>n.st==='rev').length],['ok','Dominadas',all.filter(n=>n.st==='ok').length]].map(([k,l,c])=>`<button type="button" class="chip2${nbFltV===k?' on':''}" data-nbf="${k}">${l}${c?` <small>${c}</small>`:''}</button>`).join('');
   let L=all.filter(n=>nbFltV==='all'||(nbFltV==='due'?nbDue(n):(n.st||'novo')===nbFltV));
-  if(q)L=L.filter(n=>((n.title||'')+' '+(n.body||'')+' '+(n.sec||'')).toLowerCase().includes(q));
+  if(q)L=L.filter(n=>((n.title||'')+' '+(n.body||'')+' '+(n.sec||'')+' '+(n.snText||'')).toLowerCase().includes(q));
   const secs={};for(const n of L)(secs[n.sec||'']=secs[n.sec||'']||[]).push(n);
   const keys=Object.keys(secs).sort((a,b)=>a===''?1:b===''?-1:a.localeCompare(b,'pt'));
   $('#nbTree').innerHTML=L.length?keys.map(k=>{const items=secs[k].sort((a,b)=>(a.created||0)-(b.created||0)),closed=nbOpenSec.has(nbKey(nbSub)+'|'+k);

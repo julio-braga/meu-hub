@@ -720,7 +720,7 @@ body.dragging{cursor:grabbing;user-select:none}
         <button type="button" class="btn ghost sm" data-nb="remind" title="Lembrete (Ctrl+Shift+L)">⏰ Lembrete</button>
       </div>
       <div class="nb-tb nb-rib" id="nbTb" role="toolbar" aria-label="Formatação">
-        <div class="rb-tabs" role="tablist"><button type="button" role="tab" class="rb-t on" data-rbt="home" aria-selected="true">Início</button><button type="button" role="tab" class="rb-t" data-rbt="ins" aria-selected="false">Inserir</button><button type="button" role="tab" class="rb-t" data-rbt="rev" aria-selected="false">Revisar</button><span class="tbsp"></span><button type="button" data-cmd="undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button><button type="button" data-cmd="redo" title="Refazer (Ctrl+Y)" aria-label="Refazer">↷</button></div>
+        <div class="rb-tabs" role="tablist"><button type="button" role="tab" class="rb-t on" data-rbt="home" aria-selected="true">Início</button><button type="button" role="tab" class="rb-t" data-rbt="ins" aria-selected="false">Inserir</button><button type="button" role="tab" class="rb-t" data-rbt="rev" aria-selected="false">Revisar</button><button type="button" role="tab" class="rb-t rb-ai" data-rbt="ai" aria-selected="false" hidden>✨ Assistente</button><span class="tbsp"></span><button type="button" data-cmd="undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button><button type="button" data-cmd="redo" title="Refazer (Ctrl+Y)" aria-label="Refazer">↷</button></div>
         <div class="rb-p" data-rbp="home">
           <div class="rb-g"><button type="button" class="rb-pt" data-cmd="painter" title="Pincel de formatação: copia a formatação do texto onde está o cursor e aplica no próximo texto que você selecionar (clique duplo deixa ligado)" aria-label="Pincel de formatação">🖌</button></div><i></i>
           <div class="rb-g"><select data-sel="style" class="rb-sel rb-sty" title="Estilo do parágrafo" aria-label="Estilo"><option value="p">Normal</option><option value="h1">Título 1</option><option value="h2">Título 2</option><option value="h3">Título 3</option><option value="blockquote">Citação</option><option value="pre">Código</option></select></div><i></i>
@@ -739,7 +739,13 @@ body.dragging{cursor:grabbing;user-select:none}
         </div>
         <div class="rb-p" data-rbp="rev" hidden>
           <div class="rb-g"><button type="button" class="rb-big" data-cmd="find" title="Localizar (Ctrl+F)">🔍 Localizar</button><button type="button" class="rb-big" data-cmd="replace" title="Substituir (Ctrl+H)">⇄ Substituir</button></div><i></i>
-          <div class="rb-g"><button type="button" class="rb-big" data-cmd="count" title="Contagem de palavras">🔢 Contar palavras</button><button type="button" class="rb-big" data-cmd="print" title="Imprimir ou salvar em PDF (Ctrl+P)">🖨 Imprimir / PDF</button></div>
+          <div class="rb-g"><button type="button" class="rb-big" data-cmd="count" title="Contagem de palavras">🔢 Contar palavras</button><button type="button" class="rb-big" data-cmd="print" title="Imprimir ou salvar em PDF (Ctrl+P)">🖨 Imprimir / PDF</button></div><i></i>
+          <div class="rb-g"><button type="button" class="rb-big rb-aisw" data-cmd="aitoggle" role="switch" aria-checked="false" title="Liga ou desliga o assistente de resumo com IA">✨ Assistente de resumo <span class="sw"><i></i></span></button></div>
+        </div>
+        <div class="rb-p" data-rbp="ai" hidden>
+          <div class="rb-g"><button type="button" class="rb-big" data-ai="melhorar" title="Organiza, corrige e destaca os pontos-chave, sem inventar nada">✨ Melhorar resumo</button><button type="button" class="rb-big" data-ai="corrigir" title="Só ortografia, acentuação e gramática">✓ Corrigir português</button><button type="button" class="rb-big" data-ai="topicos" title="Versão curta em tópicos para revisar">≡ Resumir em tópicos</button></div><i></i>
+          <div class="rb-g"><button type="button" class="rb-big" data-ai="perguntas" title="Perguntas e respostas para revisar">❓ Perguntas de revisão</button><button type="button" class="rb-big" data-ai="explicar" title="Explica de forma simples, com exemplo">💡 Explicar trecho</button></div>
+          <span class="rb-aih">Usa o texto selecionado ou, sem seleção, a página inteira. Você vê o resultado antes de aplicar.</span>
         </div>
       </div>
       <div class="rb-pop" id="nbPop" hidden></div>
@@ -773,6 +779,11 @@ body.dragging{cursor:grabbing;user-select:none}
     <div class="sn-rules" id="snRules"></div>
     <div class="acts"><button class="btn ghost sm" type="button" id="snRAdd">+ Nova regra</button></div>
   </div>
+</div></div>
+<div class="ov" id="nbAi" role="dialog" aria-modal="true" aria-labelledby="nbAiH"><div class="sheet nb-ais">
+  <h2 id="nbAiH">Assistente de resumo</h2><p class="sub" id="nbAiS" style="margin:0 0 10px"></p>
+  <div class="nb-aib nb-body" id="nbAiB"></div>
+  <div class="acts" id="nbAiA"></div>
 </div></div>
 <div class="ov" id="nbRmd" role="dialog" aria-modal="true" aria-labelledby="nbRmH"><form class="sheet" id="nbRmF" autocomplete="off">
   <h2 id="nbRmH">Lembrete de estudo</h2><p class="sub" id="nbRmS" style="margin:0 0 6px"></p>
@@ -2472,6 +2483,20 @@ ul.nbck>li::before{transition:background-color .15s,transform .15s}ul.nbck>li:ho
 .nb-body s{text-decoration-thickness:1.5px}
 .nb-body.painting{cursor:copy}.nb-tb button[data-cmd="painter"].on{background:color-mix(in srgb,var(--pri) 18%,transparent)}
 .nb-tbar button{white-space:nowrap}
+
+/* assistente de resumo */
+.rb-aisw .sw{display:inline-block;width:30px;height:17px;border-radius:9px;background:var(--line);position:relative;vertical-align:middle;margin-left:6px;transition:background .15s}
+.rb-aisw .sw i{position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 2px rgb(0 0 0 / .2)}
+.rb-aisw.on .sw{background:var(--pri)}.rb-aisw.on .sw i{transform:translateX(13px)}
+.nb-tb .rb-t.rb-ai{color:#7c4dff}.nb-tb .rb-t.rb-ai.on::after{background:#7c4dff}
+.rb-aih{font-size:12px;color:var(--mute);padding:0 8px;max-width:340px;line-height:1.35}
+.nb-ais{max-width:780px}
+.nb-aib{min-height:0!important;max-height:56vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:14px 18px;font-size:15.5px!important;background:var(--bg)}
+.nb-aib::before{display:none!important}
+.nb-aild{display:flex;align-items:center;gap:10px;color:var(--mute);padding:18px 4px}
+.nb-spin{width:18px;height:18px;border-radius:50%;border:2.5px solid color-mix(in srgb,#7c4dff 25%,transparent);border-top-color:#7c4dff;animation:nbspin .8s linear infinite}
+@keyframes nbspin{to{transform:rotate(360deg)}}
+.nb-aierr{color:var(--ink);padding:6px 2px}.nb-aiset ol{padding-left:1.3em}.nb-aiset li{margin:.35em 0}.nb-aiset code,.nb-aierr code{background:var(--plane);padding:1px 5px;border-radius:5px;font-size:.9em}
 </style>
 <nav aria-label="Seções"><div class="wrap"><div class="brand nb"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect class="bl" x="2" y="9" width="21" height="21" rx="6"/><rect class="cy" x="15" y="2" width="15" height="15" rx="4.5"/></svg><span>Meu <b>hub</b></span><button class="npin" id="navPin" type="button" aria-label="Fixar barra lateral aberta" title="Fixar barra aberta"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/></svg></button></div>
   <a href="#hoje" data-v="hoje"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Hoje</span></a>
@@ -3278,7 +3303,7 @@ function drawNbMeta(){const n=S.notes[nbPg];if(!n)return;const st=n.st||'novo';
   $('#nbRev').innerHTML=t;
   $('#nbCrumb').innerHTML=`<i class="es-dot" style="background:${esc(nbSubColor(nbSub))}"></i>${esc(nbSubName(nbSub))}${n.sec?' › '+esc(n.sec):''}`;
   $('#nbSecL').innerHTML=[...new Set(nbPages(nbSub).map(x=>x.sec).filter(Boolean))].map(s=>`<option value="${esc(s)}">`).join('')}
-function drawNb(){if($('#nbk').hidden)return;
+function drawNb(){if($('#nbk').hidden)return;aiSync();
   const ss=subs();$('#nbName').textContent=nbSubName(nbSub);$('#nbDot').style.background=nbSubColor(nbSub);
   $('#nbSwL').innerHTML=[...ss.map(s=>[s.id,s.name,s.color]),['','Geral','#64748b']].map(([id,n,c])=>`<button type="button" role="option" aria-selected="${id===nbSub}" data-nbsw="${esc(nbKey(id))}"${id===nbSub?' class="on"':''}><i class="es-dot" style="background:${esc(c)}"></i>${esc(n)}<small>${nbPages(id).length}</small></button>`).join('');
   const all=nbPages(nbSub),due=all.filter(nbDue).length,q=$('#nbQ').value.trim().toLowerCase();
@@ -3354,7 +3379,7 @@ function nbList(kind){const b=nbBlock(),li=b&&b.closest('li'),lst=li&&li.parentN
     const l2=nbBlock()&&nbBlock().closest('ul');if(l2){l2.classList.add('nbck');[...l2.children].forEach(x=>x.dataset.done=x.dataset.done||'0')}return}
   if(isCk){lst.classList.remove('nbck');[...lst.children].forEach(x=>x.removeAttribute('data-done'));if(kind==='ul')return}
   document.execCommand(kind==='ul'?'insertUnorderedList':'insertOrderedList')}
-function nbCmd(c){const ed=ED();if(c!=='img'&&c!=='find'&&c!=='replace'&&c!=='print'&&c!=='count')nbRestore();
+function nbCmd(c){const ed=ED();if(c!=='img'&&c!=='find'&&c!=='replace'&&c!=='print'&&c!=='count'&&c!=='aitoggle')nbRestore();
   if(c==='h1'||c==='h2'||c==='h3')nbToggleBlock(c);else if(c==='p')document.execCommand('formatBlock',false,'p');
   else if(c==='quote')nbToggleBlock('blockquote');
   else if(c==='bold'||c==='italic'||c==='underline')document.execCommand(c);
@@ -3375,6 +3400,7 @@ function nbCmd(c){const ed=ED();if(c!=='img'&&c!=='find'&&c!=='replace'&&c!=='pr
   else if(c==='date'){document.execCommand('insertText',false,new Date().toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'}))}
   else if(c==='undo'||c==='redo')document.execCommand(c);
   else if(c==='painter'){nbPainterGrab(false);return}
+  else if(c==='aitoggle'){aiToggle();return}
   else if(c==='find'){nbFindOpen(false);return}else if(c==='replace'){nbFindOpen(true);return}
   else if(c==='count'){nbCountInfo();return}else if(c==='print'){nbPrint();return}
   else if(c==='link'){nbBubLink();return}
@@ -3526,7 +3552,7 @@ $('#nbPop').addEventListener('click',e=>{const t=e.target;nbRestore();
   const sy=t.closest('[data-sy]');if(sy){document.execCommand('insertText',false,sy.dataset.sy);nbQueueSave();return}});
 document.addEventListener('mousedown',e=>{if(!$('#nbPop').hidden&&!e.target.closest('#nbPop,[data-pop]'))nbPopClose()});
 /* abas da faixa */
-function nbRib(t){document.querySelectorAll('[data-rbt]').forEach(b=>{b.classList.toggle('on',b.dataset.rbt===t);b.setAttribute('aria-selected',b.dataset.rbt===t)});document.querySelectorAll('[data-rbp]').forEach(p=>p.hidden=p.dataset.rbp!==t);LS.set('hub.rbt',t)}
+function nbRib(t){if(t==='ai'&&typeof aiOn==='function'&&!aiOn())t='home';document.querySelectorAll('[data-rbt]').forEach(b=>{b.classList.toggle('on',b.dataset.rbt===t);b.setAttribute('aria-selected',b.dataset.rbt===t)});document.querySelectorAll('[data-rbp]').forEach(p=>p.hidden=p.dataset.rbp!==t);LS.set('hub.rbt',t)}
 $('#nbTb').addEventListener('click',e=>{const t=e.target.closest('[data-rbt]');if(t){nbRib(t.dataset.rbt);return}const p=e.target.closest('[data-pop]');if(p){nbPopOpen(p.dataset.pop,p)}});
 $('#nbTb').addEventListener('mousedown',e=>{if(e.target.closest('[data-pop],[data-rbt]'))e.preventDefault()});
 $('#nbTb').addEventListener('dblclick',e=>{if(e.target.closest('[data-cmd="painter"]')){nbPaint=null;nbPainterGrab(true)}});
@@ -3548,6 +3574,51 @@ let nbFindT=null;ED().addEventListener('input',()=>{nbCountQ();nbFixSize();if(!$
 ED().addEventListener('mouseup',()=>{if(nbPaint)setTimeout(nbPainterApply,0)});
 document.addEventListener('selectionchange',()=>{if($('#nbk').hidden)return;if(nbInEd()){const s=getSelection();if(s.rangeCount)nbLastRange=s.getRangeAt(0).cloneRange()}nbTbarPos();nbCountQ()});
 addEventListener('resize',()=>{if(!$('#nbTbar').hidden)nbTbarPos()});document.addEventListener('scroll',()=>{if(!$('#nbTbar').hidden)nbTbarPos();if(!$('#nbPop').hidden)nbPopClose()},true);
+/* ---------- assistente de resumo (IA, opcional) ---------- */
+const aiOn=()=>!!(((S.prefs||{}).ai)||{}).on;
+function aiSync(){const on=aiOn(),t=$('#nbTb .rb-ai'),sw=$('#nbTb .rb-aisw');if(!t)return;t.hidden=!on;sw.setAttribute('aria-checked',on);sw.classList.toggle('on',on);
+  if(!on&&!$('#nbTb [data-rbp=ai]').hidden)nbRib('rev')}
+function aiToggle(){const on=!aiOn();put('prefs',{...(((S.prefs||{}).ai)||{}),id:'ai',on});aiSync();
+  if(on){nbRib('ai');toast('Assistente ligado. O texto que você enviar vai para o Gemini (Google); no plano gratuito o Google pode usar o conteúdo para melhorar os produtos dele.')}else toast('Assistente desligado.')}
+const AI_L={melhorar:'Melhorar resumo',corrigir:'Corrigir português',topicos:'Resumo em tópicos',perguntas:'Perguntas de revisão',explicar:'Explicar trecho'};
+let aiReq=0,aiCtx=null;
+async function aiErr(error,data){let code=(data&&data.error)||'';try{if(!code&&error&&error.context&&error.context.json){const j=await error.context.json();code=j.error||''}}catch(e){}return code||'falha'}
+const AI_SETUP=`<div class="nb-aiset"><p><b>Falta só a chave gratuita do Gemini.</b> Leva uns 2 minutos e você só faz uma vez:</p><ol>
+  <li>Abra o <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio → API keys</a> com sua conta Google e toque em <b>Create API key</b>. Não precisa cadastrar cartão.</li>
+  <li>Copie a chave e abra os <a href="https://supabase.com/dashboard/project/wjxwgxftfgggbycatkwv/functions/secrets" target="_blank" rel="noopener">segredos das funções no Supabase</a>.</li>
+  <li>Toque em <b>Add new secret</b>: nome <code>GEMINI_API_KEY</code> e cole a chave no valor. Salve.</li>
+  <li>Volte aqui e tente de novo.</li></ol><p class="sub">A chave fica só no Supabase, nunca no hub nem no navegador. Não mande a chave para ninguém, nem para mim.</p></div>`;
+async function aiRun(task){
+  const inv=window.__aiMock||(sb&&user?(n,o)=>sb.functions.invoke(n,o):null);if(!inv){toast('Entre na conta para usar o assistente.');return}
+  const s=getSelection();let range=null;
+  if(nbInEd()&&s.rangeCount&&!s.isCollapsed)range=s.getRangeAt(0).cloneRange();
+  else if(nbLastRange&&!nbLastRange.collapsed&&ED().contains(nbLastRange.startContainer)&&nbLastRange.toString().trim())range=nbLastRange.cloneRange();
+  if(task==='explicar'&&!range){toast('Selecione o trecho que você quer entender melhor.');return}
+  const box=document.createElement('div');if(range)box.appendChild(range.cloneContents());else box.innerHTML=ED().innerHTML;
+  const figs=[];box.querySelectorAll('figure').forEach(f=>{figs.push(f.outerHTML);const p=document.createElement('p');p.textContent=`⟦IMG${figs.length}⟧`;f.replaceWith(p)});
+  const html=nbSan(box.innerHTML);if(!box.textContent.replace(/⟦IMG\d+⟧/g,'').trim()){toast('Não há texto para o assistente trabalhar.');return}
+  aiCtx={task,range,figs,out:''};const my=++aiReq;
+  $('#nbAiS').textContent=AI_L[task]+(range?' · trecho selecionado':' · página inteira');
+  $('#nbAiB').innerHTML='<div class="nb-aild"><span class="nb-spin"></span>Pensando… isso leva alguns segundos.</div>';$('#nbAiA').innerHTML='<button class="btn ghost" type="button" data-close>Cancelar</button>';$('#nbAi').classList.add('on');
+  let data=null,error=null;try{const r=await inv('resumo',{body:{task,html,title:$('#nbT').value,subject:nbSubName(nbSub)}});data=r.data;error=r.error}catch(e){error=e}
+  if(my!==aiReq||!$('#nbAi').classList.contains('on'))return;
+  if(error||!data||!data.html){const code=await aiErr(error,data);
+    $('#nbAiB').innerHTML=code==='sem_chave'?AI_SETUP:`<div class="nb-aierr">${code==='limite'?'O limite gratuito do Gemini acabou por agora. Tente de novo em alguns minutos (ou amanhã).':code==='chave_invalida'?'O Google recusou a chave do Gemini. Gere outra no <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio</a> e troque o segredo <code>GEMINI_API_KEY</code> no <a href="https://supabase.com/dashboard/project/wjxwgxftfgggbycatkwv/functions/secrets" target="_blank" rel="noopener">Supabase</a>.':code==='login'?'Sua sessão expirou. Entre na conta de novo.':'Não consegui falar com o assistente agora. Verifique a internet e tente de novo.'}</div>`;
+    $('#nbAiA').innerHTML=`<button class="btn y" type="button" data-aia="retry">Tentar de novo</button><button class="btn ghost" type="button" data-close>Fechar</button>`;return}
+  const used=new Set();let out=String(data.html).replace(/<p>\s*⟦IMG(\d+)⟧\s*<\/p>|⟦IMG(\d+)⟧/g,(m,a,b)=>{const i=+(a||b)-1;used.add(i);return figs[i]||''});
+  if(task!=='perguntas'&&task!=='explicar')figs.forEach((f,i)=>{if(!used.has(i))out+=f});
+  aiCtx.out=nbSan(out);$('#nbAiB').innerHTML=aiCtx.out;nbResolveImgs($('#nbAiB'));
+  const rep=task==='melhorar'||task==='corrigir';
+  $('#nbAiA').innerHTML=(rep?`<button class="btn y" type="button" data-aia="replace">Substituir ${range?'o trecho':'a página'}</button><button class="btn ghost" type="button" data-aia="below">Inserir abaixo</button>`:`<button class="btn y" type="button" data-aia="below">Inserir abaixo</button>${task==='topicos'?`<button class="btn ghost" type="button" data-aia="replace">Substituir ${range?'o trecho':'a página'}</button>`:''}`)+`<button class="btn ghost" type="button" data-aia="retry">Gerar de novo</button><button class="btn ghost" type="button" data-close>Descartar</button>`}
+function aiApply(mode){const c=aiCtx;if(!c||!c.out)return;closeOv($('#nbAi'));const ed=ED(),before=ed.innerHTML;ed.focus();const s=getSelection();
+  let r=c.range&&ed.contains(c.range.startContainer)&&ed.contains(c.range.endContainer)?c.range:null;
+  if(mode==='replace'){if(!r){r=document.createRange();r.selectNodeContents(ed)}s.removeAllRanges();s.addRange(r);document.execCommand('insertHTML',false,c.out)}
+  else{let top=r?r.endContainer:ed.lastChild;if(top&&top!==ed){while(top.parentNode&&top.parentNode!==ed)top=top.parentNode}const p=document.createElement('p');p.innerHTML='<br>';if(top&&top!==ed&&top.parentNode===ed)top.after(p);else ed.appendChild(p);nbSetCaret(p,false);document.execCommand('insertHTML',false,c.out)}
+  nbPrep();nbResolveImgs(ed);nbQueueSave();nbCountQ();uiSound&&uiSound('done');
+  toast(mode==='replace'?'Texto substituído pelo assistente.':'Inserido abaixo.',()=>{ed.innerHTML=before;nbPrep();nbResolveImgs(ed);nbQueueSave()})}
+$('#nbAi').addEventListener('click',e=>{if(e.target.closest('#nbAiA [data-close]')){aiReq++;closeOv($('#nbAi'));return}const b=e.target.closest('[data-aia]');if(!b)return;const k=b.dataset.aia;if(k==='retry'&&aiCtx){const t=aiCtx.task,r=aiCtx.range;if(r){const s=getSelection();s.removeAllRanges();s.addRange(r);nbLastRange=r}aiRun(t);return}aiApply(k)});
+$('#nbTb').addEventListener('mousedown',e=>{if(e.target.closest('[data-ai]'))e.preventDefault()});
+$('#nbTb').addEventListener('click',e=>{const b=e.target.closest('[data-ai]');if(b)aiRun(b.dataset.ai)});
 /* barra flutuante ao selecionar texto */
 function nbBub(){const bub=$('#nbBub'),s=getSelection();
   if(!s.rangeCount||s.isCollapsed||!nbInEd()||bub.dataset.link==='1'){if(bub.dataset.link!=='1')bub.hidden=true;return}

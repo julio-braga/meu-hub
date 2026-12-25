@@ -3597,7 +3597,7 @@ async function aiRun(task){
   const box=document.createElement('div');if(range)box.appendChild(range.cloneContents());else box.innerHTML=ED().innerHTML;
   const figs=[];box.querySelectorAll('figure').forEach(f=>{figs.push(f.outerHTML);const p=document.createElement('p');p.textContent=`⟦IMG${figs.length}⟧`;f.replaceWith(p)});
   const html=nbSan(box.innerHTML);if(!box.textContent.replace(/⟦IMG\d+⟧/g,'').trim()){toast('Não há texto para o assistente trabalhar.');return}
-  aiCtx={task,range,figs,out:''};const my=++aiReq;
+  aiCtx={task,range,figs,out:''};const my=++aiReq;$('#nbBub').hidden=true;
   $('#nbAiS').textContent=AI_L[task]+(range?' · trecho selecionado':' · página inteira');
   $('#nbAiB').innerHTML='<div class="nb-aild"><span class="nb-spin"></span>Pensando… isso leva alguns segundos.</div>';$('#nbAiA').innerHTML='<button class="btn ghost" type="button" data-close>Cancelar</button>';$('#nbAi').classList.add('on');
   let data=null,error=null;try{const r=await inv('resumo',{body:{task,html,title:$('#nbT').value,subject:nbSubName(nbSub)}});data=r.data;error=r.error}catch(e){error=e}
@@ -3621,6 +3621,7 @@ $('#nbTb').addEventListener('mousedown',e=>{if(e.target.closest('[data-ai]'))e.p
 $('#nbTb').addEventListener('click',e=>{const b=e.target.closest('[data-ai]');if(b)aiRun(b.dataset.ai)});
 /* barra flutuante ao selecionar texto */
 function nbBub(){const bub=$('#nbBub'),s=getSelection();
+  if(document.querySelector('.ov.on')&&bub.dataset.link!=='1'){bub.hidden=true;return}
   if(!s.rangeCount||s.isCollapsed||!nbInEd()||bub.dataset.link==='1'){if(bub.dataset.link!=='1')bub.hidden=true;return}
   const rc=s.getRangeAt(0).getBoundingClientRect();if(!rc.width){bub.hidden=true;return}
   bub.hidden=false;const bw=bub.offsetWidth,x=Math.max(8,Math.min(innerWidth-bw-8,rc.left+rc.width/2-bw/2)),y=rc.top-bub.offsetHeight-10;

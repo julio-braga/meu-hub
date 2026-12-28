@@ -3561,7 +3561,7 @@ $('#nbPop').addEventListener('click',e=>{const t=e.target;nbRestore();
   const sy=t.closest('[data-sy]');if(sy){document.execCommand('insertText',false,sy.dataset.sy);nbQueueSave();return}});
 document.addEventListener('mousedown',e=>{if(!$('#nbPop').hidden&&!e.target.closest('#nbPop,[data-pop]'))nbPopClose()});
 /* abas da faixa */
-function nbRib(t){if(t==='ai'&&typeof aiOn==='function'&&!aiOn())t='home';document.querySelectorAll('[data-rbt]').forEach(b=>{b.classList.toggle('on',b.dataset.rbt===t);b.setAttribute('aria-selected',b.dataset.rbt===t)});document.querySelectorAll('[data-rbp]').forEach(p=>p.hidden=p.dataset.rbp!==t);LS.set('hub.rbt',t)}
+function nbRib(t){if(!['home','ins','rev','ai'].includes(t))t='home';try{if(t==='ai'&&!aiOn())t='home'}catch(e){t='home'}document.querySelectorAll('[data-rbt]').forEach(b=>{b.classList.toggle('on',b.dataset.rbt===t);b.setAttribute('aria-selected',b.dataset.rbt===t)});document.querySelectorAll('[data-rbp]').forEach(p=>p.hidden=p.dataset.rbp!==t);LS.set('hub.rbt',t)}
 $('#nbTb').addEventListener('click',e=>{const t=e.target.closest('[data-rbt]');if(t){nbRib(t.dataset.rbt);return}const p=e.target.closest('[data-pop]');if(p){nbPopOpen(p.dataset.pop,p)}});
 $('#nbTb').addEventListener('mousedown',e=>{if(e.target.closest('[data-pop],[data-rbt]'))e.preventDefault()});
 $('#nbTb').addEventListener('dblclick',e=>{if(e.target.closest('[data-cmd="painter"]')){nbPaint=null;nbPainterGrab(true)}});
@@ -3584,7 +3584,7 @@ ED().addEventListener('mouseup',()=>{if(nbPaint)setTimeout(nbPainterApply,0)});
 document.addEventListener('selectionchange',()=>{if($('#nbk').hidden)return;if(nbInEd()){const s=getSelection();if(s.rangeCount)nbLastRange=s.getRangeAt(0).cloneRange()}nbTbarPos();nbCountQ()});
 addEventListener('resize',()=>{if(!$('#nbTbar').hidden)nbTbarPos()});document.addEventListener('scroll',()=>{if(!$('#nbTbar').hidden)nbTbarPos();if(!$('#nbPop').hidden)nbPopClose()},true);
 /* ---------- assistente de resumo (IA, opcional) ---------- */
-const aiOn=()=>!!(((S.prefs||{}).ai)||{}).on;
+function aiOn(){return !!(((S.prefs||{}).ai)||{}).on}
 function aiSync(){const on=aiOn(),t=$('#nbTb .rb-ai'),sw=$('#nbTb .rb-aisw');if(!t)return;t.hidden=!on;sw.setAttribute('aria-checked',on);sw.classList.toggle('on',on);
   if(!on&&!$('#nbTb [data-rbp=ai]').hidden)nbRib('rev')}
 function aiToggle(){const on=!aiOn();put('prefs',{...(((S.prefs||{}).ai)||{}),id:'ai',on});aiSync();

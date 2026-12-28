@@ -2549,36 +2549,42 @@ const setSync=t=>{$('#sync').textContent=t;netState(t);const av=document.getElem
 const SB_URL='https://wjxwgxftfgggbycatkwv.supabase.co';
 const SB_KEY='sb_publishable_5cdpx-cvr1WgfCkqfEUF2g_oNxUSFFZ';
 function write(op){queue=queue.filter(q=>!(q.col===op.col&&q.id===op.id));queue.push(op);saveCache();setTimeout(flush,0)}
+const sbT=(p,ms=20000)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('tempo esgotado')),ms))]);
+let flushAt=0,pullAt=0;
 async function flush(){
+  if(flushing&&Date.now()-flushAt>45000)flushing=false;
   if(!sb||!user||!memberOk||flushing||!queue.length)return;
-  flushing=true;setSync('Salvando…');
+  flushing=true;flushAt=Date.now();setSync('Salvando…');
   try{
     while(queue.length){
       const batch=queue.slice(0,200);
       const ups=batch.filter(o=>!o.del).map(o=>({user_id:user.id,col:o.col,id:o.id,data:o.obj,updated_at:new Date().toISOString()}));
-      if(ups.length){const r=await sb.from('items').upsert(ups);if(r.error)throw r.error}
-      for(const o of batch.filter(o=>o.del)){const r=await sb.from('items').delete().match({user_id:user.id,col:o.col,id:o.id});if(r.error)throw r.error}
+      if(ups.length){const r=await sbT(sb.from('items').upsert(ups));if(r.error)throw r.error}
+      for(const o of batch.filter(o=>o.del)){const r=await sbT(sb.from('items').delete().match({user_id:user.id,col:o.col,id:o.id}));if(r.error)throw r.error}
       queue=queue.filter(q=>!batch.includes(q));saveCache();
     }
     setSync('Sincronizado');
-  }catch(e){lastErr=(e&&(e.message||e.code))||String(e);setSync(navigator.onLine?'Erro ao salvar (toque em Conta)':'Sem internet · salvo no aparelho')}
-  flushing=false;
+  }catch(e){lastErr=(e&&(e.message||e.code))||String(e);setSync(navigator.onLine?'Erro ao salvar (toque em Conta)':'Sem internet · salvo no aparelho');clearTimeout(flushRetry);flushRetry=setTimeout(flush,15000)}
+  finally{flushing=false}
 }
+let flushRetry=null;
 async function pull(){
+  if(pulling&&Date.now()-pullAt>45000)pulling=false;
   if(!sb||!user||!memberOk||pulling)return;
-  pulling=true;
+  pulling=true;pullAt=Date.now();
   try{
     const rows=[];let from=0;
-    for(;;){const r=await sb.from('items').select('col,id,data').range(from,from+999);if(r.error)throw r.error;rows.push(...r.data);if(r.data.length<1000)break;from+=1000}
+    for(;;){const r=await sbT(sb.from('items').select('col,id,data').range(from,from+999));if(r.error)throw r.error;rows.push(...r.data);if(r.data.length<1000)break;from+=1000}
     const n=Object.fromEntries(COLS.map(c=>[c,{}]));
     for(const r of rows)if(n[r.col])n[r.col][r.id]={...r.data,id:r.id};
     for(const q of queue){if(q.del)delete n[q.col][q.id];else n[q.col][q.id]=q.obj}
     const _sig0=JSON.stringify(COLS.map(c=>S[c])),_sig1=JSON.stringify(COLS.map(c=>n[c]));
     for(const c of COLS)S[c]=n[c];
-    if(_sig0!==_sig1){saveCache();render()}
+    if(_sig0!==_sig1){saveCache();try{render()}catch(e){typeof hubErr==='function'&&hubErr('render',e)}}
     if(queue.length)flush();else setSync('Sincronizado');
   }catch(e){lastErr=(e&&(e.message||e.code))||String(e);setSync(navigator.onLine?'Erro de conexão (toque em Conta)':'Sem internet · salvo no aparelho')}
-  pulling=false;if(booting){booting=false;render()}
+  finally{pulling=false}
+  if(booting){booting=false;try{render()}catch(e){typeof hubErr==='function'&&hubErr('render',e)}}
 }
 let memberBlocked=false,uFilter='all',stats={};
 let authKnown=false,gMode='up',memberOk=false,memberKnown=false,isAdmin=false,members=[],pendTimer=null,adminToasted=false;
@@ -2656,7 +2662,7 @@ if(SB_URL&&SB_KEY&&window.supabase){
     if(u&&changed)setTimeout(()=>checkMember().then(ok=>{if(ok)pull()}),0);
   });
   addEventListener('online',flush);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+addEventListener('visibilitychange',()=>{if(!document.hidden){pull();setTimeout(flush,500)}})
   setInterval(()=>{if(!document.hidden)pull()},60000);
 }else setSync('Salvo neste aparelho');
 drawAcct();

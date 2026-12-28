@@ -5752,7 +5752,51 @@ $('#bImp').addEventListener('change',async e=>{
 });
 
 drawPresets();drawPset();route();render();tick();
+/* ---------- proteção: uma parte com erro não apaga o resto da tela ---------- */
+/* lista protegida */const HUB_SAFE_=['renderInner','drawArq','drawEsAlert','drawNow','drawRocks','drawDayW','drawFila','drawReport','drawWeekCard','renderBoard','drawQa','drawNb','drawEstudos','drawTl','drawTgP','drawPset','drawPresets','drawFocusWarn','drawFocusTask','drawFocusList','drawFToday','drawFStudy','drawFCat','drawCl','drawSkel','drawSn','drawOuro','drawFlLast','drawFicha','drawFlHours'];
+const hubSeen=new Set();let hubToastOnce=false,hubErrT=null;
+function hubErr(where,e){const msg=String(e&&e.message||e).slice(0,300),k=where+'|'+msg;console.error('[hub]',where,e);if(hubSeen.has(k))return;hubSeen.add(k);
+  const it={at:Date.now(),where,msg,stack:String(e&&e.stack||'').split('\n').slice(0,4).join(' / ').slice(0,600),ua:navigator.userAgent.slice(0,160),url:location.hash};
+  let L=[];try{L=JSON.parse(localStorage.getItem('hub.errs')||'[]')}catch(_){}L=[it,...L].slice(0,20);try{localStorage.setItem('hub.errs',JSON.stringify(L))}catch(_){}
+  clearTimeout(hubErrT);hubErrT=setTimeout(()=>{try{put('prefs',{id:'errlog',list:L})}catch(_){}},1500);
+  if(!hubToastOnce){hubToastOnce=true;try{toast('Uma parte da tela teve um erro e foi pulada. Já registrei para corrigir.')}catch(_){}}}
+const hubWrap=(n,f)=>typeof f!=='function'?f:function(...a){try{return f.apply(this,a)}catch(e){hubErr(n,e)}};
+try{renderInner=hubWrap('renderInner',renderInner)}catch(_){}
+try{drawArq=hubWrap('drawArq',drawArq)}catch(_){}
+try{drawEsAlert=hubWrap('drawEsAlert',drawEsAlert)}catch(_){}
+try{drawNow=hubWrap('drawNow',drawNow)}catch(_){}
+try{drawRocks=hubWrap('drawRocks',drawRocks)}catch(_){}
+try{drawDayW=hubWrap('drawDayW',drawDayW)}catch(_){}
+try{drawFila=hubWrap('drawFila',drawFila)}catch(_){}
+try{drawReport=hubWrap('drawReport',drawReport)}catch(_){}
+try{drawWeekCard=hubWrap('drawWeekCard',drawWeekCard)}catch(_){}
+try{renderBoard=hubWrap('renderBoard',renderBoard)}catch(_){}
+try{drawQa=hubWrap('drawQa',drawQa)}catch(_){}
+try{drawNb=hubWrap('drawNb',drawNb)}catch(_){}
+try{drawEstudos=hubWrap('drawEstudos',drawEstudos)}catch(_){}
+try{drawTl=hubWrap('drawTl',drawTl)}catch(_){}
+try{drawTgP=hubWrap('drawTgP',drawTgP)}catch(_){}
+try{drawPset=hubWrap('drawPset',drawPset)}catch(_){}
+try{drawPresets=hubWrap('drawPresets',drawPresets)}catch(_){}
+try{drawFocusWarn=hubWrap('drawFocusWarn',drawFocusWarn)}catch(_){}
+try{drawFocusTask=hubWrap('drawFocusTask',drawFocusTask)}catch(_){}
+try{drawFocusList=hubWrap('drawFocusList',drawFocusList)}catch(_){}
+try{drawFToday=hubWrap('drawFToday',drawFToday)}catch(_){}
+try{drawFStudy=hubWrap('drawFStudy',drawFStudy)}catch(_){}
+try{drawFCat=hubWrap('drawFCat',drawFCat)}catch(_){}
+try{drawCl=hubWrap('drawCl',drawCl)}catch(_){}
+try{drawSkel=hubWrap('drawSkel',drawSkel)}catch(_){}
+try{drawSn=hubWrap('drawSn',drawSn)}catch(_){}
+try{drawOuro=hubWrap('drawOuro',drawOuro)}catch(_){}
+try{drawFlLast=hubWrap('drawFlLast',drawFlLast)}catch(_){}
+try{drawFicha=hubWrap('drawFicha',drawFicha)}catch(_){}
+try{drawFlHours=hubWrap('drawFlHours',drawFlHours)}catch(_){}
+
+addEventListener('error',e=>{if(e&&e.message)hubErr('global',e.error||e.message)});
+addEventListener('unhandledrejection',e=>{const r=e&&e.reason;if(r&&!/Failed to fetch|NetworkError|AbortError|Load failed/i.test(String(r.message||r)))hubErr('promise',r)});
+
 }
+
 </script>
 </body>
 </html>

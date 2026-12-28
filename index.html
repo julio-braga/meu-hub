@@ -2510,6 +2510,9 @@ ul.nbck>li::before{transition:background-color .15s,transform .15s}ul.nbck>li:ho
   
 </div></nav>
 
+<script>(function(){var shown=0;function box(m){try{var d=document.getElementById('bootErr');if(!d){d=document.createElement('div');d.id='bootErr';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483647;background:#7f1d1d;color:#fff;font:13px/1.45 system-ui,sans-serif;padding:12px 14px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);white-space:pre-wrap;word-break:break-word;max-height:45vh;overflow:auto';(document.body||document.documentElement).appendChild(d)}d.textContent=(d.textContent?d.textContent+'\n':'Erro no hub (mande um print para o Claude):\n')+m}catch(_){}}
+window.__bootOk=false;window.addEventListener('error',function(e){if(window.__bootOk||shown>4)return;shown++;box((e.message||'erro')+' @'+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+(e.error&&e.error.stack?'\n'+String(e.error.stack).split('\n').slice(0,4).join('\n'):''))});
+window.addEventListener('load',function(){setTimeout(function(){if(!window.__bootOk&&!shown)box('O hub não terminou de iniciar (sem mensagem de erro).')},4000)})})();</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 {
@@ -5801,6 +5804,7 @@ try{drawFlHours=hubWrap('drawFlHours',drawFlHours)}catch(_){}
 addEventListener('error',e=>{if(e&&e.message)hubErr('global',e.error||e.message)});
 addEventListener('unhandledrejection',e=>{const r=e&&e.reason;if(r&&!/Failed to fetch|NetworkError|AbortError|Load failed/i.test(String(r.message||r)))hubErr('promise',r)});
 
+window.__bootOk=true;try{const b=document.getElementById('bootErr');if(b)b.remove()}catch(_){}
 }
 
 </script>
